@@ -10,7 +10,7 @@
 
 ## 과목 및 관리자
 
-| 과목 | 관리자 |
+| 과목 | 관리 |
 |---|---|
 | AI System | Hun (1기) |
 | MultiModal | Hun (1기) |
@@ -19,6 +19,7 @@
 | XAI | 미정 |
 | Algorithm | 미정 |
 | Optimization | 미정 |
+| Seminar | 미정 |
 
 ## 안내
 
