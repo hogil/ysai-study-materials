@@ -16,8 +16,8 @@
 | MultiModal | Hun (1기) |
 | HCI | Hun (1기) |
 | Quantum | 미정 |
-| XAI | 미정 |
-| Algorithm | 미정 |
+| XAI | SeoAh(2기) |
+| Algorithm | SeoAh(2기) |
 | Optimization | 미정 |
 | Seminar | 미정 |
 
