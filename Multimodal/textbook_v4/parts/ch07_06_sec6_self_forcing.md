@@ -2,7 +2,7 @@
 
 ### 6.1 Self Forcing 한 장 요약 (슬라이드 17)
 
-![p17 [Self-Forcing]: 1. Use self-generated outputs during training, 2. Rolling KV cache mechanism, 17FPS + sub second latency + good generation quality](figures/07_p17.png)
+![p17 (Self-Forcing): 1. Use self-generated outputs during training, 2. Rolling KV cache mechanism, 17FPS + sub second latency + good generation quality](figures/07_p17.png)
 
 **슬라이드 읽기.** 제목 `[Self-Forcing]`. 두 항목이 번호로 적혀 있다. **1.** "Use **self-generated outputs** during training"(학습 중에 **자기가 생성한 출력**을 쓴다; `self-generated outputs`가 초록색). 그 아래 Self Forcing 학습 그림 `(c) Self Forcing Training (ours)`: 수식 `p(x̂^1) p(x̂^2 | x̂^1) p(x̂^3 | x̂^1, x̂^2) = p(x̂^1, x̂^2, x̂^3)`에서 **조건 자리의 x̂^1, x̂^2가 초록색**이고 부호가 `=`이다. 그림에는 입력 자리의 `ε^1`, `ε^2`, `ε^3`(순수 노이즈)와 **초록 테두리의 생성 프레임** `x̂^1`, `x̂^2`가 있고, **점선 화살표**가 출력(위)에서 다음 위치의 입력 자리로 돌아온다. 오른쪽에 "Grean: Generated frames"(오타 포함 원문) 범례. **2.** "Rolling KV cache mechanism". 맨 아래 파란 큰 글씨: **"17FPS + sub second latency + good generation quality"**(17 FPS + 1초 미만 지연 + 좋은 생성 품질). (슬라이드 이미지)
 
@@ -14,6 +14,8 @@
 
 **논문이 주장하는 결과의 요점(미리보기).** 1.3B 모델, 832 x 480에서 **단일 H100 GPU로 17 FPS, 지연 0.69초(chunk-wise)** 또는 0.45초(frame-wise)로 스트리밍하면서 VBench 점수가 Wan2.1과 같은 수준이거나 높다. 학습은 64개의 H100에서 DMD 기준 약 **1.5시간**이면 수렴한다. (논문 초록, 4절, 부록 A) 이 숫자들은 각각 10절과 9절에서 근거와 함께 읽는다.
 
+**왜 이 한 장이 '지도'인가(필자 정리).** 슬라이드 17의 두 항목은 사실 서로 다른 시기의 문제를 푼다. **항목 1(자기 출력)** 은 **학습 쪽** 문제, 즉 exposure bias를 푼다. **항목 2(rolling KV cache)** 는 **추론 쪽** 문제, 즉 긴 비디오의 메모리와 비용을 푼다. 둘은 서로 독립적으로 쓸 수 있는 장치다. 예컨대 어떤 방법은 자기 출력으로 학습하지만 캐시를 롤링하지 않을 수 있고(짧은 비디오), 반대로 TF/DF로 학습한 모델에 롤링 캐시를 쓸 수도 있다. 다만 논문은 둘을 **함께** 설계했을 때만 깜빡임 없이 동작함을 보였다(첫 프레임 문제, 9절). 그래서 슬라이드의 맨 아래 큰 글씨(17 FPS + 1초 미만 지연 + 좋은 화질)는 두 장치가 모여서 낸 숫자로 읽어야 한다. 앞으로 슬라이드를 따라 읽을 때 이 두 갈래를 구분하자: 18절 전의 슬라이드 18과 21-22는 항목 1의 상세, 슬라이드 23-26은 항목 2의 상세다.
+
 > 🎓 강의 메모: 교수는 "TF/DF는 학습할 때 GT를 계속 보는데 생성할 때는 GT 없이 생성물을 이어 본다. 그래서 학습 때도 자기가 만든 것을 같이 사용하자"고 요약했고, 이 슬라이드에서는 두 가지 핵심(자기 출력 사용, rolling KV cache)을 먼저 알려 두고 하나씩 설명하겠다고 안내했다.
 
 ### 6.2 Post-training과 self-rollout (슬라이드 18)
@@ -23,6 +25,8 @@
 **슬라이드 읽기.** 제목은 "Autoregressive Diffusion **Post-Training** via **Self-Rollout**"(두 단어에 밑줄). 세 패널 (a) Teacher Forcing Training, (b) Diffusion Forcing Training, (c) **Self Forcing Training (ours)**가 점선으로 나뉘어 있고, 아래에 범례 "Grean: Generated frames / Red: Ground truth frames"가 있다. (c)에는 교수가 **빨간 펜으로 그린 순환 화살표** 두 개가 겹쳐 있다. (슬라이드 이미지)
 
 ![p18 원본 래스터: 논문 Fig. 1의 세 패널](figures/07_raw_p18_sf_fig1.png)
+
+위 그림은 슬라이드 18에 들어 있는 원본을 그대로 꺼낸 것이다(논문 Fig. 1과 같다). 세 패널의 **빨간 테두리와 초록 테두리**를 먼저 세어 보자. (a), (b)의 입력 줄에는 빨간 테두리 상자만 있고, (c)의 입력 줄에는 초록 테두리의 `x̂^1`, `x̂^2`가 있다. 이 색 차이가 이 그림의 거의 전부다.
 
 **세 패널을 표로 비교하기** (위 원본 그림을 읽은 것):
 

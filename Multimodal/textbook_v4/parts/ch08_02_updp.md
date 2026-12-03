@@ -18,6 +18,8 @@
 
 (일: 직접 그린 도식, 가상 수치) 왼쪽 격자의 한 칸이 "환경 $e$와 로봇 $a$의 쌍에 필요한 동역학 모델 $T(e,a)$"이다. 환경 6개, 로봇 4개만 되어도 24칸이고, 환경 100개 x 로봇 10종이면 **1,000개**가 필요하다(교수는 숫자를 말하지 않았고 "조합적으로 폭증한다"고만 했다). 오른쪽은 UniPi의 구조다. 큰 비디오 모델은 **하나**를 모든 환경과 로봇이 공유하고(초록), 로봇마다 작은 역동역학 모델(노랑)만 따로 둔다. 개수가 $E\times A$에서 $1+A$ 정도로 줄어든다. 단, 로봇별 모델은 그 로봇의 **행동 라벨이 붙은 영상 데이터**가 있어야 학습된다는 비용이 남는다(p22). (일)
 
+그림에서 격자의 붉은 칸이 모두 **별개의 학습 대상**이라는 점이 요점이다. 모델 하나를 학습하려면 그 환경과 로봇의 상호작용 데이터를 따로 모아야 하므로 칸이 늘어나는 만큼 데이터 수집 비용도 곱해진다. 오른쪽에서는 영상 모델을 **한 번만** 학습하고 모든 로봇이 공유한다. 단 노란 상자(로봇별 역동역학)는 여전히 로봇마다 있다. 줄어드는 것은 "환경 수"에 비례하던 부분이고 "로봇 수"에 비례하는 부분은 남는다는 점을 놓치지 말자. (일)
+
 ### UPDP의 수학적 정의
 
 논문 Sec. 2.2는 UPDP를 네 개 짜리 튜플로 정의한다. $G=\langle X, C, H, \rho\rangle$. 기호를 하나씩 풀면, $X$는 **관측(이미지)의 공간**, $C$는 **텍스트로 쓴 과제 설명의 공간**, $H\in\mathbb N$은 **유한한 지평 길이**(몇 프레임 앞까지 계획할지), $\rho(\cdot\mid x_0,c)$는 **조건부 비디오 생성기**다. $\rho$는 첫 프레임 $x_0$와 과제 설명 $c$를 받아 "$H$장짜리 이미지 열 $X^H$ 위의 확률분포"를 준다. 쉬운 말로, $\rho$에서 샘플하면 "$c$를 이루는 그럴듯한 경로 하나"가 나온다. (논문)
@@ -47,6 +49,8 @@ $$\hat s(\tau_k,k\mid c,x_0)=(1+\omega)\,s(\tau_k,k\mid c,x_0)-\omega\,s(\tau_k,
 ![p8 Steps (table of contents). Video generation: Conditioned on the first frame (Trajectory consistency: by tiling the first frame, ~~Temporal super-res with them~~), Hierarchical Planning (Temporal super-res: coarse-to-fine approach). Action adaptation: Inverse dynamics](figures/08_p08.png)
 
 p8은 앞으로 4개 슬라이드(p9-p12)의 **목차**다. 두 묶음으로 나뉜다. 왼쪽 "Video generation"에는 **Conditioned on the first frame**(첫 프레임을 조건으로)과 그 아래 두 항목 "Trajectory consistency: by tiling the first frame"(첫 프레임을 타일링해서 궤적의 일관성을 확보)과 취소선이 그어진 "Temporal super-res with them", 그리고 **Hierarchical Planning**(계층적 계획) 아래 "Temporal super-res: coarse-to-fine approach"가 있다. 오른쪽 "Action adaptation"에는 **Inverse dynamics**(그리고 다음 슬라이드의 Action Execution)가 있다. 취소선이 그어진 항목은 슬라이드 제작자가 "이 항목은 p9에서 별도로 설명하지 않고 p10의 coarse-to-fine에서 다룬다"는 뜻으로 지운 것으로 보인다. (슬라이드 이미지, 추정)
+
+이 목차를 **질문**으로 바꿔 두면 이어지는 슬라이드가 읽기 쉽다. "영상을 어떻게 만들 것인가"는 ① 처음 장면과 일관되게(tiling)와 ② 큰 줄거리를 먼저 그리고 세부를 채우게(coarse-to-fine)로 답하고, "영상을 어떻게 행동으로 바꿀 것인가"는 ③ 역동역학으로 회귀하고 ④ 실행하되 새 관측으로 다시 시작한다로 답한다. 이 네 단계는 슬라이드 p9부터 p12까지 한 장에 한 단계씩 대응한다. (일)
 
 네 단계를 순서대로 외워 두자. ① **첫 프레임 조건 + tiling**(p9) -> ② **계층적 계획: coarse-to-fine temporal super-resolution**(p10) -> ③ **Inverse dynamics**(p11) -> ④ **Action execution**(p12). 앞의 둘은 "영상 계획을 **만드는** 방법", 뒤의 둘은 "영상 계획을 **행동으로 바꿔 실행하는** 방법"이다. 이 단계 구분은 논문 Sec. 3.1 "Universal Video-Based Planner"(조건부 합성, tiling, 계층적 계획, 행동 조절)와 Sec. 3.2 "Task Specific Action Adaptation"(역동역학, 행동 실행)을 슬라이드가 압축한 것이다. 논문은 여기에 "유연한 행동 조절"(test-time에 제약 추가)을 하나 더 소개하는데, 슬라이드는 생략했다. 이것은 p16 뒤의 `테스트 시점 가이던스` 절에서 다룬다. (슬라이드, 논문)
 

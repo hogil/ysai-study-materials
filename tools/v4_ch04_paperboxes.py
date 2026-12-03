@@ -1,0 +1,23 @@
+# paper figure boxes (pt) for v4_ch04_figs.py: name, pdf key, page, box, dpi
+PAPER_FIGS = [
+    ("04_paper_veo_fig1_overview.png", "veo", 2, (55, 55, 540, 276), 200),
+    ("04_paper_veo_fig3_edge.png", "veo", 5, (55, 58, 540, 375), 200),
+    ("04_paper_veo_fig4_seg.png", "veo", 6, (55, 58, 540, 356), 200),
+    ("04_paper_veo_fig5_extract.png", "veo", 6, (55, 358, 540, 508), 200),
+    ("04_paper_veo_fig6_edit.png", "veo", 7, (55, 58, 540, 185), 200),
+    ("04_paper_veo_fig7_maze.png", "veo", 7, (55, 190, 540, 514), 220),
+    ("04_paper_veo_fig8_symmetry.png", "veo", 8, (55, 58, 540, 341), 200),
+    ("04_paper_veo_fig9_analogy.png", "veo", 8, (55, 345, 540, 488), 200),
+    ("04_paper_veo_fig62_depth_fail.png", "veo", 42, (55, 58, 540, 260), 160),
+    ("04_paper_veo_fig63_normal_fail.png", "veo", 42, (55, 262, 540, 463), 160),
+    ("04_paper_gen_fig1_method.png", "gen", 2, (55, 56, 540, 374), 200),
+    ("04_paper_gen_fig2_sota.png", "gen", 3, (55, 56, 540, 387), 200),
+    ("04_paper_gen_fig3_capabilities.png", "gen", 5, (55, 56, 540, 305), 200),
+    ("04_paper_gen_fig4_architecture.png", "gen", 6, (55, 56, 540, 331), 220),
+    ("04_paper_gen_fig5_raymap.png", "gen", 7, (55, 430, 540, 582), 200),
+    ("04_paper_gen_fig6_depth_normal.png", "gen", 8, (55, 56, 540, 634), 110),
+    ("04_paper_gen_fig7_refseg.png", "gen", 10, (55, 56, 540, 372), 200),
+    ("04_paper_gen_fig8_pose3d.png", "gen", 10, (55, 376, 540, 682), 150),
+    ("04_paper_gen_fig10_generalize.png", "gen", 13, (55, 56, 540, 303), 200),
+    ("04_paper_vb_fig1_overview.png", "vb", 2, (55, 56, 540, 343), 200),
+]
