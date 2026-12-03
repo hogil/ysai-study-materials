@@ -1,0 +1,28 @@
+{
+ "prompt": "이 강의는 멀티모달 월드 모델의 메모리를 다루며, MosaicMem, world model, explicit memory, implicit memory, memory, retrieval, latent, WarpLatent, WarpRoPE, PRoPE, RoPE, ControlNet, 3D Gaussian splat, point cloud, voxel, GEN3C, Uni3C, Context-as-Memory, WorldPack, WorldPlay, RTFM, LiveWorld, VLM, camera pose, egomotion, patch, attention, VAE, temporal unfold, ablation, consistency, SIGGRAPH, NeurIPS, World, Explicit, Implicit, Model, VS, Result, REAL-WORLD, PHYSICS, Generated, Out-of-Sight, Video, Conditioning 같은 용어가 나옵니다.",
+ "vad": {
+  "threshold": 0.3,
+  "min_silence_duration_ms": 700,
+  "speech_pad_ms": 300,
+  "min_speech_duration_ms": 250
+ },
+ "dropped": [],
+ "gaps": [
+  {
+   "span": "48:27-49:20",
+   "start": 2907.63,
+   "end": 2960.2773125,
+   "rms_dbfs": -33.4,
+   "rescan_segments": 4,
+   "inserted": 3,
+   "rescan_text": "이렇게까지 한 명은 제가 준비한 내용을 다 보셨습니다. / 질문 있으실까요? / 요즘은 카메라 촬영이 더 많은 게 쉬워져서 이런 도구들을 쓸 수 있게 되었을 것 같습니다. / VLT나 이런 게 좋습니다. 아니면 퀄리티를 돌리지는 않습니다."
+  }
+ ],
+ "elapsed_main_s": 193.26352524757385,
+ "speech_vad_s": 1945.451999999997,
+ "transcript_cover_s": 2521.189999999997,
+ "segments": 279,
+ "chars": 14090,
+ "residual_gaps_gt30s": [],
+ "elapsed_total_s": 194.96565580368042
+}

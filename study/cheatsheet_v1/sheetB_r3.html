@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>AI System 요약본 B</title>
+<style>
+:root{--fs:5.8pt}
+@page{size:A4;margin:4.5mm}
+html{font-family:"Malgun Gothic","맑은 고딕",sans-serif}
+body{margin:0;font-size:var(--fs);line-height:1.17;color:#000}
+.top{font-weight:bold;font-size:1.1em;border:0.5pt solid #000;padding:0.4mm 1mm;margin-bottom:1mm}
+.cols{column-count:2;column-gap:3mm;column-rule:0.3pt solid #777;column-fill:auto}
+h2{font-size:1.12em;margin:1.1mm 0 0.3mm;padding:0.2mm 1mm;background:#d9d9d9;border-top:0.5pt solid #000;border-bottom:0.5pt solid #000;break-after:avoid}
+ul{margin:0;padding-left:2.6mm}
+li{margin:0.15mm 0}
+p{margin:0.3mm 0}
+table{border-collapse:collapse;width:100%;margin:0.4mm 0;break-inside:avoid}
+td,th{border:0.3pt solid #555;padding:0.05mm 0.6mm;vertical-align:top}
+th{background:#e8e8e8}
+code{font-family:Consolas,"Malgun Gothic",monospace;background:#efefef;padding:0 0.3mm}
+.ans li{margin:0.2mm 0}
+</style></head><body>
+<div class="top">AI System 요약본 ② 계산 예제·변환표·서술형 모범답안 (①면의 상세 보충) | 표기: s=부호, E=지수 저장값, m=가수, S=scale, Z=zero point, N=입력/배치 수 | 출처: 무표시=교수 설명·슬라이드, (일)=일반지식(강의엔 없음), (자)=작성자 계산·연습용(교수 미언급). B의 숫자 예제·변환 결과는 (자), 표준 포맷 상수·변환 규칙은 (일)</div>
+<div class="top" style="font-weight:normal">찾기: 계산 공식=아래 치트라인 | FP 변환=B1~B3 | 양자화=B4·B5 | conv·remat·pruning·peak=B6 | 엣지 예제=B7 | NPU 사이클=B8 | 서술형 답안=B9(★순) | 연습문제=B10 | A: 구분하라=§9, 왜=§10, 교수 인용=§14, 퀴즈 정답=BN 의존성(§3) (§11·§13은 B로 이동/삭제)<br>문제 유형→공식: FP 변환→B1·B2·B3 | 양자화 S·Z·q→치트·B4 | 양자화 MAC→치트·B5 | conv 크기·MAC·weight→치트·B6 | 사이클 비교→치트 "시간"·B6 Winograd | 이동 횟수→치트·B6 fusion | remat 메모리→치트·B6 | dataflow loop 변환→치트·B8·B10 | TOPS·모델/학습 메모리→치트·B6·B10</div>
+<div class="cols">
+
+<h2>[계산 치트라인] 공식 모음</h2>
+<ul>
+<li><b>FP</b>: 값=(−1)^s·1.m·2^(E−bias); bias FP32 127/FP16 15/BF16 127; E=e+bias; 가수=소수점 뒤만((일) 반올림 절반이면 짝수쪽)</li>
+<li><b>양자화</b>: r=S(q−Z)(슬라이드); (일) S=(rmax−rmin)/(qmax−qmin), Z=round(qmin−rmin/S), q=clamp(round(r/S)+Z), r'=S(q−Z), 오차≤S/2</li>
+<li><b>양자화 MAC</b>: q3=Z3+(S1S2/S3)·Σ(q1−Z1)(q2−Z2); 런타임=Σq1q2(교수: "꼭 필요한 건 이 누적뿐"; (자) 엄밀히는 Z1Σq2도 입력 의존이라 필요); S1S2/S3=dyadic b/2^c(shift)</li>
+<li><b>누산기</b>: n비트×n비트=2n비트 + (일) ⌈log2(누적횟수)⌉ 비트(상한: INT8×1000은 26, 실제 최악은 25bit); 비트 부족 시 saturation→정확도 급락</li>
+<li><b>크기</b>: 파라미터×바이트(FP32 4/FP16·BF16 2/INT8 1/INT4 0.5); (자) 학습 메모리=weight+gradient+momentum v, 각각 파라미터×바이트(v=weight 크기, activation 제외); 예: 13B FP32 52GB×3=156GB</li>
+<li><b>conv</b>: P=(H−R+2pad)/stride+1; MAC=N·K·P·Q·C·R·S; weight수=K·C·R·S; (일) GEMM MAC=M·N·K, FLOPs=2·MAC</li>
+<li><b>TOPS</b>=MAC수×2×클럭 (TPUv1 65,536×2×0.7G=91.75≈92)</li>
+<li><b>이동 횟수</b>(자): 연산별 (읽기+쓰기) 텐서 수 합, fusion=중간값 제외 (relu(xw+b) 8→4)</li>
+<li><b>시간</b>(자): 사이클=곱 수×곱cyc+덧 수×덧cyc+shift 수×shift cyc (Winograd 곱6덧4 vs 곱4덧12 shift2; 덧12는 필터변환분 포함, 미리 계산하면 제외 가능→문제 조건 확인)</li>
+<li><b>remat</b>(자): n층, k개마다 checkpoint→메모리 n/k+k (k=√n일 때 최소 2√n=O(√n)), 시간 +1 forward(~+33%)</li>
+<li><b>dataflow</b>: 고정(stationary)할 데이터의 인덱스를 가장 바깥 loop로. (자) 7중 loop로 일반화: 출력 인덱스(n,k,p,q)를 바깥=OS 경향, weight 인덱스(k,c,r,s)를 바깥=WS 경향(교수 예는 1D: q↔s 교환)</li>
+<li><b>peak memory</b>: 시점별 살아있는 값 크기 합의 최댓값(weight+activation 전체 합 아님)</li>
+</ul>
+
+<h2>B1. 10진수 → FP32 변환 5단계 (계산 문제)</h2>
+<p><b>① 부호</b> 양수 0·음수 1 ② (일) |x|를 <b>2진수</b>로 (정수부: 2로 나눈 나머지, 소수부: ×2하며 정수부를 위→아래로 읽음; 0.625=0.101, 0.375=0.011) ③ <b>정규화</b> 1.xxx×2^e (소수점 이동 칸 수=e) ④ <b>지수 저장값=e+bias</b> (FP32 127, FP16 15, BF16 127)을 비트로 ⑤ <b>가수</b>=소수점 뒤만(앞 "1."은 저장 안 함), 모자라면 0 채움·넘치면 반올림(정확히 절반이면 짝수쪽 (일)).</p>
+<p><b>읽기</b>: (−1)^s×1.m×2^(E−bias). 예) FP32 <code>0 10000010 0101…</code> → E=130→e=3, 1.0101₂=1.3125 → 1.3125×8=<b>10.5</b>. <code>0 10000011 011…</code> → e=4, 1.375×16=<b>22</b>. FP16 <code>0 10010 1100000000</code> → e=18−15=3, 1.75×8=<b>14</b>.</p>
+<table><tr><th>10진</th><th>s</th><th>E(FP32)</th><th>가수(소수점 뒤)</th></tr>
+<tr><td>1.0 / 0.5</td><td>0</td><td>01111111 / 01111110</td><td>0…0</td></tr>
+<tr><td>6.5 = 110.1₂ = 1.101×2²</td><td>0</td><td>10000001</td><td>101</td></tr>
+<tr><td>12.375 = 1100.011₂ = 1.100011×2³</td><td>0</td><td>10000010</td><td>100011</td></tr>
+<tr><td>−118.625 = 1110110.101₂ (e=6)</td><td>1</td><td>10000101</td><td>110110101</td></tr>
+<tr><td>0.1 (무한 반복 0.000110011…₂, e=−4)</td><td>0</td><td>01111011</td><td>10011001100110011001101 (끝 올림)</td></tr>
+<tr><td>0 / −0</td><td>0/1</td><td>00000000</td><td>0…0 (E전부0)</td></tr></table>
+
+<h2>B2. 포맷 한계 표 (일)</h2>
+<table><tr><th></th><th>지수/가수</th><th>bias</th><th>최대</th><th>최소 정상</th><th>eps(1근처 칸)</th></tr>
+<tr><td>FP32</td><td>8/23</td><td>127</td><td>3.40×10³⁸</td><td>1.18×10⁻³⁸</td><td>2⁻²³=1.19×10⁻⁷</td></tr>
+<tr><td>FP16</td><td>5/10</td><td>15</td><td><b>65,504</b></td><td>6.10×10⁻⁵ (subnormal 최소 5.96×10⁻⁸)</td><td>2⁻¹⁰=9.77×10⁻⁴</td></tr>
+<tr><td>BF16</td><td>8/7</td><td>127</td><td>3.39×10³⁸</td><td>1.18×10⁻³⁸</td><td>2⁻⁷=7.81×10⁻³</td></tr>
+<tr><td>FP8 E4M3 / E5M2</td><td>4/3 , 5/2</td><td>7 , 15</td><td>448 , 57,344</td><td colspan="2">scale 필수(범위 좁음)</td></tr>
+<tr><td>FP4 E2M1</td><td>2/1</td><td></td><td colspan="3">크기 8개×부호, 묶음별 scale (MX/NVFP4)</td></tr></table>
+<p>(일) 지수 5비트=조합 32개 중 all0(0/subnormal)·all1(inf/NaN) 제외 정상 30개→실제 지수 −14~15 → <b>최대 (2−2⁻¹⁰)×2¹⁵=65,504</b>(2³² 아님). FP32/BF16은 실제 지수 −126~127. 1~2 사이 수의 개수: FP16 2¹⁰=1024, BF16 2⁷=128. ⇒(자) <b>BF16 1000+1=1000</b>, FP16 1000+1=1001, FP16 2048+1=2048.</p>
+
+<h2>B3. FP32 → FP16 / BF16 변환</h2>
+<p>(일) <b>BF16</b>: 지수 8비트 그대로 + 가수 앞 7비트(=FP32 앞 16비트), 나머지 반올림(반대: BF16→FP32는 뒤에 0 16개, 무손실). <b>FP16</b>: 지수를 e+15로 재계산(범위 밖이면 inf/0·subnormal), 가수 앞 10비트 반올림. 0.1: FP32 가수 <code>1001100|1100110011001101</code> → BF16은 첫 버림비트 1이라 올림 <code>1001101</code>, FP16은 <code>1001100110|0110…</code> 내림.</p>
+<table><tr><th>FP32 값</th><th>FP16</th><th>BF16</th></tr>
+<tr><td>0.1</td><td>0.0999756</td><td>0.1000977</td></tr>
+<tr><td>12345.678</td><td>12344</td><td>12352</td></tr>
+<tr><td>70000 / 65520</td><td><b>inf</b> / inf</td><td>70144 / 65536</td></tr>
+<tr><td>1e-8 / 3e-8</td><td><b>0</b> / 5.96×10⁻⁸(올림)</td><td>1.0012×10⁻⁸ / 3.0035×10⁻⁸</td></tr></table>
+<p>(일) FP16 학습 gradient 10⁻⁸→0(underflow)→loss scaling; softmax e^12=162,755&gt;65,504→inf; softmax·norm·loss는 FP32 권장(합산 시 작은 값 무시: BF16 큰 합에 +1 사라짐).</p>
+
+<h2>B4. 양자화 계산 예제 (INT8 unsigned 0~255 기준)</h2>
+<p>공식 S=(rmax−rmin)/255, Z=round(−rmin/S), q=clamp(round(r/S)+Z), 복원 r'=S(q−Z). 범위 <b>[−1,3]</b>: S=4/255=0.015686, Z=round(63.75)=64.</p>
+<table><tr><th>r</th><th>−1</th><th>−0.3</th><th>0</th><th>0.5</th><th>1.0</th><th>3.0</th><th>3.5</th></tr>
+<tr><td>q</td><td>0</td><td>45</td><td>64</td><td>96</td><td>128</td><td>255</td><td>255(clamp)</td></tr>
+<tr><td>복원</td><td>−1.004</td><td>−0.298</td><td><b>0 (정확)</b></td><td>0.502</td><td>1.004</td><td>2.996</td><td>2.996(오차≈0.5)</td></tr></table>
+<ul>
+<li><b>symmetric</b> signed INT8, max|r|=2.54: S=2.54/127=0.02, Z=0 → 1.0→50, −1.27→−64(복원 −1.28).</li>
+<li><b>범위 선택</b>(0.5 양자화): [−1,3] S=0.0157 오차0.002 / [−1,10] S=0.0431 q35 복원0.518 / [−1000,1000] S=7.84 → q=Z → 복원 <b>0.0</b>. outlier 포함 [−1,10]은 S가 [−1,1]의 5.5배(11/255 vs 2/255).</li>
+</ul>
+
+<h2>B5. 양자화 MAC 예제 & 누산기</h2>
+<p>weight S1=0.5,Z1=2,q1=[3,0] (r1=[0.5,−1.0]); 입력 S2=0.25,Z2=4,q2=[12,10] (r2=[2.0,1.5]); 출력 S3=0.1,Z3=10. 실수: O=0.5·2+(−1)·1.5=<b>−0.5</b> → q3=10+(−0.5/0.1)=<b>5</b>.<br>식: M=S1S2/S3=0.5·0.25/0.1=<b>1.25</b>, Σ(q1−Z1)(q2−Z2)=(1)(8)+(−2)(6)=<b>−4</b> → q3=10+1.25·(−4)=<b>5</b> ✓.<br>전개 Σq1q2 − Z2Σq1 − Z1Σq2 + N·Z1Z2 = 36−12−44+16=−4 (<b>Z2Σq1=12, N·Z1Z2=16은 미리</b>(weight만 의존), <b>런타임=Σq1q2=36과 Z1Σq2=44</b>). dyadic: 1.25=5/2² → (5×(−4))≫2=−5 → q3=<b>5</b>.</p>
+<p><b>누산기</b>: INT8×INT8 최대 (−128)²=16,384(16bit), 1000개 누적 최악 16,384,000≈2²⁴(25bit→INT32 사용). 16bit 누산기(≤32,767)는 127×127=16,129를 3번만 더해도 48,387로 넘침(saturation).</p>
+
+<h2>B6. DL2·컴파일러 계산 예제</h2>
+<ul>
+<li><b>GD</b>: cost=w², w=3, lr=0.1: g=6→w=2.4, g=4.8→w=1.92(가까울수록 이동 작음). <b>Momentum</b>(β=0.9, w=1, lr=0.1, g=2 고정): SGD 0.8→0.6 / Mom v=2→w=0.8, v=0.9·2+2=3.8→w=0.42(속도 붙음). 메모리: v가 weight와 같은 크기→weight 대비 +1배(교수 "약 2배", 추정; 7B FP32 28GB면 v 28GB 추가). (자) gradient까지 세면 56→84GB(1.5배).</li>
+<li><b>L2/L1</b>: w=[1,−2,0.5], λ=0.1, MSE=0.2 → L2=0.2+0.1·5.25=<b>0.725</b>, L1=0.2+0.1·3.5=<b>0.55</b>.</li>
+</ul>
+<table><tr><th>H</th><th>R</th><th>stride</th><th>pad</th><th>P=(H−R+2pad)/stride+1</th></tr>
+<tr><td>5</td><td>3</td><td>1</td><td>0</td><td>3</td></tr><tr><td>5</td><td>3</td><td>1</td><td>1</td><td>5 (크기 유지)</td></tr>
+<tr><td>5</td><td>3</td><td>2</td><td>0</td><td>2</td></tr><tr><td>7</td><td>3</td><td>2</td><td>1</td><td>4</td></tr>
+<tr><td>224</td><td>3</td><td>1</td><td>1</td><td>224</td></tr></table>
+<ul>
+<li><b>MAC수</b> N·K·P·Q·C·R·S: N=1,K=64,P=Q=224,C=3,R=S=3 → 1·64·224·224·3·3·3=<b>86,704,128</b>, weight수 K·C·R·S=<b>1,728</b>(필터를 위치마다 재사용).</li>
+<li><b>im2col</b> 행렬: 필터 K×(C·R·S), 입력 (C·R·S)×(P·Q), 출력 K×(P·Q). 3×3 입력·2×2 필터 [[1,0],[0,−1]]: patch [1,2,4,5],[2,3,5,6],[4,5,7,8],[5,6,8,9] → 필터줄 [1,0,0,−1]·patch = −4×4개 → 2×2로 접음. 입력 9칸→16칸(5는 4번 복사).</li>
+<li><b>Winograd 1D</b> d=[1,2,3,4], g=[1,2,3]: 직접 y0=14,y1=20(곱6·덧4). Winograd m1=(d0−d2)g0=−2, m2=(d1+d2)(g0+g1+g2)/2=15, m3=(d2−d1)(g0−g1+g2)/2=1, m4=(d1−d3)g2=−6 → y0=m1+m2+m3=14, y1=m2−m3−m4=20 (<b>곱4·덧12·shift2</b>; 덧12 중 필터 변환 g0+g1+g2 등 덧4·shift2는 weight 고정이면 미리 계산 가능). 사이클(shift 1 가정): 곱20/덧1 → 124 vs 94(이득), 곱2/덧1 → 16 vs 22(손해).</li>
+<li><b>FlashAttention</b>(개념만; 교수는 이름·개념 언급) s=[2,1,0,3], v=[10,20,30,40]: 일반 O=<b>30.83</b>. 블록1 [2,1]→(128.26, 10.107), 블록2 [0,3]까지 <b>누적</b> (961.68, 31.193)→961.68/31.193=30.83(같음).</li>
+<li><b>fusion 이동 횟수</b>(자) relu(x·w+b): 따로=곱(읽2+쓰1)+덧(읽2+쓰1)+relu(읽1+쓰1)=<b>8</b>, 합치면 읽3+쓰1=<b>4</b>(≈2배, 중간값은 레지스터).</li>
+<li><b>Rematerialization</b>: 16층 전부 저장 16칸 → 4개마다 checkpoint 4+구간 4=<b>8칸</b>; 100층 10개마다 20칸(=2√n). 시간: backward≈2×forward 가정 시 3→4(<b>+33%</b>).</li>
+<li><b>Inplace 불가</b>: m=a·b; l=log(m); s=m+3 (m 소비자 2개) → 덮어쓰면 다른 쪽이 못 읽음. 메모리 계획 <b>exp(a·b+3)</b>: 단순 3칸 → 재사용 2칸. <b>peak memory</b>(자) a=4MB(t1~t3), b=2MB(t2~t4), c=2MB(t3~t4), d=1MB(t4): 시점별 살아있는 합 t1:4, t2:6, t3:8, t4:5 → <b>peak=8MB</b>(전체 합 9MB 아님). static 계획: a·b·c가 t3에 동시 생존→저장소 3개, d는 a가 죽은 뒤라 a 칸 재사용→저장소(색) 3개(값은 4개). 답안: peak memory=한 시점에 동시에 살아있는 값의 최대 합(weight+activation 전체 합 아님), 엣지는 초과하면 갈 곳이 없어 모델이 올라가는지 판단하는 기준</li>
+<li><b>Pruning</b>: w=[0.9,−0.05,0.4,0.02,−0.7,0.01] (|w|&lt;0.1 제거)→[0.9,0,0.4,0,−0.7,0] 절반 0. sparse 6×6: 36칸 vs 비제로 11×3=33칸. GPU 32개 단위: [x 0 x 0]은 못 건너뛰고 [0 0 0 0]은 건너뜀.</li>
+<li><b>그래프 읽는 법</b>(교수 W10 직접 질문; 해석 일부 (일)) before/after 그래프에서 색 하나=메모리 저장소 하나 → 색 개수↓(예 6→4)=메모리↓. 같은 연산 노드가 또 나타나면(재계산) 노드 수↑=연산량↑. 색↓+노드↑=rematerialization(trade computation for memory); (일) 색↑+노드↓=memoization; 색이 같고 노드만 줄면 fusion/no-op 제거.</li>
+<li><b>메모리 계산 변형</b>(자/일) 7B 모델 크기: FP32 28GB / FP16·BF16 14GB / INT8 7GB / INT4 3.5GB. 학습 메모리(activation 제외, FP32): SGD=weight+grad=8B/param(7B→56GB), +Momentum v=12B/param(84GB), (일) Adam=+m,v 16B/param(112GB).</li>
+<li><b>sparse 저장 변형</b>(교수: COO 36→33 손계산; (일) CSR) n×n에서 비제로 z개: COO=(행,열,값)×z=3z칸, 이득 조건 3z&lt;n²(6×6: z=11→33&lt;36 이득, z=12→36 동률). (일) CSR=행포인터(n+1)+열 z+값 z=n+1+2z(z=11→29). (자) 100×100을 90% pruning: z=1,000→COO 3,000칸 vs dense 10,000칸, 그래도 GPU는 인덱싱·병렬화 문제로 dense 사용.</li>
+
+</ul>
+
+<h2>B7. 엣지 계산 예제 (자: 가상값, 교수 미언급)</h2>
+<ul>
+<li><b>Neurosurgeon</b>(자 연습용 가상값, 교수 미언급) 10MB/s: 입력 전송 1.0MB=100ms … pooling 뒤 0.5MB=50ms가 합계 최소(95ms) → 전부 서버 114, conv1 뒤 241(2.0MB 전송), 전부 모바일 136(층별 시간은 아래 표). <b>SIEVE</b>(자): 작은 20+detector 5ms, 큰 100ms: 적중 90%→35ms, 30%→95ms. <b>NeoCPU</b>(자): 각자 최선 10+5(변환)+10=25 &gt; 둘 다 A로 10+12=22.</li>
+</ul>
+<table><tr><th>(자) 층</th><th>출력</th><th>모바일ms</th><th>서버ms</th></tr>
+<tr><td>conv1</td><td>2.0MB</td><td>35</td><td>8</td></tr><tr><td>pool1</td><td>0.5MB</td><td>5</td><td>1</td></tr><tr><td>나머지(fc 등)</td><td>-</td><td>96</td><td>5</td></tr></table>
+
+
+
+<h2>B8. NPU 계산·사이클 (WS vs OS, systolic vs adder tree)</h2>
+<p>문제 O[m][n]=Σ_c W[m][c]·I[c][n] (m=출력 뉴런4, c=입력4, n=입력 벡터). 재사용: W는 n에 대해 N번, I는 m에 대해 4번, O는 c에 대해 4번 누적.</p>
+<p><b>OS</b> <code>spatial_for m,n { for c { O[m][n] += W[m][c]*I[c][n] } }</code> → PE가 출력 고정, c는 시간(temporal 누적)<br>
+<b>WS</b> <code>spatial_for c,m { for n { O[m][n] += W[m][c]*I[c][n] } }</code> → PE가 weight 고정, n은 시간(weight temporal reuse N번), I는 같은 c행 PE가 공유(spatial), 부분합은 c방향 PE로 누적(Spatial-K)</p>
+<ul>
+<li><b>OS</b>: 출력=temporal reuse(레지스터 누적), W·I=spatial reuse. <b>WS</b>: W=temporal reuse(PE 고정), I=spatial reuse, O=spatial accumulation. 규칙: <b>고정할 데이터를 바꾸는 인덱스를 spatial/가장 바깥으로</b>.</li>
+<li>(자 연습용, 교수 미언급) 단순 모델(N=64, 버퍼 접근): 재사용無 4096, <b>WS 528</b>(W 16+I 256+O 256), OS(4×4 타일) 768(W 256+I 256+O 256) — WS는 weight 이동 최소, OS는 부분합이 PE 레지스터에 머물러 버퍼 왕복 無(모델의 O 항은 최종 출력 기록량이라 둘 다 256). 딥러닝은 weight가 가장 많이 재사용→NPU는 WS.</li>
+<li>(자) <b>Systolic 4×4 WS</b> 시뮬(입력 3개, 행마다 1박자 지연 입력): 출력 n=0: cycle 3,4,5,6 / n=1: 4,5,6,7 / n=2: 5,6,7,8 → 총 9cycle, 활용률 48/(9×16)=<b>33%</b>; 입력 100개면 106cycle·<b>94%</b>. <b>Adder tree</b>(NVDLA; 자 단순 모델 가정): 입력 3개 3cycle·활용률 100%(셀 m개가 곱4+트리, 입력은 전선으로 직접 multicast). ⇒ systolic=첫 결과 지연 후 매 cycle·확장↑·프로그래밍 어려움, adder tree=1cycle·쉬움·확장↓(폭 8~64 / systolic 8~256).</li>
+<li><b>Spatial-K</b>=누적 차원(conv의 C,R,S: 합쳐짐→adder tree/systolic accumulation), <b>Spatial-N</b>=비누적 차원((자) conv의 K,P,Q,N에 해당: 값이 공유됨→multicast; weight 하나를 들여와 여러 연산기에 뿌림). WS는 출력이 부분합으로 여러 번 갱신되다 마지막에 완성.</li>
+<li>(자) double buffering: 타일 4개(가져오기 10·계산 10) 버퍼1개 80 vs 2개 <b>50</b>.</li>
+<li><b>conv 재사용 횟수</b>(자; reuse 개념은 교수): weight 1개 W[k][c][r][s]=N·P·Q번(WS가 유리한 이유), 입력 1개=최대 K·R·S번, 출력 1개=C·R·S번 누적. 검산: C=16,K=32,14×14,3×3,N=1 → weight 4,608개×재사용 196=903,168=MAC ✓.</li>
+<li><b>conv 7중 loop OS→WS 변환</b>(교수: 변환 규칙, (자): 7중 확장; padding 생략)<br><code>OS: for n,k,p,q { for c,r,s { OA[n][k][p][q] += IA[n][c][p·st+r][q·st+s] * W[k][c][r][s] } }</code><br><code>WS: for k,c,r,s { for n,p,q { OA[n][k][p][q] += IA[n][c][p·st+r][q·st+s] * W[k][c][r][s] } }</code><br>바깥 loop 변수=고정되는 데이터의 인덱스: (n,k,p,q)=OA→OS, (k,c,r,s)=W→WS. WS에서는 OA가 C·R·S번 부분합으로 갱신됨. MAC 총수는 불변, 데이터 이동 순서만 변경.</li>
+<li><b>loop split/tiling 코드 예</b>(교수: 개념, (자): 코드)<br><code>split(x,4): for x in 0..16 { f(x) } → for xo in 0..4 { for xi in 0..4 { f(xo*4+xi) } }</code> (16→4×4)<br><code>tiling(T): for i,j,k { C[i][j]+=A[i][k]*B[k][j] } → for io,jo,ko { for ii,ji,ki in 0..T { C[io*T+ii][jo*T+ji] += A[io*T+ii][ko*T+ki]*B[ko*T+ki][jo*T+ji] } }</code> (작은 T×T 타일이 캐시/버퍼에 머무는 동안 재사용)<br>split·reorder·tiling 모두 MAC 총수 불변, 접근 순서만 변경 → 조합이 폭발해 auto-tuning(TVM schedule: split/reorder/bind).</li>
+</ul>
+
+<h2>B9. 서술형 모범답안 (그대로 써도 되는 1~3문장) <span style="font-weight:normal">구조: 정의→왜 필요→어떻게→대가→한 줄 결론. 교수 표현(강조 문장) 그대로, 모르면 아는 용어·이유라도 써서 <b>부분점수</b>. ★★★=교수 직접 "가장 중요", ★★=길게 설명</span></h2>
+<p><b>[NPU·메모리] 교수 W11 최강조</b></p>
+<ol class="ans" start="1" style="margin:0;padding-left:3.2mm">
+<li>★★★ <b>OS vs WS</b>: OS는 출력 고정·weight/입력 이동(GPU, 짜기 쉬움), WS는 weight 고정·입력/부분합 이동(NPU). weight는 가장 많이 재사용돼 D램(~200cycle)에서 한 번만 가져와 temporal reuse 극대화하는 WS가 데이터 이동↓. weight는 여러 출력·여러 activation에 쓰이므로 한 번 가져와 그 weight를 쓰는 모든 계산을 끝낸 뒤 버린다.</li>
+<li>★★★ <b>데이터 이동/버퍼</b>: 연산은 레지스터 1cycle이지만 레지스터는 작고 D램은 ~200cycle이라 데이터 이동이 병목. 그래서 중간 버퍼에 temporal/spatial reuse로 재사용하고, TPU 칩 면적도 연산 array보다 버퍼가 대부분이다.</li>
+<li>★★ <b>Temporal/Spatial reuse</b>: temporal=같은 소비자가 같은 데이터를 시간에 걸쳐 재사용(버퍼 보관), spatial=같은 데이터를 서로 다른 위치의 여러 연산기가 공유(weight는 여러 activation과 곱해지므로 버퍼에 두고 공유).</li>
+<li>★★ <b>NPU 최적화 3축</b>: 명령어 디코딩(명령어 ~5개로 제어 단순화, 전력을 연산에), datapath(교수 W11 "가장 중요"; Spatial-K/N), memory(전용 버퍼, double buffering).</li>
+<li>★★ <b>Adder tree vs Systolic</b>(Spatial-K, 누적 차원 합치기): adder tree(NVDLA·NVIDIA)=곱을 동시에 하고 트리로 합산해 1cycle, 프로그래밍·매핑 쉬우나 트리 크기·전선 때문에 확장 어려움(폭 8~64). Systolic(TPU·Google)=부분합을 cycle마다 이웃 PE로 넘기는 파이프라인이라 첫 결과까지 지연이 있으나 이후 매 cycle 출력, 이웃끼리 짧은 연결이라 확장 쉬움(폭 8~256), 대신 타이밍 맞추기라 프로그래밍 어려움. NVIDIA=HW를 계속 최적화해 프로그램 쉽게, Google=규칙적 HW+SW 매핑.</li>
+<li><b>GPU vs NPU</b>: GPU=범용·막 짜도 돌고 output stationary가 보통, NPU=정수 MAC 대량+전용 버퍼+WS+명령어 ~5개로 전력효율↑, 대신 잘못 매핑하면 안 돌고 GPU보다 빠르다는 보장 없음. NPU 회사는 NPU를 못 만들어서가 아니라 PyTorch를 못 돌려서 실패(PrimTorch가 ~250 primitive로 부담 완화), PyTorch="AI 시대의 OS".</li>
+<li><b>Static vs Dynamic 메모리 · Peak memory</b>: dynamic은 runtime에 CPU가 판단(memory pool)해 오버헤드, static은 compile time에 재사용을 정해 오버헤드 없고 반복 실행 모델에 최적(register allocation 유사). inplace는 소비자가 둘 이상이면 불가. peak memory=한 시점에 동시에 살아있는 값의 최대 합(weight+activation 전체 합 아님)이라 모델이 올라가는지 판단하는 기준, 엣지는 초과하면 갈 곳이 없다(교수).</li>
+</ol>
+<p><b>[학습·최적화·컴파일러]</b></p>
+<ol class="ans" start="8" style="margin:0;padding-left:3.2mm">
+<li>★★★ <b>Rematerialization</b>: trade computation for memory. forward 중간값을 전부 저장하지 않고 일부만 checkpoint로 저장, backward에서 필요한 값은 가장 가까운 앞 checkpoint부터 다시 계산해 쓴다. 대가는 중복 계산(연산량·시간 증가), 메모리는 sublinear로 감소. 연산은 빠르고 메모리가 부족한 현재 GPU 환경에 유리하고 memoization(연산 결과 저장)과 반대, 메모리 부족 시 GPU 분산(통신)보다 재계산이 이득. 그래프로 정적 구현해 runtime 오버헤드 無, 최적화 후 그래프는 색(=메모리 저장소)↓·노드 수(=연산량)↑.</li>
+<li>★★★ <b>Momentum 시스템 대가</b>: 과거 gradient 누적 v를 파라미터마다 저장해 메모리 증가(~2배, 추정), v를 읽어 합치는 연산 추가, 과거 의존으로 병렬화 불리. 과거를 반영하면 local minimum 탈출 등 이점이 있지만 메모리·연산을 더 쓰므로 항상 좋은 건 아님.</li>
+<li>★★ <b>Residual</b>: y=F(x)+x로 dy/dx=F'+1이라 gradient 소실 완화(깊은 망 학습). 단점은 더하기 전까지 앞 값을 보관해야 해 메모리 증가(입출력 크기 같으면 ×2).</li>
+<li>★★★ <b>Conv 4구현 비교</b>(하나가 항상 최선이 아님, cuDNN이 상황에 맞게 선택; "항상 GEMM이 최선이면 배울 필요 없다"): direct=loop 그대로, 단순하나 분기 많아 CPU 유리·GPU 불리 / im2col+GEMM=patch를 열로 펴 한 번의 행렬곱(GPU 최고속 연산), 단 겹친 입력 중복 복사로 메모리↑·전처리 오버헤드(전처리 오버헤드 vs GEMM 계산시간의 trade-off) / FFT=공간 conv를 주파수 element-wise 곱+inverse로, 가끔 최빠름이나 변환 비용 / Winograd=곱셈 수↓·덧셈↑(곱6덧4→곱4덧12 shift2), 주로 3×3, 곱셈이 느린 HW 세대에서만 이득=HW 의존(교수 예: 곱20cyc·덧1cyc면 곱2+덧3=43→곱 1개로 ≈40).</li>
+<li>★★ <b>BN·FlashAttention</b>: BN은 평균·분산에 전체 값이 필요해 dependency로 병렬화 어렵고 softmax도 같음. FlashAttention은 조금씩 합산해도 정확도 영향이 없음을 보여 메모리를 조금씩 써 처리((일) 큰 N×N 점수 표를 만들지 않아 메모리 이동↓), GPU 세대마다 새 버전.</li>
+<li><b>Backprop vs Autodiff</b>: backprop은 chain rule(local computation) 덕에 backward 진행 중 다 쓴 gradient를 버려 메모리를 아끼지만, 국소 미분에 필요한 forward 중간 activation을 전부 저장해야 해 메모리 부담이 크다(그래프 없이 forward 후 거꾸로 훑으면 어떤 중간값이 나중에 쓰일지 모르므로 전부 보관; 구현은 쉬움). Autodiff는 forward 기반으로 backward까지 하나의 그래프로 생성해 불필요한 중간값을 저장하지 않고 스케줄을 최적화(구현은 어려움). PyTorch 2.0=AOTAutograd.</li>
+<li><b>Pruning 한계</b>: 작은 weight를 0으로 만들어도 GPU는 dense 연산이라 0도 그대로 곱해 속도 이득이 없고(0을 그대로 저장하면 크기도 같음), sparse 포맷(행·열·값)으로 크기를 줄이면 인덱싱이 느리고 병렬화가 어렵다. 해법: zero skipping HW(NPU), structured sparsity(HW 단위 GPU 32·CPU 8), DeftNN, Deep Compression(prune+quant+codebook). 교수: pruning은 GPU에서 속도 이득이 없어 quantization을 더 쓴다.</li>
+<li><b>Neurosurgeon</b>: layer 단위로 mobile|cloud 분할, 통신량(앞쪽 feature map 큼)과 연산시간 trade-off, 네트워크 속도·모델 구조·연산능력에 따라 최적점(보통 pooling 뒤). <b>SIEVE</b>: 작은 모델 선추론+검증, 성공 확률 높아야 이득. <b>NeoCPU</b>: 연산별 local optimum 합≠global optimum(layout 변환 복사), 탐색공간 폭증; 교수: 여러 연산자를 함께 보는 global optimization이 중요한 인사이트.</li>
+<li>★★ <b>컴파일러가 필요한 이유</b>(실행 모델 3문제→해법): ①Interpreted execution(Python이 매번 해석·타입체크)→컴파일 ②operator마다 DRAM↔GPU 왕복(중복 scan·전송, 대역폭 병목)→operator fusion(kernel launch도 감소) ③operator 구현이 HW마다 달라 부담→컴파일러가 HW에 맞게 자동 최적화(auto-tuning). 컴파일러의 공통 임무=fusion+quantization.</li>
+<li><b>Fusion</b>: 그래프 edge=출력 전송+커널 launch+Python 개입이라 합치면 사라져 빨라짐(kernel launch overhead를 줄이는 최고의 방법=kernel 수 줄이기). 절차: 패턴 정의→탐색→fused 노드 생성→입출력 재연결→원 노드 삭제(+fused 커널 필요). 정확도 무손실(quantization은 정확도 희생 가능; 둘이 컴파일러 공통 임무). vertical=순차 의존 연산 합침(Conv→Bias→ReLU), horizontal=의존 없는 동종 연산 합침(예: 같은 입력을 받는 여러 레이어를 하나로), shape이 다르면 불가(Inception은 max-pool 뒤 입력이 1/4로 줄어 있어 같은 커널로 불가).</li>
+<li><b>Fusion vs Parallelism</b>: fusion=한 GPU에서 합치기(메모리 왕복·launch↓, 정확도 무손실), parallelism=쪼개기. Tensor=연산 하나를 여러 GPU에(weight 분할·입력 동일 분배·끝에 gather), pipeline=layer별로 GPU에 나눠 순차 흐름, data=배치 분할. 이상은 1/N이나 통신·동기화 오버헤드로 정확히 1/N은 안 됨.</li>
+<li><b>loop 순서 최적화</b>: 연산 수(MAC)는 같고 reorder·split·tiling·layout으로 메모리 접근 순서만 바뀌어 메모리 계층 활용(교수; 캐시 용어는 (일))이 달라져 속도가 달라짐. tiling은 split의 한 응용(작은 타일 loop를 만들어 반복), TVM은 알고리즘과 스케줄을 분리하고 split/reorder/bind를 schedule primitive로 표현, 조합이 많아 auto-tuning.</li>
+<li><b>IR 3접근 · XLA vs TensorRT</b>: Computation graph(XLA·TensorRT)=operator 단위 fusion·no-op 제거 / Tensor loop algebra(Halide·Tensor Comprehensions)=loop order·tiling·layout·새 operator 커스터마이즈 / 둘 다(TVM). Halide·TVM 공통 원칙=알고리즘(무엇을 계산)과 스케줄(어디서·언제)의 분리: 알고리즘은 사용자, 스케줄은 컴파일러·auto-tuner(AutoTVM)가 탐색. TensorRT=NVIDIA 런타임이라 컴파일이 길면 안 돼 간단한 fusion+calibration 양자화, XLA=Google HLO IR 컴파일러(JIT·AOT, data layout 최적화, 컴파일 오래 걸림). XLA 백엔드: LLVM(CPU)/NVPTX(CUDA)/OpenCL; CUDA=NVIDIA 전용·빠름 vs OpenCL=개방(AMD·모바일·NPU), HIP(AMD).</li>
+<li><b>Define-and-Run vs By-Run</b>: 전자(TF1)는 그래프 먼저 정의·컴파일해 전역 최적화·속도 유리하나 디버깅·동적 제어 어려움. 후자(PyTorch)는 한 줄씩 실행해 디버깅·if/shape 변화 쉽지만 과거·미래를 몰라 최적화 어렵고 느림. PyTorch 2.0은 eager 개발+Dynamo로 그래프 추출해 결합.</li>
+<li><b>torch.compile 4요소</b>: Dynamo=bytecode 수준 안전한 그래프(FX) 캡처(guard·fallback), AOTAutograd=backward 미리 trace해 forward+backward joint graph, PrimTorch=2000+ 연산자를 ~250 primitive로 축소(벤더·NPU 호환 부담↓), Inductor=GPU Triton/CPU C++ 코드 생성+fusion·메모리·autotuning. torch.compile(PyTorch 일반 컴파일, guard 오버헤드) ↔ vLLM·SGLang(LLM 서빙 전용, PyTorch 연산자 이용).</li>
+<li><b>guard·fallback</b>: 트레이싱 그래프는 지나온 경로만 기록해 완벽하지 않으므로, 재사용 전 guard로 HW·연산자·shape 동일 여부 확인, 하나라도 다르면 느리지만 항상 정확한 eager로 fallback(eager로 다시 실행하며 그래프를 다시 기록).</li>
+<li><b>Dispatcher/새 NPU 지원</b>: dispatch table((연산자, 장치키)→커널)에 항목 추가+연산자(2000+) 구현 연결. PrimTorch가 ~250 primitive로 줄여 부담 완화, Huawei Ascend는 전부 구현.</li>
+<li><b>memoization ↔ rematerialization</b>: 입력 조합이 제한적이면(교수 예: 256개) 결과를 표(LUT)에 저장해 재사용, 메모리가 빠르고 연산이 느릴 때 이득. NPU는 비선형(ReLU 등)을 LUT로 구현, 촘촘할수록 정확도↑·메모리↑. rematerialization은 정반대(메모리 부족→재계산). 교수: 연산 능력과 메모리는 밸런스가 안 맞아 부족한 쪽에 맞춰 최적화; 메모리가 남으면 memoization, 부족하면 remat.</li>
+</ol>
+<p><b>[양자화·FP·기타]</b></p>
+<ol class="ans" start="26" style="margin:0;padding-left:3.2mm">
+<li><b>BF16 vs FP16</b>: 부동소수점은 지수=범위, 가수=정밀도. BF16은 FP32와 같은 지수 8비트에 가수(유효숫자)만 줄인 16비트라 표현 범위가 FP32와 거의 같고(교수), ML은 정밀도보다 범위가 중요. (일) FP16은 범위가 좁아 gradient가 0이 되어 loss scaling이 필요. 둘 다 HW 지원 필요.</li>
+<li><b>양자화</b>: 실수 r을 정수 q로 r=S(q−Z)로 표현(S=정수 한 칸의 실수 간격, Z=실수 0에 해당하는 정수(슬라이드 식; 교수 구두: 정수 범위 중앙이 어떤 실수값인지 정하는 zero point)). 속도와 모델 크기를 얻는 대신 정확도가 떨어지므로 드롭 최소화가 핵심. 비트 수를 줄여야 크기가 줄어든다(FP16→INT16은 크기 不變이라 무의미, (일) 속도만 일부 이득).</li>
+<li><b>Calibration/outlier</b>: 대표 입력으로 분포를 얻어 threshold로 S,Z를 정한다. 범위가 넓으면 S가 커져 대부분 값이 몇 정수에 몰리므로 outlier는 clamp(saturation)해 해상도를 확보하고 잘린 값만 오차를 감수.</li>
+<li><b>PTQ vs QAT · Mixed precision/HAWQ</b>: PTQ=학습된 모델에 calibration만 해 양자화(쉽고 빠르나 정확도↓ 가능). QAT=학습 중 forward에 fake quant(양자화된 것처럼 반올림)를 넣고 backward는 float로 갱신해 양자화 오차에 적응(정확도↑, 학습 비용↑, LLM엔 부적합→fine-tune). Mixed precision: 전부 INT8=96.7%(목표 97% 미달), 전부 INT16=메모리 2배, 민감한 일부 층(처음·끝 경향)만 INT16=97.08%. HAWQ=Hessian(곡률)로 층 민감도를 재 둔감 층부터 비트↓, ILP로 크기·BOPS·latency 제약 하 비트 할당(V1 첫 시도→V2 GPU 활용→V3 HW 통합·dyadic integer-only).</li>
+<li><b>양자화 MAC</b>: q3=Z3+(S1S2/S3)Σ(q1−Z1)(q2−Z2)에서 S, Z는 상수이고 weight q1을 알므로 Z가 들어간 항은 미리 계산해 런타임엔 교수 표현대로 Σq1q2만 남고((자) 엄밀히는 Z1Σq2도 입력 의존), S1S2/S3는 dyadic(b/2^c)로 shift 처리. 식이 복잡하면 정수가 빨라도 이득이 사라지므로 "한 번만 계산할 것"을 고민.</li>
+<li><b>누산기</b>: n비트×n비트=2n비트이고 누적하면 비트가 더 필요((일) INT8 곱 1000개 ~25bit→INT32). 무작정 늘리면 tensor core마다 있어 면적·메모리가 커지는 HW trade-off. 비트가 부족하면 saturation→정확도 급락, weight를 작게 유지하면 saturation을 막는다.</li>
+<li><b>ML vs 시스템 performance · memory-bound/compute-bound</b>: 같은 단어, ML=모델 정확도(loss), 시스템=실행 속도(latency·throughput); 이 과목은 같은 모델을 더 빠르고 작게. (일) arithmetic intensity=FLOPs/byte. decode=행렬×벡터: weight 원소를 한 번 읽어 MAC 1회(2 FLOPs)만 하므로 FP16에서 ~1 FLOP/byte → 메모리 대역폭 병목(GPU 비효율). prefill=행렬×행렬: weight를 여러 토큰에 재사용해 compute-bound(GPU 적합). 같은 논리가 NPU의 버퍼·WS(데이터 재사용으로 이동 비용↓)와 fusion(왕복↓)의 동기.</li>
+<li><b>교수 직접 강조(W11)</b>: "weight stationary가 가장 중요한 단어", "loop nest를 이해하면 거의 끝", "datapath optimization이 가장 중요", "MAC array보다 주변 버퍼가 중요(칩 면적이 어디 쓰였는지 보라)", "global optimization(여러 연산자를 함께 봄)은 되게 중요한 인사이트", "강의 자료 보고 제가 주저리주저리 떠든 것들이 진짜 중요", 시험=설명하라·수업에서 시간을 오래 쓴 계산·메모리 사용 방식, 답안은 간단히.</li>
+<li><b>변형 질문 대비</b>(자 추론, 교수 미언급): 네트워크가 빨라지면 Neurosurgeon은 전송 비용이 줄어 더 앞쪽에서 서버로 넘겨도 되고, 느려지면 데이터가 줄어든 뒤까지 모바일에서 계산(분할점 이동). 메모리가 충분하면 remat은 불필요(memoization 쪽). 곱셈이 빠른 HW에선 Winograd 손해(곱2/덧1: 16→22). SIEVE는 적중률이 낮으면 큰 모델을 또 돌려 오히려 느려짐(30%→95ms). Momentum이 이득이면서도 항상 쓰지 않는 이유=메모리·연산·병렬화 대가.</li>
+</ol>
+
+<h2>B10. 연습문제 & 정답 (손으로 풀어 보기)</h2>
+<ol class="ans" style="margin:0;padding-left:3.2mm">
+<li>2.5를 FP32 비트로. → 2.5=10.1₂=1.01×2¹, E=128 → <code>0 10000000 01000…</code>. 3.0 → <code>0 10000000 1000…</code>, 0.25(=1.0×2⁻²) → <code>0 01111101 0…</code>, −5.0 → <code>1 10000001 01000…</code>.</li>
+<li>C=16, K=32, 출력 14×14, 필터 3×3, N=1의 MAC·weight 수? → 14·14·32·16·9=<b>903,168</b>, weight 32·16·9=<b>4,608</b>.</li>
+<li>128×128 MAC, 1GHz의 피크 TOPS? → 16,384×2×10⁹=<b>32.8 TOPS</b>.</li>
+<li>50층, 5개마다 checkpoint일 때 메모리(층 1개=1칸)? → 10+5=<b>15칸</b>(전부 저장 50칸). 시간은 약 +33%(backward≈2×forward 가정).</li>
+<li>OS 코드를 WS로: <code>for q{for s{OA[q]+=IA[q+s]*W[s]}}</code> → <code>for s{for q{OA[q]+=IA[q+s]*W[s]}}</code>(weight 인덱스 s를 바깥으로).</li>
+<li>(자) Define-by-Run에서 f(t)= t*2 if t.sum()&gt;0 else t−1 을 기록 입력 [1,2]로 한 번 트레이싱하면(t.sum()=3&gt;0→t*2 경로만 기록), 테스트 입력 [−1,−2]에도 같은 경로가 실행돼 traced [−2,−4] vs 정답 [−2,−3](else 경로 t−1) → 틀린 결과. 그래서 guard로 확인하고 어긋나면 eager fallback.</li>
+<li>(자) FP16 <code>0 10101 0100000000</code>의 값? → E=21, e=6, 1.25×2⁶=<b>80</b>. BF16 <code>1 10000000 1000000</code> → −1.5×2=<b>−3.0</b>. −0.15625 → 0.00101₂=1.01×2⁻³, E=124=01111100 → <code>1 01111100 0100…0</code>.</li>
+<li>(자) INT4(0~15)로 [−1,1] 양자화: S=2/15=0.1333, Z=round(7.5)=8(짝수쪽 (일)), r=0.5→q=round(3.75)+8=12→복원 0.533(오차 0.033≤S/2=0.067), r=0→q=8→복원 정확히 0. ReLU 출력 [0,6]을 INT8: S=6/255=0.0235, Z=0.</li>
+<li>(자) ① 64×64 MAC array, 2GHz → 4,096×2×2×10⁹=<b>16.4 TOPS</b>. ② MAC 903,168인 conv를 256 MAC/cycle(활용률 100%)에 돌리면 <b>3,528cycle</b>, 활용률 50%면 7,056cycle. ③ 1×1 conv C=64,K=128,28×28,N=1: MAC=28·28·128·64=<b>6,422,528</b>, weight=<b>8,192</b>.</li>
+</ol>
+
+</div></body></html>

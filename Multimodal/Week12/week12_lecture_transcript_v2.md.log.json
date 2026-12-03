@@ -1,0 +1,54 @@
+{
+ "prompt": "이 강의는 멀티모달 모델, 비전 언어 액션 모델을 다루며, VLA, VLM, RL token, imitation learning, reinforcement learning, fine-tuning, pi0, OpenVLA, RT-2, action chunk, flow matching, diffusion, actor, critic, TD3, SAC, PPO, HIL-SERL, Gemma, PaliGemma, SigLIP, ViT, LLaVA, Qwen, tokenizer, encoder, decoder, projector, embedding, WAM, Fast-WAM, LLM, vision encoder, Q-function, replay buffer, KV cache, Action, Robot, Fast, Model, World, Joint, View, Training, Observation, Text, Inference, Image, Models, Video, Planner, IDM, Inverse 같은 용어가 나옵니다.",
+ "vad": {
+  "threshold": 0.3,
+  "min_silence_duration_ms": 700,
+  "speech_pad_ms": 300,
+  "min_speech_duration_ms": 250
+ },
+ "dropped": [
+  {
+   "type": "gap-rescan hallucination",
+   "t": "50:53",
+   "text": "자막 제공 및 자막 제공 및 광고를 포함하고 있습니다."
+  }
+ ],
+ "gaps": [
+  {
+   "span": "00:00-02:24",
+   "start": 0.0,
+   "end": 144.86,
+   "rms_dbfs": -28.9,
+   "rescan_segments": 10,
+   "inserted": 9,
+   "rescan_text": "일어나보죠. / 오늘의 주제는 비전, 랭귀지, 액션 모델입니다. / 지난주에는 액션 없이 비전, 랭귀지 모델입니다. / 이 맥락을 조금 연결해서 보자면, 지난 시간에는 비전, 랭귀지 모델을 봤고, / 저희가 주로 플로우 매칭부터 시작해서 비전 모델, 월드 모델을 정하다가 / 랭귀지와 비전을 가지고 Q&A 등을 할 수 있는 것들을 다루고 있습니다. / 그것에 넘어서 액션까지 출력하는 것을 다루고 있습니다. / 예전에 다뤘던 피지컬 AI랑 지금 다루는 것이나 로봇을 다룬다는 점이었을 것 같은데요. / 우리 접근 방식이 아주 잘 돼서, 대조해서 이해를 하시면, 약간의 역사 얘기를 하자면, / 지금 오늘 다룰 VLA 계열들이 먼저,"
+  },
+  {
+   "span": "50:21-50:52",
+   "start": 3021.64,
+   "end": 3052.99,
+   "rms_dbfs": -30.2,
+   "rescan_segments": 4,
+   "inserted": 2,
+   "rescan_text": "사람이 문을 통과한다든가, 아니면 사람이 한 명 없어진다든가, 그래서 아직 열려있는 결말이 모여있습니다. / 그 다음에, 이 Joint Generation이라고 했는데, 이 Joint가 비디오와 액션의 조인들입니다. / 이 Joint Generation은 아직까지는 기존에 하던 방식들만 해왔습니다. / 자막 제공 및 자막 제공 및 광고를 포함하고 있습니다."
+  },
+  {
+   "span": "53:37-54:38",
+   "start": 3217.28,
+   "end": 3278.1,
+   "rms_dbfs": -30.0,
+   "rescan_segments": 6,
+   "inserted": 5,
+   "rescan_text": "최근의 비디오 생성 계열들이 결과물들을 어떻게 잘 사용자의 입맛에 맞게 생성하게 하나, 이런 얘기를 좀 더 다뤄볼 겁니다. / 그러면서 비디오 모델들이 아직 못 풀었던, 불중으로 의한 결과가 나왔다든지, 아니면 더 나이기보다는 다음 수업들에서 더 다룰 수 있는, / 그런 문제들을 좀 더 다루도록 하겠습니다. / 이런 오늘 준비한 얘기가 다 있습니다. / 혹시 다른 질문이나 질문하고 싶으신 건 있으신가요? / 이렇게 끝나서 기쁜 마음을 감추고 나갑니다."
+  }
+ ],
+ "elapsed_main_s": 449.6389136314392,
+ "speech_vad_s": 1938.4213125000035,
+ "transcript_cover_s": 2750.120000000002,
+ "segments": 295,
+ "chars": 13816,
+ "residual_gaps_gt30s": [
+  "00:00-00:56"
+ ],
+ "elapsed_total_s": 474.18976855278015
+}

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>AI System 요약본 A</title>
+<style>
+:root{--fs:5.6pt}
+@page{size:A4;margin:6mm}
+html{font-family:"Malgun Gothic","맑은 고딕",sans-serif}
+body{margin:0;font-size:var(--fs);line-height:1.17;color:#000}
+.top{font-weight:bold;font-size:1.1em;border:0.5pt solid #000;padding:0.4mm 1mm;margin-bottom:1mm}
+.cols{column-count:2;column-gap:3mm;column-rule:0.3pt solid #777;column-fill:auto}
+h2{font-size:1.12em;margin:1.1mm 0 0.3mm;padding:0.2mm 1mm;background:#d9d9d9;border-top:0.5pt solid #000;border-bottom:0.5pt solid #000;break-after:avoid}
+ul{margin:0;padding-left:2.6mm}
+li{margin:0.15mm 0}
+.g td:first-child{width:30%}
+table{border-collapse:collapse;width:100%;margin:0.4mm 0;break-inside:avoid}
+td,th{border:0.3pt solid #555;padding:0.05mm 0.6mm;vertical-align:top}
+th{background:#e8e8e8}
+code{font-family:Consolas,"Malgun Gothic",monospace;background:#efefef;padding:0 0.3mm}
+b{font-weight:bold}
+</style></head><body>
+<div class="top">AI System 자료 요약본 ① 전 범위 압축 | ★★★=교수가 "가장 중요/오늘 제일 중요"라 직접 말했거나(최강조 1회 포함) 여러 주 반복 강조 ★★=길게 설명 ★=언급 ⚠=주의 (추정)=근거 약함 | 출처: 무표시=교수 설명·슬라이드, (일)=일반지식(강의엔 없음), (자)=작성자 계산·연습용(교수 미언급) | 약어: W=주차, S=scale, Z=zero point, MAC=곱-누적, PE=연산칸, WS/OS=weight/output stationary</div>
+<div class="top" style="font-weight:normal">찾기: 계산 공식=B 맨 위 치트라인(A는 §0 미니 치트) | 개념: Deep Compression·Energy-aware·NeoCPU=§7, prefill/decode=§9 | FP 변환=B1~B3 | 양자화=B4·B5 | conv·remat·pruning·peak=B6 | 엣지 예제=B7 | NPU 사이클=B8 | 서술형 답안=B9(★순) | 연습문제=B10 | A: 구분하라=§9, 왜=§10, 교수 인용=§14, 퀴즈 정답=Batch norm 의존성(A §3)</div>
+<div class="cols">
+
+<h2>0. 시험·범위 메모</h2>
+<ul>
+<li>성적 시험50·발표40·출석10(최소 2/3). 시험: 짧음(약 10문제), 설명하라 서술형. 교수(W2) "뭐라도 쓰셔야 돼요, 절대 포기하지 말고"(빈칸 금지). <b>11주차 안내</b>: 클로즈북이나 사실상 오픈북, 요약본 앞뒤 사용·두 장 가능, 용지 A4 기준(교수 취지: A3만 아니면 됨, 전사 불명확→공지 확인), 제목에 "자료 요약본" 표기 권고, 폰트 크기 무관, 자필·출력 자유(제작 방법 제한 없음), 전자기기·웹 불가, 최대 1시간(문제당 5~6분(자)), 수업에서 시간을 오래 쓴 설명(계산·메모리 사용) 중심, 답은 간단히. <b>범위</b>: 교수 "오늘(11주차) 강의까지"(추정: NPU 덱 p.1~33 전후, Tesla p.37~43·LLM p.44~는 미다룸; 끝 쪽수 불확실).</li>
+<li><b>[미니 치트]</b> 크기=파라미터×바이트(FP32 4/FP16·BF16 2/INT8 1/INT4 0.5); (자) 학습 메모리=weight+grad(+momentum v=weight 크기), activation 제외 | (자) remat: n층 k개마다 checkpoint→메모리 n/k+k(최소 2√n), 시간 +1 forward | (자) 이동 횟수=연산별 (읽기+쓰기) 합, fusion은 중간값 제외(relu(xw+b) 8→4) | (자) 시간=Σ(횟수×사이클) | TOPS=MAC수×2×클럭 | (자) 재사용: weight N·P·Q번, 입력 ≤K·R·S번, 출력 C·R·S번 누적 | dataflow: 고정할 데이터의 인덱스를 가장 바깥 loop로</li>
+</ul>
+
+<h2>1. 개요·하드웨어 (W2–3)</h2>
+<ul>
+<li>목표: 모델 이론이 아니라 <b>같은 모델을 더 빠르고 작게</b>(CPU/GPU/NPU, HW·SW 함께). 프레임워크 <b>PyTorch 통일</b>(2.0=컴파일러). 연산자 대부분=행렬곱→<b>cuBLAS/CUTLASS(벤더 lib)가 최고속</b>, lib 없는 새 연산자만 직접 커널(CUDA 어렵고 GPU 바뀌면 재작성→<b>Triton</b>=Python GPU 커널 언어, lib보다 약간 느림).</li>
+<li><b>AI 부흥 2요소 ★</b>: 잘 정돈된 대규모 <b>데이터</b> + GPU <b>연산</b>(+Theano 같은 프레임워크).</li>
+<li>ML≈일반화. 지도(회귀·분류)/비지도(군집·차원축소)/강화. bias–variance, overfit 해결: early stop, dropout/pruning, noise, <b>독립 검증</b>. 데이터&gt;알고리즘(Domingos). pre-trained 시대→<b>추론 중심</b>(학습=float+backward, 추론=정수 가능).</li>
+<li>NPU/TPU: 정수 MAC 다수, 전력효율↑·프로그래밍 어려움·GPU보다 빠르다는 보장X("환상 금물"). GPU는 막 짜도 돌고, NPU는 잘못 짜면 안 돎.</li>
+<li>GPU 진화: Tensor Core, 정밀도(FP32/BF16/FP8/MX/NVFP4), <b>TMA</b>(HBM→연산기 이동 가속, 병목=메모리), NVLink/NVSwitch(다GPU 링크), <b>HW 신기능→SW 지원 시차</b>(→저수준 커널 연구 동기; 사례: DeepSeek 추정). 일반화 시대→<b>특수화 시대</b>: NVIDIA lib에 맞추고 NVIDIA가 안 하는 것을 찾아라(W5). 칩 면적=우선순위(iPhone GPU 큼, Tesla FSD NPU 큼).</li>
+</ul>
+
+<h2>2. 부동소수점·양자화 (W5·7) ★★</h2>
+<ul>
+<li><b>FP</b>: 값=(−1)^s·1.m·2^(E−bias). FP32 1/8/23. <b>지수=범위, 가수(significand)=정밀도</b>(교수); FP는 지수·유효숫자를 따로 계산해 정수보다 느림(교수). [슬라이드 암기] FP32 bias127, FP16 1/5/10 bias15, double 11bit bias1023. BF16=FP32와 지수 8비트 동일·가수 축소, ML은 범위&gt;정밀도, HW 지원 필요(교수); (일) 가수 7비트·bias127. (일) FP16 max 65504(70000→inf, 10⁻⁸→0), 지수 all1=inf/NaN·all0=0/subnormal, BF16=FP32 앞16비트, FP16 학습은 loss scaling, 넓은 형식으로 변환(FP16→FP32)=무손실 / 좁은 형식으로 변환=반올림(정확히 절반이면 짝수 쪽).</li>
+<li>양자화 목표 2개: <b>속도↑ + 모델 크기↓</b>(비트 수를 줄여야 크기↓: FP16→INT16 무의미→INT8/INT4/BNN). 대가=정확도↓(최소화가 핵심). 컴파일러 핵심 일 2개=fusion+quantization.</li>
+<li><b>r=S(q−Z)</b> (q 정수, r 실수, S=한 칸 크기, Z=실수 0에 대응하는 정수; 슬라이드 식). 교수 구두: "정수 범위 중앙이 어떤 실수값을 뜻하는지 정하는 값(zero point/bias)". "0을 오차 없이 표현"은 논문 내용.<br>(일) S=(rmax−rmin)/(qmax−qmin), Z=round(qmin−rmin/S), q=clamp(round(r/S)+Z), 오차≤S/2. 범위↑→S↑→해상도↓. 슬라이드 y=s·x+z에서 z(bias)=−S·Z (FP 지수 bias와 다름). fixed-point=정수로 소수 표현: 3비트 0~7을 0,0.5,1,…로 매핑하면 S=0.5.</li>
+<li><b>calibration</b>: 대표 입력→분포→threshold→S,Z(TensorRT, 여러 후보 threshold 실험). 정답 없음. min/max는 outlier 하나로 S↑(값들이 몇 정수에 몰림)→outlier를 <b>saturation(clamp)</b>해 해상도 확보(잘린 값 오차).</li>
+<li><b>양자화 MAC ★★</b>(p.29-30): q3=Z3+(S1S2/S3)Σ(q1−Z1)(q2−Z2). S1·S2·S3·Z1·Z2·Z3는 양자화 시점에 정해진 상수→미리; weight q1을 아니까 Z2Σq1·N·Z1Z2도 미리; <b>런타임=Σq1q2</b>(교수 "꼭 필요한 건 이 누적뿐"; (자) 엄밀히는 Z1Σq2도 입력 의존이라 필요). S1S2/S3→<b>dyadic b/2^c→shift</b>(곱셈 느림). 정수 3cycle vs FP곱 20cycle이어도 식이 복잡하면 오히려 느림→"한 번만 계산할 것" 고민.</li>
+<li><b>누산기</b>: n비트×n비트=2n비트, 누적하면 추가 비트((일) 예: INT8 곱 1000개≈25bit→INT32). 무작정 늘리면 tensor core마다 있어 면적·메모리↑(HW trade-off). weight 작게(decay)→saturation 방지(100층 중 3번째 saturate→전파=디버깅 불가).</li>
+<li><b>PTQ</b>(학습 후+calibration, 쉬움) vs <b>QAT</b>(forward fake quant·backward float 갱신, 정확도↑ 학습비용↑, LLM엔 부적합→fine-tune).</li>
+<li><b>Mixed precision</b>: 전부 INT8=96.7%(목표 97% 미달), 전부 INT16=메모리 2배, 일부 층만 INT16=97.08%. 처음·끝 고정밀 경향. <b>HAWQ</b> V1=첫 시도, V2=GPU 활용, V3=HW 완전 통합·자동화(교수 한 줄 소개). <b>V3</b>: 균일 양자화 후 층별 민감도(Hessian 곡률)→둔감 층부터 비트↓, <b>ILP</b>로 크기·BOPS·latency 제약 하 비트 할당, <b>dyadic integer-only</b>(FP·나눗셈 없음).</li>
+<li>FP8(E4M3 max448 / E5M2 max57344 (일), scale 필요), MXFP4(공개 포맷; (일) 묶음별 scale; GPT-OSS가 FFN을 FP4로 써 1GPU에 올림), NVFP4(NVIDIA 전용 FP4; 쓰면 GPU 2개 필요 모델을 1개에).</li>
+</ul>
+
+<h2>3. DL2 — 학습·연산 (W3–5)</h2>
+<ul>
+<li><b>ML 정의</b>: 경험E로 과제T의 성능P 향상. <b>P: ML=정확도(loss) ↔ 시스템=속도</b>(혼동 주의, 교수 "첫 문장 매우 중요", 1회 강조) ★★.</li>
+<li>GD: w←w−lr·g(멀수록 기울기 큼). SGD: 샘플링→연산↓. <b>Momentum</b> ★★★ v=βv+g(관성, local min 탈출; 3·4·5주 반복). <b>대가: ①과거 v 저장→메모리 ~2배(추정, v=weight 크기) ②합치는 연산↑ ③과거 의존→병렬 불리</b>("항상 좋은 건 아님", 초기엔 빼기도). Adam=GD+SGD+Momentum(만능X). lr은 크게→점점 줄임.</li>
+<li>L2=제곱·L1=절댓값(+/− 상쇄 방지, weight 작게), dropout=edge 50% 랜덤→앙상블.</li>
+<li><b>Residual</b> y=F(x)+x: dy/dx=F'+1→gradient 소실 완화. <b>단점: 앞 값 계속 보관→(입출력 크기 같으면) 메모리 ×2</b>(DenseNet 사라짐, 요즘 skip 끊으려 함) ★★ 장단점 한 쌍.</li>
+<li><b>모든 DL 연산=deep nested loop 안의 MAC(C+=A·B)</b> ★★★: <code>OA[n][k][p][q]+=IA[n][c][h][w]*W[k][c][r][s]</code> (h=p·stride−pad+r). 최적화=이 loop를 tiling/reorder/split(=tensor parallelism: 쪼개 여러 GPU, 합치기·동기화 필요, 속도비 70:30, 조합 폭발→auto-tuning). 요즘 모델 무게=MAC 아닌 <b>weight 크기(메모리)</b>.</li>
+<li><b>Conv 크기</b> P=(H−R+2pad)/stride+1. padding: 가장자리 정보 반영·출력 크기 유지 / 메모리↑(작은 이미지일수록). MAC수=N·K·P·Q·C·R·S, weight수=K·C·R·S.</li>
+<li><b>Conv 4구현 ★★★</b> "하나가 항상 최선X(trade-off), cuDNN lib가 상황에 맞게 선택"(교수: 항상 GEMM이 최선이면 배울 필요 없다).</li></ul>
+<table><tr><th></th><th>장점</th><th>단점·적합 HW</th></tr>
+<tr><td><b>direct</b></td><td>단순</td><td>분기 많음→CPU 유리·GPU 불리</td></tr>
+<tr><td><b>im2col+GEMM</b></td><td>patch를 열로 펴 행렬곱→GPU 효율</td><td>겹친 입력 중복 복사→메모리↑·전처리 오버헤드(일) 3×3 stride1이면 최대 ~9배</td></tr>
+<tr><td><b>FFT</b></td><td>공간 conv→주파수 element-wise 곱→inverse, 가끔 최고속</td><td>변환 비용</td></tr>
+<tr><td><b>Winograd</b></td><td>곱↓(곱6덧4→곱4덧12 shift2)</td><td>주로 3×3·곱셈 느린 HW 세대만 이득=HW 의존. 교수 예: 곱20cyc·덧1cyc면 곱2+덧3=2×20+3=43cyc→변환 후 곱1+덧 약 20번 ≈40cyc(전사 불명확). (자) 곱20/덧1·shift1 대입 124→94, 곱2/덧1이면 16→22 손해</td></tr></table>
+<ul>
+<li><b>ReLU</b>: 정확도 아닌 <b>연산이 단순(비교)해서</b> 사용, 음수 gradient 0, NPU는 비선형을 <b>LUT</b>(memoization). Pooling max(대표)/avg 상황따라. 서버 GPU=코어 비슷·<b>메모리 큼</b>.</li>
+<li><b>BN</b>: 평균·분산에 <b>모든 값 필요→dependency→병렬화 어려움</b>(퀴즈 정답) ★★. softmax도 정규화로 동일 문제 → <b>FlashAttention</b>(교수): 조금씩 합산해도 정확도 영향이 없음을 보여 메모리를 조금씩 써서 처리. (일) 분자Σe^s·v/분모Σe^s 누적, 나눗셈 마지막, 최대값 바뀌면 e^(m_old−m_new) 보정; 계산량이 아니라 메모리 이동↓. GPU 세대마다 새 버전(특수화).</li>
+<li>memoization(연산→표, 입력 조합이 제한적이면 lookup table, 메모리 빠를 때) ↔ <b>rematerialization</b>(메모리 부족→재계산).</li>
+</ul>
+
+<h2>4. DL3 — backprop·autodiff (W5) ★★</h2>
+<ul>
+<li><b>chain rule</b>: 노드 gradient=뒤 gradient×국소미분. <b>덧셈=통과, 곱=상대 입력 곱, exp=자기값, 1/x=−1/x²</b>. local computation→<b>backward 진행 중 다 쓴 gradient를 버려 메모리 절약</b>(수식보다 이 의미) ★★. 단점: 국소미분에 forward 값 필요→<b>forward 중간값 전부 저장</b>.</li>
+<li><b>Autodiff</b>: forward 기반으로 backward를 <b>하나의 그래프</b>(노드별 도함수+필요 값 edge)로 생성→<b>불필요 중간값 저장 안 함·스케줄 최적화</b>(구현은 어려움 / backprop은 쉽지만 메모리 나쁨). PyTorch 2.0=AOTAutograd.</li>
+<li>sigmoid 예 f=0.73: dw0=−0.20, dx0=0.39, dw1=−0.39, dx1=−0.59, dw2=0.20. ⚠w0 갱신(lr=1)=2.00−(−0.20)=<b>2.20</b>(교수 구두 1.80과 부호 불일치→식대로).</li>
+</ul>
+
+<h2>5. PyTorch (W7–8)</h2>
+<ul>
+<li><b>Define-and-Run</b>(TF1·Caffe·Theano: 그래프 정의→컴파일→실행; 전역 최적화·빠름 / 디버깅·동적 제어(if·shape) 어려움→TF 밀림) vs <b>Define-by-Run</b>(PyTorch eager 한 줄씩; 디버깅·동적 쉬움 / 과거·미래 몰라 최적화 어려움·느림). 3추상화: Tensor/Variable(Autograd)/Module. PyTorch="AI 시대의 OS", 새 NPU도 PyTorch 모델 안 돌면 못 씀.</li>
+<li><b>Python 문제</b>: 연산마다 해석·타입체크→GPU 놀고 CPU가 고민. 해법=C lib 바인딩.</li>
+<li><b>torch.compile = Dynamo→AOTAutograd→PrimTorch→Inductor ★★</b>(p.29 그림, 교수 "많이 보일 그림"). <b>Dynamo</b>=CPython frame eval hook(PEP523), bytecode→FX graph(forward만), guard+fallback. <b>AOTAutograd</b>=backward를 미리 trace→forward+backward joint graph(AOT=실행 전 미리). <b>PrimTorch</b>=2000+ 연산자→~250 primitive(벤더 구현 부담↓, NPU 회사 실패원인=SW 호환). <b>Inductor</b>=GPU Triton/CPU C++·OpenMP 생성+fusion·memory planning·autotuning, 전문가의 ~80%, <b>NVIDIA lib 있으면 lib가 정답</b>, Triton 자체는 중요X. 100% backward compatible·dynamic shape.</li>
+<li><b>트레이싱 한계</b>: 지나온 경로만 기록→if/shape 바뀌면 틀릴 수 있음(jit.trace 단점) → <b>guard</b>: 캐시 그래프 재사용 전 HW·연산자·입출력 shape 같은지 확인, 어긋나면 느리지만 정확한 <b>eager fallback</b>. 이유=그래프가 불완전. 확인 오버헤드→torch.compile 완벽히 빠를 수 없음→LLM 서빙은 vLLM/SGLang. eager로 개발→그래프로 실행.</li>
+<li><b>Dispatcher</b>: (연산자, 장치키)→커널 dispatch table. 새 NPU=표에 항목 추가+연산자 구현 연결(복잡, Huawei 외 포기).</li>
+</ul>
+
+<h2>6. DL 컴파일러 (W8–9)</h2>
+<ul>
+<li>XLA(Google)·TensorRT(NVIDIA)·TVM(대학 연구)·Glow(Meta, 안 씀)·Halide(이미지)·Theano(전신: Bengio 2008, 자동미분·C/GPU 코드, 졸업하면 사라지는 연구실 프로젝트). <b>공통 임무=kernel fusion + quantization</b>(fusion=정확도 무손실, 양자화=정확도↓ 가능).</li>
+<li><b>실행 모델 3문제→해법 ★★</b>: ①Interpreted(Python 해석·타입체크)→<b>컴파일</b> ②<b>중복 scan/전송</b>(연산마다 DRAM↔GPU HBM 왕복; PCIe·NVLink 대역폭 못 늘어 병목, KV cache 더 심함)→<b>fusion</b>(launch overhead도↓) ③operator 구현 부담(HW마다 다름)→컴파일러 <b>자동 최적화(auto-tuning)</b>.</li>
+<li>그래프 <b>edge=출력 데이터 전송+별도 커널 launch+Python 개입</b>→합치면 노드 안으로. <b>Fusion 5단계 ★★</b>: ①패턴 정의 ②그래프 탐색 ③fused 노드 생성 ④입출력 재연결 ⑤원 노드 삭제 (+fused 커널 필요; 아무거나 합치면 안 하느니만 못함). 반대=쪼개기: tensor(연산 하나를 GPU들에)/pipeline(layer별)/data(배치) parallelism(통신 오버헤드, 정확히 1/2 안 됨).</li>
+<li><b>TensorRT</b>: 런타임이라 <b>간단한 fusion만</b>(vertical=순차 Conv→Bias→ReLU, horizontal=독립 동종 연산, launch 9→1), 개별 op 최적화 적음(CUDA lib 좋음), calibration 양자화, <b>shape 다르면 합칠 수 없음</b>(Inception max-pool 뒤); (일) 중간 결과의 소비자가 2개 이상이어도 불가. LLM(TensorRT-LLM)·자율주행.</li>
+<li><b>XLA</b>: HLO IR(Map/Broadcast/Reduce/Conv). 최적화 ①redundant mem access↓(fusion) ②data layout(TPU/GPU/Tensor Core 맞춤, 앞 출력 모양을 뒤가 받기 좋게→변환 제거) ③dispatch overhead↓(커널 수↓). <b>JIT</b>(실행 시점) vs <b>AOT</b>(미리, 모바일).</li>
+<li><b>loop 최적화 ★★</b>: 연산 수 같음, <b>순서·메모리 접근</b>만 변화. reorder(순서)·split(for 둘로: 16→4×4)·tiling(작은 타일 반복)·memory layout(reshape=전체 복사라 느림, Tensor Core 모양). <b>IR</b>=컴파일러 내부 어셈블리 같은 표현(노드=연산자, edge=의존성). IR 3접근: <b>Computation graph</b>(XLA·TensorRT: fusion·no-op 제거) / <b>Tensor loop algebra</b>(Halide·TC: loop order·tiling·layout) / <b>둘 다</b>(TVM). Halide·TVM: <b>알고리즘(what)/스케줄(where·when) 분리</b>, TVM split·reorder·bind, 탐색공간↑→auto-tuning(AutoTVM).</li>
+</ul>
+
+<h2>7. 최적화 (W9–11)</h2>
+<ul>
+<li><b>메모리 계획</b>=컴파일러 <b>register allocation</b>과 같은 문제. 그래프로 <b>liveness</b>(값이 언제까지 필요한지). <b>Dynamic</b>(memory pool, runtime CPU 판단→오버헤드) vs <b>Static</b>(compile time 계획, 반복 모델이면 static 최선). <b>Inplace</b>(결과를 입력 자리; 슬라이드 p.11: <b>소비자≥2이면 불가</b>), sharing(3칸→2칸). <b>Peak memory</b>=한 시점 최대 사용량(weight+activation 합X; activation 수명(lifetime) 겹침으로 결정→장치에서 모델이 돌 수 있나 판단 기준; memory pool 재활용 대상=activation). LLM 추론 메모리=weight(매 토큰 필요→GPU 상주, 넣다 뺐다 하면 매우 느림)+activation+KV cache(activation 공간 부족→양자화로 weight↓). 엣지는 초과 시 "더 갈 데가 없다"(교수); 서버는 swap으로 느려짐.</li>
+<li><b>Rematerialization ★★★</b>(교수 W9: "오늘 제일 중요", 슬라이드 Important!): forward 중 <b>checkpoint 일부만 저장</b>, backward에서 필요한 값은 <b>가장 가까운 앞 checkpoint부터 재계산</b>→그 구간 backward→다음 구간. 메모리 sublinear, 대가=<b>연산↑</b>. memoization 반대="trade computation for memory". GPU 2개 분산(통신 비용)보다 재계산이 이득. 연산·메모리 균형은 안 맞음→부족한 쪽에 맞춤. <b>그래프로 구현</b>(동적 판단X, CPU 오버헤드 없음): <b>색=메모리 저장소(6→4=메모리↓), 노드 수=연산량(↑)</b>.</li>
+<li><b>Pruning ★★</b>: 작은 weight→0+retrain(반복 ~90%까지 정확도 유지). <b>맹점</b>: GPU=dense 연산→0도 계산→속도 이득 없음, 0 저장하면 크기 같음. sparse 포맷(행·열·값; 6×6: 36→33칸)=인덱싱 느림·병렬화 불가(CNN·LLM 동일). 해법: ①zero skipping HW(NPU; GPU는 뭉텅이라 불가) ②<b>structured sparsity</b>(HW 단위: GPU 32, CPU 벡터 8) ③<b>DeftNN</b>(sparse지만 비제로 벡터를 모아 작은 dense로) ④<b>Deep Compression</b> 3단계: ①pruning(연결 제거) → ②trained quantization·weight sharing(k-means 대표값; 16→8/4bit) → ③codebook(LUT) 인코딩(weight=codebook 인덱스; 슬라이드 Huffman coding). <b>Energy-aware pruning</b>: weight 수↓≠에너지↓, 실제 에너지 소모 추정으로 에너지를 많이 줄일 후보부터 제거(세부 방법 중요X; "목표에 맞춰 pruning"). 지표(슬라이드 p.21, 교수 미언급): 간접(파라미터·MAC)/직접(latency·energy, HW 의존). 요즘은 pruning보다 <b>quantization</b>. sparse attention도 sparse 포맷 안 씀.</li>
+<li><b>엣지</b>: <b>Neurosurgeon</b>(layer 단위로 mobile|cloud 분할; 앞쪽=feature map 커서 전송↑, 뒤쪽=모바일 연산↑ → 데이터 줄어드는 <b>pooling 뒤</b>가 유리; 변수=네트워크 속도(5G/WiFi/LTE)·모델 구조·양쪽 성능). <b>SIEVE</b>(speculative: 작은 모델이 먼저, detector가 검증→틀리면 큰 모델; <b>성공 확률 높아야 이득</b>). <b>NeoCPU</b>: <b>local optimum 합≠global optimum</b>(layout 불일치→중간 복사; 교수: global optimization 중요), 탐색공간 폭증, 슬라이드 p.48-50: 단일 thread=dimension ordering·register blocking·loop unroll template+코어 수만큼 thread pool; 연산을 layout-oblivious(ReLU)/tolerant(Conv·BN·Pool)/dependent(Flatten·Reshape)로 분류해 필요한 곳만 LayoutTransform 삽입; local search(conv별 schedule 후보 측정)→global search(후보 조합, end-to-end 최적).</li>
+</ul>
+
+<h2>8. NPU (W11)</h2>
+<ul>
+<li><b>데이터 이동이 핵심</b>: 레지스터 1cycle(레지스터 파일은 16·32개 수준으로 작음) vs <b>D램 ~200cycle</b>→중간 버퍼 필수.</li>
+<li><b>Temporal reuse</b>=같은 데이터를 같은 소비자가 시간에 걸쳐 여러 번(버퍼 보관) / <b>Spatial reuse</b>=같은 데이터를 서로 다른 위치의 여러 연산기가 공유(캐시의 "옆 데이터"와 다름).</li>
+<li><b>Dataflow</b>=연산 순서+데이터 이동 순서(loop nest: for=temporal, spatial_for=병렬). <b>OS</b>(출력 고정, 보통 GPU, 짜기 쉬움) vs <b>WS</b>(weight 고정, NPU/TPU, weight를 한 번 가져와 최대한 오래 쓰고 버림, 출력은 부분합이 여러 번 갱신) ★★★ (§14 인용). 변환: <b>고정할 데이터를 바꾸는 인덱스를 가장 바깥 loop로</b>: <code>for q{for s{OA[q]+=IA[q+s]*W[s]}}</code>=OS ↔ <code>for s{for q{…}}</code>=WS.</li>
+<li>NPU 최적화 3축: <b>instruction decoding</b>(명령어 5~7개(TPU·NVDLA는 5개 정도): conv/GEMM·element-wise·load/store→제어 단순·전력을 연산에), <b>datapath</b>(★교수 W11: "datapath optimization이 가장 중요"), <b>memory</b>.</li>
+<li><b>Spatial-K(누적 차원=conv의 C,R,S)</b>: <b>Adder tree</b>(NVDLA·NVIDIA; 곱 동시+트리 합→1cycle, 프로그래밍 쉬움, 확장↓(트리·전선), 폭 8~64) vs <b>Systolic accumulation</b>(TPU; 부분합을 cycle마다 넘기는 파이프라인→첫 결과까지 지연 후 매 cycle, 확장↑ 폭 8~256, 프로그래밍 어려움(타이밍)). <b>Spatial-N(비누적 차원, (자) conv의 K,P,Q,N에 해당; weight 하나를 여러 연산기에 뿌림)</b>: <b>Direct-wiring multicast</b>(NVDLA, 전선으로 뿌림, 폭 8~16, 확장↓) vs <b>Systolic multicast</b>(TPU, weight 고정+입력이 흐름, 짧은 연결, 확장↑). 성향: NVIDIA=HW 계속 최적화해 프로그램 쉽게 / Google=규칙적·범용 HW+SW 매핑. 혼종도 있음.</li>
+<li><b>메모리 ★★★</b> "버퍼가 제일 중요": TPU 칩에서 <b>연산 array는 작은 면적</b>, 대부분 메모리. weight 버퍼(WS: D램서 가져와 다 쓸 때까지 보관 후 버림)·unified 버퍼(activation)·accumulator 버퍼(부분합), <b>double buffering</b>(슬라이드 p.19; (일) 계산 중 다음 데이터 미리 적재). 칩은 면적(돈)이 어디 쓰였는지 보라.</li>
+<li><b>TPU v1</b>(슬라이드 p.29, 교수 수치 미언급·계산문제 후보): 256×256=65,536 8bit MAC, 700MHz, <b>92 TOPS(=65,536×2×0.7G)</b>(자), unified 24MiB, weight 8GiB DDR3. (v2·v3 사양은 슬라이드 참고). 매핑=loop ordering·loop bound·spatial choice(탐색).</li>
+</ul>
+
+<h2>9. 헷갈리는 쌍 구분표 ★★ (구분하라/비교하라 문제)</h2>
+<table class="g">
+<tr><th>A ↔ B</th><th>차이</th></tr>
+<tr><td>eager ↔ graph(compile)</td><td>한 줄씩 즉시 실행(디버깅 쉬움·느림) ↔ 그래프 먼저 만들고 최적화(빠름·디버깅 어려움)</td></tr>
+<tr><td>JIT ↔ AOT</td><td>실행하는 순간 컴파일 ↔ 실행 전에 미리 컴파일(모바일·AOTAutograd)</td></tr>
+<tr><td>torch.compile 4요소</td><td>그래프 캡처 / backward 미리 만들어 합침 / 연산자 2000+→~250 / 실제 코드 생성</td></tr>
+<tr><td>guard ↔ fallback</td><td>캐시 그래프가 지금도 맞는지 확인 ↔ 틀리면 느리지만 정확한 eager로 돌아감</td></tr>
+<tr><td>fusion ↔ parallelism</td><td><b>합치기</b>(한 GPU, 메모리 왕복·launch↓, 정확도 무손실) ↔ <b>쪼개기</b>(여러 GPU, 통신 오버헤드)</td></tr>
+<tr><td>vertical ↔ horizontal fusion</td><td>순차 연산 합침(Conv→Bias→ReLU) ↔ 의존 없는 동종 연산 합침. shape 다르면 불가</td></tr>
+<tr><td>memoization ↔ rematerialization</td><td>연산→표 저장(메모리 빠르고 연산 느릴 때) ↔ 일부만 저장·재계산(메모리 부족할 때)</td></tr>
+<tr><td>static ↔ dynamic allocation</td><td>compile time에 재사용 계획(오버헤드없음) ↔ runtime에 pool로 재활용(CPU 오버헤드)</td></tr>
+<tr><td>inplace ↔ memory sharing</td><td>결과를 입력 자리에 덮어씀(소비자≥2 불가) ↔ 필요 없어진 메모리를 다른 값이 재사용</td></tr>
+<tr><td>backprop ↔ autodiff</td><td>쉬움·중간값 전부 저장 ↔ backward 그래프 생성·필요한 값만 저장·스케줄 최적화</td></tr>
+<tr><td>PTQ ↔ QAT</td><td>학습 후 calibration(쉬움·정확도↓) ↔ fake quant로 학습(정확도↑·비용↑·LLM 부적합)</td></tr>
+<tr><td>S ↔ Z</td><td>S=정수 한 칸의 실수 간격 ↔ Z=실수 0에 대응하는 정수(식·구두 설명은 §2)</td></tr>
+<tr><td>Z ↔ 지수 bias</td><td>양자화에서 데이터 범위로 계산 ↔ FP 규격이 정한 상수(127·15), 음수 지수 저장용</td></tr>
+<tr><td>지수 ↔ 가수</td><td>지수=범위(교수) 넘으면 (일) inf/0(완전히 틀림) ↔ 가수=정밀도(교수) 넘으면 (일) 반올림(조금 틀림)</td></tr>
+<tr><td>FP16 ↔ BF16</td><td>5/10, 범위 좁음((일) loss scaling 필요) ↔ 지수 8(FP32와 같은 범위), 가수 축소((일) 7비트)</td></tr>
+<tr><td>양자화 ↔ pruning</td><td>비트 수 줄임(속도·크기 이득 확실) ↔ weight를 0으로(dense HW에서 이득 없음)</td></tr>
+<tr><td>unstructured ↔ structured sparsity</td><td>아무 위치나 0 ↔ HW 단위(GPU 32·CPU 8)로 통째로</td></tr>
+<tr><td>OS ↔ WS</td><td>출력 고정(GPU) ↔ weight 고정(NPU)</td></tr>
+<tr><td>temporal ↔ spatial reuse</td><td>같은 연산기가 시간에 걸쳐 재사용 ↔ 여러 연산기가 동시에 공유</td></tr>
+<tr><td>Spatial-K ↔ Spatial-N</td><td>누적 차원 병렬(합치기: adder tree·systolic accumulation) ↔ 비누적 차원(공유: multicast)</td></tr>
+<tr><td>그래프 IR ↔ loop IR</td><td>연산 단위 fusion·no-op 제거(XLA·TensorRT) ↔ loop order·tiling·layout(Halide·TC), TVM=둘 다</td></tr>
+<tr><td>알고리즘 ↔ 스케줄</td><td>무엇을 계산(사용자) ↔ 어디서·언제 계산(컴파일러·auto-tuner)</td></tr>
+<tr><td>prefill ↔ decode</td><td>프롬프트 전 토큰 병렬(행렬-행렬, GPU 적합; (일) compute-bound, KV 생성) ↔ 토큰 1개씩(행렬-벡터, GPU 비효율; (일) 매번 weight·KV cache 읽어 메모리 병목)</td></tr>
+<tr><td>local ↔ global (NeoCPU)</td><td>연산별 최선의 합 ≠ 전체 최선(layout 복사 비용)</td></tr>
+</table>
+
+<h2>10. "왜?" 한 줄 이유 모음 ★★ (설명하라 문제의 핵심 문장; 나머지 이유는 B9)</h2>
+<ul>
+<li>왜 <b>BF16</b>? ML은 정밀도보다 범위(지수)가 중요(교수) → FP32와 같은 지수 8비트라 범위가 거의 같고, 16비트라 메모리 절반, HW 네이티브 지원 필요.</li>
+<li>왜 누산기는 넓게? n비트×n비트=2n비트, MAC은 계속 더하므로 추가 비트 필요(교수); 부족하면 saturation→정확도 급락(§2).</li>
+<li>왜 outlier를 clamp? 범위가 넓으면 S↑로 대부분의 값이 몇 정수에 몰림 → 잘라서 S↓·해상도↑(잘린 값만 오차). 왜 calibration? 입력 분포에 따라 최적 S가 달라 대표 입력으로 정함. 왜 FP16→INT16은 의미 없나? 비트 수 같음→크기 불변(INT8·INT4처럼 비트를 줄여야 크기↓).</li>
+<li>왜 <b>컴파일러</b>? 해석 실행 느림·연산마다 DRAM 왕복·HW별 operator 최적화 부담. 왜 <b>fusion</b> 빠름? edge(메모리 왕복+커널 launch+Python 개입)가 사라져 DRAM 왕복·launch가 없어짐((일) 중간값은 레지스터/온칩에 남음; 정확도 무손실).</li>
+<li>왜 <b>loop 순서</b>가 속도를 바꾸나? 해야 할 연산 수는 같아도 순서를 바꾸면 메모리를 얼마나 잘 쓰는지가 달라져 더 빠르거나 느려짐(교수). (일) 메모리는 묶음 단위로 가져와 순서대로 접근해야 묶음을 다 쓴다. 왜 auto-tuning? 조합(스케줄)이 폭발.</li>
+<li>왜 pruning이 GPU에서 안 빠름? →§7 맹점. 왜 structured? HW가 32개 단위로 같이 돌아 통째로 0이어야 건너뜀. 왜 요즘 quantization? 비트 수를 줄이면 속도·크기 이득이 확실.</li>
+<li>왜 NPU는 <b>WS</b>? weight가 가장 많이 재사용 → D램(~200cycle)에서 한 번 가져와 오래 씀. 왜 <b>버퍼</b>가 중요? 연산은 빠른데 데이터 이동이 병목(레지스터는 작음). 왜 systolic 확장성↑? 이웃 PE끼리 짧은 연결만. 왜 adder tree 확장 한계? 트리 크기·전선 길이↑. 왜 double buffering? 계산 중 다음 데이터를 미리 가져와 시간을 겹침.</li>
+</ul>
+
+<h2>12. 용어집</h2>
+<p><b>KV cache</b> attention의 K,V 저장(LLM 메모리↑) · <b>HBM</b> GPU 고대역폭 메모리 · <b>prefill/decode</b> §9 표(4·5주차 구두, 슬라이드 p.44~48은 미설명) · <b>GEMM</b> 행렬곱(GPU 연산의 본질) · <b>DRAM/SRAM/레지스터</b> 큰·느림/작은·빠름/가장 빠름 · <b>SIMD/warp(32)</b> 같이 도는 단위 · <b>cuBLAS/CUTLASS/cuDNN</b> NVIDIA 최적화 lib · <b>FX graph</b> Dynamo가 만드는 그래프 · <b>Hessian</b> 2차 미분(곡률=민감도) · <b>BNN</b> 1비트 · <b>Triton</b> Python GPU 커널 언어(OpenAI가 활용; 교수 사견: 원래 대학원생 프로젝트에서 출발) · <b>NVDLA</b> NVIDIA NPU 설계(adder tree) · <b>TPU</b> Google systolic NPU · <b>Eyeriss</b> 초기 NPU 연구(dataflow 용어 출처) · <b>systolic</b> 이웃끼리 데이터를 박동처럼 넘기는 배열 · <b>ILP</b> 정수계획법 · <b>BOPS</b> 비트 연산량 · <b>TC</b> Tensor Comprehensions(Halide 계열 loop IR).</p>
+
+<h2>14. 교수 사례·인용 (서술형에 곁들이기)</h2>
+<ul>
+<li>"과거를 생각한다는 건 미래를 볼 수 있다는 뜻이지만 메모리·연산을 더 쓰므로 항상 좋은 건 아니다"(momentum). "차라리 두 번 계산하자"(remat). "한 가지가 항상 최선이 아니다"(conv 구현). "모든 DL 연산은 이 한 줄뿐"(nested loop+MAC). "어레이보다 주변 버퍼가 중요". "NPU 회사는 NPU를 못 만들어서가 아니라 PyTorch를 못 돌려서 실패". "수학 잘하는 사람은 연산 수 자체를 줄인다"(Winograd). "weight stationary가 가장 중요한 단어".</li>
+<li>사례(그 밖): NVIDIA가 올해 NPU 계열 회사를 인수(W11, 회사명 불명) / NeoCPU: 교수 "최적화 논문은 GPU 최신 프레임워크 대비 최소 10% 빨라야 통과".</li>
+</ul>
+
+</div></body></html>
