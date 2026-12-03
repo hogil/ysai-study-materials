@@ -66,6 +66,8 @@ p18은 앞 표의 효과를 **그림으로 보이는 슬라이드**다. 열은 �
 
 위 표가 멀티태스크 실험의 숫자 원본이다. 열은 세 개의 **새 테스트 과제**(Place Bowl, Pack Object, Pack Pair), 행은 다섯 방법이다. UniPi의 값은 51.6 ± 3.6, 75.5 ± 3.1, 45.7 ± 3.7이다. 베이스라인에서는 State + Transformer BC의 Pack Object 21.7과 Image + TT의 19.8이 눈에 띄는데, 행동 복제가 "물체를 한 곳에 모으는" 단순한 과제에서는 어느 정도 통한다는 점을 보인다. Pack Pair에서는 모든 베이스라인이 11% 이하로 가장 어렵다. 이런 과제별 차이는 평균만 보면 가려진다. (논문, 일)
 
+이 표의 ± 값(대략 0.4~3.7)도 읽어 두자. UniPi의 값이 베이스라인보다 수십 점 높으므로 ± 범위가 겹치지 않아 격차는 분명하다. 반면 베이스라인끼리의 순위(예: Place Bowl에서 State BC 9.8 대 Image BC 5.3)는 ± 범위(2.6, 1.9)와 비교할 때 확실하지 않다. 표를 읽을 때 "누가 1등인가"보다 "격차가 오차 범위를 얼마나 넘는가"를 보는 습관이 필요하다. (논문, 일)
+
 ![논문 Fig. 5. 멀티태스크 환경에서 새 테스트 과제에 대한 영상 계획. Put the Red Blocks in A Gray Bowl, Pack All the Porcelain Salad Plate Objects in the Brown Box, Pack All the Green and Blue Blocks into the Brown Box. 출처: Du 등, Fig. 5](figures/08_paper_unipi_fig5.png)
 
 Fig. 5는 그 새 과제들의 영상 계획이다. 세 줄 모두 "여러 물체를 **전부** 한 곳에 모으는" 과제다. 예를 들어 "Pack All the Green and Blue Blocks into the Brown Box"(초록과 파란 블록을 모두 갈색 상자에)는 여러 번의 집기-놓기를 하나의 영상 안에 담아야 한다. 영상 계획이 **장기적, 다단계 행동**을 한 번에 표현한다는 증거다. 다만 그림은 영상일 뿐 성공은 Table 3의 숫자(Pack Object 75.5%)로 판단해야 한다. (논문)

@@ -20,4 +20,5 @@ PAPER_FIGS = [
     ("04_paper_gen_fig8_pose3d.png", "gen", 10, (55, 376, 540, 682), 150),
     ("04_paper_gen_fig10_generalize.png", "gen", 13, (55, 56, 540, 303), 200),
     ("04_paper_vb_fig1_overview.png", "vb", 2, (55, 56, 540, 343), 200),
+    ("04_paper_vb_fig5_depth_bijection.png", "vb", 10, (60, 470, 262, 600), 220),
 ]
