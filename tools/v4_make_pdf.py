@@ -40,7 +40,7 @@ p > img:only-child { margin: 8pt auto; }
 td img, th img { margin: 2pt auto; }
 table { border-collapse: collapse; width: 100%; table-layout: auto; font-size: 8.5pt; line-height: 1.45;
   margin: 8pt 0 10pt; }
-th, td { border: 1px solid #b9c2cc; padding: 2.5pt 4pt; vertical-align: top; overflow-wrap: anywhere; word-break: keep-all; }
+th, td { border: 1px solid #b9c2cc; padding: 2.5pt 4pt; vertical-align: top; overflow-wrap: break-word; word-break: keep-all; }
 th { background: #e3edf7; font-weight: 700; text-align: left; }
 thead { display: table-header-group; }
 tr { page-break-inside: avoid; break-inside: avoid; }
@@ -176,6 +176,9 @@ def html_to_pdf(html: Path, pdf: Path, title: str, timeout_ms: int = 480000) -> 
             await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
             await Promise.all([...document.images].map(i => i.decode ? i.decode().catch(() => 0) : 0)); }""")
         info["images"] = pg.evaluate("document.images.length")
+        info["wide_tables"] = pg.evaluate("""() => { const W = document.body.getBoundingClientRect().width;
+            return [...document.querySelectorAll('table')].filter(t => t.getBoundingClientRect().right > W + 1)
+              .map(t => (t.innerText || '').slice(0, 40)); }""")
         info["broken_imgs"] = pg.evaluate("[...document.images].filter(i=>!i.complete||i.naturalWidth===0).map(i=>i.src)")
         pdf.parent.mkdir(parents=True, exist_ok=True)
         pg.pdf(path=str(pdf), format="A4", print_background=True, display_header_footer=True,
@@ -204,8 +207,8 @@ def main():
         t2 = time.time()
         print(f"[{md.stem}] html {t1 - t0:.1f}s pdf {t2 - t1:.1f}s -> {pdf} ({pdf.stat().st_size / 1e6:.1f} MB) "
               f"imgs={info['images']} broken={len(info['broken_imgs'])} failed_req={len(info['failed'])} "
-              f"console={len(info['console'])}", flush=True)
-        for k in ("broken_imgs", "failed", "console"):
+              f"console={len(info['console'])} wide_tables={len(info['wide_tables'])}", flush=True)
+        for k in ("broken_imgs", "failed", "console", "wide_tables"):
             for x in info[k][:10]:
                 print(f"   {k}: {x}")
 
