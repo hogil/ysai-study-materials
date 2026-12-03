@@ -39,7 +39,9 @@
 
 허용되는 쌍을 세면 21(AR 삼각형 6 x 7 / 2) + 352(DM) = 373이고, 전체 22 x 22 = 484 중 약 77%다. 이 비율은 장난감 크기라서 그렇고 실제로는 DM 토큰이 훨씬 많아 DM 줄의 비중이 지배적이다.
 
-![p25 확대 (b): 가운데 Shared Multimodal Attention. 왼쪽 Causal Self-Attn Attn(Q_AR, K_AR, V_AR), 오른쪽 Full Attention Attn(Q_DM, [K_AR; K_DM], [V_AR; V_DM])](figures/05_p25_crop_b.png)
+![p25 확대 (b): 가운데 Shared Multimodal Attention. 왼쪽 Causal Self-Attn Attn(Q_AR, K_AR, V_AR), 오른쪽 Full Attention Attn(Q_DM, 이어 붙인 K_AR와 K_DM, 이어 붙인 V_AR와 V_DM)](figures/05_p25_crop_b.png)
+
+참고로 이 상자 위아래의 Layer Norm 두 개는 각 탑의 전용 정규화이고, 가운데 상자만 두 탑이 함께 쓴다. 상자 안의 아래첨자 AR과 DM이 어느 쪽 토큰에서 온 값인지를 구분해 주므로, 식을 읽을 때는 Q의 아래첨자(질문이 어느 탑 토큰인가)와 K, V의 아래첨자(대상이 어느 탑 토큰인가)를 먼저 보면 된다.
 
 **가운데 상자를 읽자 (확대 b).** 두 줄의 식이 이 모델의 핵심이다. 왼쪽 **Causal Self-Attn: Attn(Q_AR, K_AR, V_AR)**. 질문(Q)이 AR 쪽이면 대상(K, V)도 AR 쪽만 쓰고 causal 마스크를 건다. 오른쪽 **Full Attention: Attn(Q_DM, [K_AR; K_DM], [V_AR; V_DM])**. 질문이 DM 쪽이면 대상은 AR 쪽 K, V와 DM 쪽 K, V를 **이어 붙인(;) 전체**이고 마스크가 없다. 세미콜론은 시퀀스 방향 이어 붙임(concatenation)이다. 위 마스크 그림이 바로 이 두 식을 칸으로 그린 것이다. 그림에서 오른쪽 점선이 상자를 확대해 보여 준다는 표시로 읽힌다(추정).
 

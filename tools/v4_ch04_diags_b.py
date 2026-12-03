@@ -144,9 +144,12 @@ def data_eff():
            ("Ours Wan-S 1.3B", 1.23e6, 0.094, "#2ca02c"), ("Ours Wan-L 14B", 1.23e6, 0.071, "#1b7a1b"),
            ("DepthAnything V3", 200e6, 0.096, "#1f77b4"), ("D4RT", 86e6, 0.082, "#17a2b8"), ("VGGT-Omega", 600e6, 0.067, "#ff7f0e")]
     for n, x, y, c in pts:
-        ax.scatter([x], [y], s=70, color=c); ax.annotate(f"{n}\n({y})", (x, y), textcoords="offset points", xytext=(6, 4), fontsize=7)
+        left = (x == 0.9e6)
+        ax.scatter([x], [y], s=70, color=c)
+        ax.annotate(f"{n}\n({y})", (x, y), textcoords="offset points", xytext=(-8, -3) if left else (6, 4),
+                    ha="right" if left else "left", fontsize=7)
     ax.set_xscale("log"); ax.set_xlabel("고유 학습 프레임 수 (로그)"); ax.set_ylabel("평균 AbsRel (낮을수록 좋음)")
-    ax.grid(alpha=.3); ax.set_xlim(5e5, 2e9); ax.set_ylim(0.05, 0.30)
+    ax.grid(alpha=.3); ax.set_xlim(1.5e5, 2e9); ax.set_ylim(0.05, 0.30)
     ax.set_title("data efficiency (논문 Table 2의 정확한 값으로 다시 그림). 1.23M 행은 4개 데이터셋 8.08K 영상", fontsize=10)
     fig.tight_layout(); save(fig, "04_diag_data_eff.png")
 

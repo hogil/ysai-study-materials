@@ -2,6 +2,10 @@
 
 ![p6 Generating images vs videos: 이미지용 U-Net(2D 입력 x_t)과 비디오용 U-Net(3D 상자 입력 x_t), 그 아래 데이터베이스, 서버 랙, 불타는 돈다발 그림](figures/05_p06.png)
 
+**데이터 용량으로 한 번 더 (일: 직접 계산).** 256 x 256 RGB 이미지 한 장을 압축 없이 저장하면 3 x 256 x 256 = 196,608바이트(약 0.2 MB)다. 24 fps 5초 영상은 120프레임이므로 약 23.6 MB, 영상 100만 개면 약 23.6 TB다. 이미지 100만 장은 약 0.2 TB이므로 비디오 데이터는 같은 개수에서도 120배 크다. 압축 코덱과 VAE가 이 크기를 크게 줄이지만, 학습 파이프라인이 다뤄야 하는 양이 다르다는 점은 변하지 않는다. 슬라이드의 데이터베이스, 서버, 불타는 돈이 그 의미다.
+
+**읽기 전에: U-Net과 시각 표현.** U-Net은 입력을 점점 작게 압축했다가 다시 키우는 모양(보라 막대의 높이 변화)으로 큰 구조와 세부를 모두 다루는 신경망이다. 확산 모델은 잡음 낀 그림 x_t와 '지금 잡음이 얼마나 낀 단계인가'(시각 t)를 받아 잡음을 맞힌다. t는 숫자 하나지만 신경망에 알려 주려면 벡터로 바꿔야 하므로, Time Representation(작은 칸 다섯 개)을 만들고 Fully-connected layers(주황 막대)를 거쳐 모든 층에 더해 준다(점선 화살표). 이 부분은 이미지와 비디오가 같고, 달라지는 것은 입력과 출력의 모양(평면 대 입체)뿐이다. 아래 확대 그림에서 두 구조를 나란히 보자.
+
 ![p6 확대: 왼쪽 Image 확산 U-Net 구조, 오른쪽 Video 확산 U-Net 구조. 입력 x_t와 출력 ε_θ(x_t, t)가 이미지에서는 평면, 비디오에서는 입체 상자](figures/05_p06_crop_a.png)
 
 **그림 읽기.** 슬라이드 위쪽은 두 줄의 비교다. 왼쪽 "Image": 고양이 사진 x_t가 보라색 막대로 그린 U-Net(층마다 크기가 줄었다 커지는 모양의 신경망)을 통과해 ε_θ(x_t, t)(잡음 예측)가 나온다. 아래의 "Time Representation"(작은 칸 다섯 개)과 "Fully-connected Layers"(주황 막대)는 시각 t를 숫자 벡터로 바꿔 U-Net의 각 층에 알려 주는 경로다(점선 화살표). 오른쪽 "Video": 구조는 똑같은데 입력 x_t와 출력이 **평면이 아니라 입체 상자(큐브)** 로 그려져 있다. 상자의 세 번째 축이 시간이다. 아래쪽 세 그림은 **데이터베이스(저장된 데이터), 서버실(계산), 불타는 돈다발(비용)** 로, "비디오는 데이터도 계산도 돈도 훨씬 많이 든다"는 뜻이다(슬라이드). 교수의 설명도 같다. 이미지 모델을 만드는 방식을 비디오 모델에 그대로 하려면 "데이터도 많이 필요하고 연산량도 많이 필요하다"(강의 02:16).
@@ -20,6 +24,8 @@
 
 ![p7 Inflating text-to-image model: Frozen T2I model, Train temporal layers, Public dataset / backbones. 오른쪽 HARIVO 구조도, 각주 HARIVO ECCV 2024](figures/05_p07.png)
 
+**먼저 전체 그림.** 오른쪽 둥근 상자는 얼려 둔 이미지 모델(회색 U-Net) 한 개 위에 몇 개의 새 부품(주황색)을 얹은 모양이다. 회색은 손대지 않고 주황은 학습한다고 보면 된다. 학습할 부분이 작아서 공개 데이터와 공개 모델만으로도 비디오 모델을 만들 수 있다는 것이 왼쪽 세 번째 불릿의 뜻이다. 아래 확대 그림에서 부품 이름을 하나씩 읽는다.
+
 ![p7 확대: 얼린(눈송이) T2I U-Net 사이에 불꽃 표시의 시간 층을 끼운 구조. Mapping network, Frame-wise token generator, Temporal regularized self-attention loss, Decoupled Contrastive loss](figures/05_p07_crop_a.png)
 
 **슬라이드 읽기.** 왼쪽 불릿 세 줄이 방법의 요약이다. "Frozen T2I model"(이미 학습된 텍스트-이미지 모델을 **얼린다**, 즉 파라미터를 고치지 않는다), "Train temporal layers"(그 사이에 새로 끼운 **시간 층만** 학습한다), "Public dataset / backbones"(공개 데이터와 공개 모델만 쓴다). 오른쪽 구조도(확대)에서 회색 U-Net이 얼린 T2I 모델이고 눈송이 그림이 "얼림"을, 불꽃 그림이 "학습함"을 나타낸다. 주황색 막대 몇 개가 "Injected temporal layers"(끼워 넣은 시간 층)다. 그 밖에 라벨이 붙은 부품이 네 개다. "Mapping network"(왼쪽 세로 막대), "Frame-wise token generator"(아래 작은 상자, "text"에서 프레임별 토큰을 만든다), 그리고 두 가지 손실 "Temporal regularized self-attention loss"와 "Decoupled Contrastive loss"다. 각주는 HARIVO: Harnessing Text-to-Image Models for Video Generation, ECCV 2024다(슬라이드).
@@ -37,6 +43,8 @@
 ### 1.7 p8: 큰 그림, "무엇을" x "언제" 조건을 주는가
 
 ![p8 A big picture: What x when. 가로축 content, appearance, structure, viewpoint, motion, dynamics, 세로축 per frame closed loop / per frame open loop / once before generation. 오른쪽 위 방향키 5개와 model, 오른쪽에 영상 예시들, 왼쪽 아래 prompt rewriter](figures/05_p08.png)
+
+**먼저 한 줄로.** 이 표는 비디오를 만드는 모든 방법을 '무엇을 지정하는가'와 '언제 주는가'의 두 칸으로 분류한다. 슬라이드에는 사진과 도식이 겹쳐 있어 복잡해 보이므로, 아래 확대 그림에서 칸 안의 상자부터 읽자.
 
 ![p8 확대 (a): 표. 맨 위 줄(붉은 배경) dynamics 칸에 action, 가운데 줄 viewpoint 칸에 camera, 맨 아래 줄 content 칸에 text](figures/05_p08_crop_a.png)
 

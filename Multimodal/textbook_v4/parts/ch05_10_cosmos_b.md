@@ -4,6 +4,8 @@
 
 ![p26 Good for ...: Synthesize training data for Physical agents (영상 두 장: 왼쪽 운전석과 카메라 장비 영상, 오른쪽 고속도로 주행 영상). Task-specific specialization (next page) 옆에 p27 그림의 축소판](figures/05_p26.png)
 
+**두 영상이 말하는 것.** 왼쪽은 데이터를 '현실에서 모으는' 방법이고 오른쪽은 모델이 만든 것일 수도 있는 주행 영상이다. 슬라이드는 이 둘을 같은 줄에 놓아 '현실에서 얻은 데이터를 합성 데이터가 보완한다'는 인상을 준다. 오른쪽의 출처 표기는 없어 단정하지 않는다(확인 불가). 아래 절반의 작은 그림은 다음 쪽(p27)을 미리 보여 주는 것이다.
+
 **슬라이드 읽기.** 제목 "Good for ..."(쓸모가 있는 곳)이고 두 항목이 있다. 첫째 **Synthesize training data for Physical agents**(피지컬 에이전트용 학습 데이터를 합성한다)에는 영상 두 장이 붙어 있다. 왼쪽은 p24의 차량 영상(운전석에 사람과 카메라 장비)이고, 오른쪽은 고속도로를 달리는 승용차 뒷모습이다. 오른쪽이 생성물인지 실제 촬영인지 슬라이드에 표기가 없다(확인 불가). 둘째 **Task-specific specialization (next page)** 옆에는 다음 쪽 그림의 축소판이 있다. 왼쪽 그림은 "현실에서 모으던 데이터"를, 오른쪽은 그것의 합성 대안을 보여 주는 대응으로 읽힌다(추정).
 
 **교수의 설명 (강의 33:44-35:10).** "이렇게 해서 피지컬 에이전트를 학습하기 위한 트레이닝 데이터로 사용하기 좋은 모델이 하나 생겼다. 여기서 **액션을 입력으로 받으면 비디오를 출력한다. 그게 우리가 하고 싶었던 월드 모델의 태스크잖아요.** 그리고 동시에 비전 인코더가 시작하는 프레임을 줄 수도 있고 또는 기존까지의 프레임을 전부 다 입력해 줄 수도 있다. 그런 월드 모델이 있으면 그때의 비디오 출력을 가져다가 '이런 출력 상황에서는 이런 액션을 해야 된다' 같은 식으로 에이전트를 학습하는 데 사용할 수 있다." 즉 Cosmos 3는 이 덱에서 **월드 모델의 사례**로 소개된다. 이어서 "처음에 설명을 드렸던 태스크별로 파인튜닝을 해서 쓸 수 있다. 예를 들어 텍스트 이미지용, 이미지 투 비디오용, 폴리시용, 또는 이 월드 모델용으로 파인튜닝해서 좋은 모델로 쓸 수 있다"고 했다. 등장한 지 "벌써 4-5개월"이고 자율주행 응용 논문이 계속 나오고 있다고 덧붙였다.
@@ -15,6 +17,10 @@
 #### p27: 후훈련 세 갈래
 
 ![p27 Pre-Training + Mid-Training -> Cosmos 3 -> Post-Training: Text-to-Image와 Image-to-Video(Synthetic Data Generation, 주황 실선), Policy(Task-Specific Specialization, 초록 실선), Interactive Environment(Training Environment, 파란 점선)](figures/05_p27.png)
+
+**p24의 세 문제와 대응시키면 (일: 필자 정리).** 합성 데이터 생성은 '비용과 느림'을 줄이고, 과제별 정책은 '특정 로봇과 과제'에 맞추며, 가상 학습 환경(점선)은 '위험'을 없애는 꿈의 단계다. 앞의 둘은 이미 구현되었고 마지막은 앞으로의 목표라는 구분이 선 모양에 그대로 표현된다.
+
+**읽는 순서.** 이 그림은 왼쪽에서 오른쪽으로 읽는다. 왼쪽 상자에서 나오는 화살표 세 가지의 색(주황, 초록, 파랑)이 오른쪽 배경 상자의 색과 같다. 화살표가 닿는 상자(Text-to-Image, Image-to-Video, Policy, Interactive Environment)가 후훈련으로 얻는 '완성 모델'의 종류이고, 배경 상자의 글(Synthetic Data Generation, Task-Specific Specialization, Training Environment)이 그 모델들의 용도다. 즉 '무엇을 만드는가'(상자)와 '어디에 쓰는가'(배경)가 한 그림에 겹쳐 있다. 같은 사전학습 모델에서 목적에 따라 다른 후훈련을 하는 것이므로 가중치를 처음부터 다시 학습하는 것이 아니다. 예를 들어 논문은 텍스트-이미지 후훈련을 '넓은 특화 2만 스텝 + 고품질 정제 2천 스텝'의 두 단계 SFT로 했다고 적는다(논문 4.2.3절). 사전학습이 수십조 토큰 규모인 것과 비교하면 후훈련은 훨씬 짧다(일: 규모 비교).
 
 **그림 읽기.** 이 슬라이드는 제목 글이 없고 그림 한 장이다(논문 그림 2). 왼쪽 상자 **Cosmos 3**는 "Pre-Training + Mid-Training"을 마친 모델이고, 거기서 오른쪽 "Post-Training"의 세 묶음으로 화살표가 나간다.
 
@@ -33,6 +39,8 @@
 #### p28: 오픈소스
 
 ![p28 Open source: GitHub NVIDIA/cosmos 저장소 화면. 왼쪽 파일 트리(cookbooks/cosmos3의 generator, reasoner), 오른쪽 README Cosmos3 Reasoner Examples](figures/05_p28.png)
+
+**먼저 화면 구성.** 왼쪽은 파일 탐색기(폴더 구조), 오른쪽 위는 현재 폴더의 파일 목록과 마지막 변경 기록, 오른쪽 아래는 그 폴더의 README다. 이 세 가지를 보면 '어떤 예제가 있는지', '최근에 무엇이 추가되었는지', '어떻게 실행하는지'를 알 수 있다. 아래 확대 그림은 왼쪽 파일 트리다.
 
 ![p28 확대: 왼쪽 파일 트리. generator/action(run_fd_with_*, run_id_with_*, run_policy_with_*), generator/audiovisual(run_with_diffusers.ipynb, run_with_vllm_omni.ipynb), reasoner(run_with_nim.ipynb, run_with_vllm.ipynb)](figures/05_p28_crop_a.png)
 

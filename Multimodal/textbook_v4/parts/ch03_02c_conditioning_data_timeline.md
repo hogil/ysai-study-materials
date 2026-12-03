@@ -12,11 +12,18 @@
 
 ![누가 누구를 보나: cross-attention형(영상 query만 텍스트를 봄)과 in-context형(전체가 서로를 봄), T=텍스트 2, V=영상 5 (일: 직접 그린 도식)](figures/03_diag_cond_masks.png)
 
+마스크를 칸 수로 세면 차이가 보입니다. cross-attention형에서 영상 query 5개는 각각 영상 5개와 텍스트 2개, 총 7개를 보고(`5x7 = 35`), 텍스트 query 2개는 텍스트끼리만 보므로 `2x2 = 4`로 합계 39칸입니다. in-context형은 7개 query가 모두 7개를 봐서 `7x7 = 49`칸입니다. 장난감에서는 약 26% 차이이지만 실제 비디오(영상 111,600, 텍스트 512)에서는 텍스트 쪽 비중이 작아 0.92%만 다릅니다.
+
 이 도식은 두 방식의 **attention 마스크(누가 누구를 보는가)**입니다. 행이 보는 쪽(query), 열이 보이는 쪽(key/value)이고 진한 칸이 "볼 수 있음"입니다. 왼쪽 cross-attention형에서는 아래쪽 영상 행(V)이 영상 열과 텍스트 열을 모두 보지만, 위쪽 텍스트 행(T)의 영상 열은 비어 있습니다. 즉 **텍스트는 영상을 못 봅니다**(텍스트 표현은 텍스트 인코더에서 이미 끝난 고정된 입력). 오른쪽 in-context형은 모든 칸이 진합니다. 텍스트 토큰도 층마다 영상 토큰의 정보를 받아 갱신됩니다. 빨간 십자선은 텍스트와 영상의 경계입니다.
 
 ![DiT 논문 Fig. 3: 세 가지 조건 주입 블록(adaLN-Zero, cross-attention, in-context conditioning) (논문)](figures/03_paper_dit_fig3.png)
 
 DiT 논문이 같은 선택지를 이미지 확산에서 비교했습니다. 왼쪽 큰 그림은 전체 구조(Noised Latent -> Patchify, Timestep t와 Label y 임베딩 -> N개의 DiT 블록 -> Layer Norm -> Linear and Reshape -> Noise와 Σ). 가운데 진한 블록 "DiT Block with adaLN-Zero"는 앞서 본 AdaLN 구조(`γ, β, α`)이고, 오른쪽 두 연한 블록이 **cross-attention 변형**(영상 self-attention 뒤에 별도의 Multi-Head Cross-Attention 층)과 **in-context conditioning 변형**(조건 토큰을 입력 시퀀스에 "Concatenate on Sequence Dimension"으로 붙임)입니다. 논문은 in-context는 `cls` 토큰처럼 두 개의 추가 토큰으로 붙여 표준 ViT 블록을 수정 없이 쓸 수 있고 연산 증가가 거의 없다고 설명하고, cross-attention은 세 방식 중 Gflops를 가장 많이 더 써서 약 15%의 오버헤드가 생긴다고 정리하며, 최종적으로 adaLN-Zero가 가장 낫다고 보고합니다(논문). 이 그림은 슬라이드 p21의 두 방식이 어디서 온 것인지 보여 줍니다. 다만 DiT는 **클래스 라벨이라는 짧은 조건**을 다뤘고, 비디오 모델에서 "긴 텍스트를 어떻게 넣을까"는 여전히 열려 있는 질문입니다.
+
+![CogVideoX 논문 Fig. 3: 전체 구조. 텍스트(T5)와 3D causal VAE 영상 토큰을 이어 붙여 Expert Transformer 블록 N개에 넣고, Text/Vision Expert AdaLN이 각 modality를 따로 변조 (논문)](figures/03_paper_cogvideox_fig3.png)
+
+CogVideoX는 in-context 계열의 한 구현입니다. 아래쪽에서 "A train enters the station."이라는 문장이 Text Encoder(T5)를 거쳐 `z_text`가 되고, 영상은 3D Causal VAE를 거쳐 `z_vision`이 되며, 두 토큰열이 **한 시퀀스로 이어 붙어** 위의 Expert Transformer 블록(N개 반복)에 들어갑니다. 블록 안을 보면 3D Full Attention, Feed Forward가 있고 각각 앞뒤에 Scale & Shift(`α, β`)와 Gate(`γ`)가 **텍스트용(왼쪽, `Text Expert AdaLN`)과 영상용(오른쪽, `Vision Expert AdaLN`)으로 따로** 있습니다. 시간 `t`는 두 AdaLN 모두로 들어갑니다. 논문 설명대로 두 modality의 특징 공간과 수치 스케일이 크게 다르므로, 한 시퀀스 안에서 처리하되 변조(정규화) 파라미터만 modality별로 분리해 정렬을 돕는 것이 expert adaptive LayerNorm이고 추가 파라미터는 최소입니다(논문). 즉 attention은 텍스트와 영상이 완전히 섞이지만(in-context) 정규화는 각자의 전문가가 맡습니다. 이것은 HunyuanVideo의 dual -> single stream이 "앞부분에서 파라미터를 분리하고 뒷부분에서 합치는" 것과 같은 고민(두 modality의 분포 차이)을 다른 방식으로 푼 것입니다.
+
 
 ![HunyuanVideo 논문 Fig. 8: 확산 backbone. caption -> CLIP-Large + MLLM(Token Refiner), Dual-stream DiT Block x1/3N -> Single-stream DiT Block x2/3N (논문)](figures/03_paper_hunyuan_fig8.png)
 
@@ -58,6 +65,8 @@ HunyuanVideo는 두 방식의 절충을 택했습니다("Dual-stream to Single-s
 **파이프라인을 한 칸씩.** (1) **raw video**: 인터넷에서 크롤링한 원본(칸이 가장 큼: 가장 많다). (2) **shot detection**: 장면 전환(컷)을 찾아 한 장면 단위로 자릅니다. 한 클립에 컷이 섞이면 모델이 "갑자기 장면이 바뀌는 영상"을 정상으로 배웁니다. (3) **motion + aesthetics**: 움직임이 너무 적은(정지된) 영상과 미관이 낮은 영상을 거릅니다. (4) **logo/text removal**: 워터마크, 로고, 자막이 큰 영상을 제거합니다. (5) **VLM recaption**(파랑으로 강조): 비전-언어 모델이 영상을 보고 자세한 캡션을 새로 씁니다. (6) **training set**(주황): 최종 (비디오, 캡션) 쌍. 아래 문장 "the surviving fraction is model-specific and rarely published. the stages are not optional."은 **각 단계 후 살아남는 비율은 모델마다 다르고 거의 공개되지 않으며, 이 단계들은 선택사항이 아니다**라는 뜻입니다. 칸의 크기가 줄어드는 것이 살아남는 비율이 점점 작아짐을 암시합니다.
 
 ![Stable Video Diffusion 논문 Fig. 2: 컷 검출 전후 비디오당 클립 수(2.65 -> 11.09)와 광학 흐름 점수 분포: 정지 클립이 많음 (논문)](figures/03_paper_svd_fig2.png)
+
+읽는 법: 왼쪽 막대 둘은 같은 원본 영상 집합에서 컷 검출 전(파랑 2.65)과 후(주황 11.09)의 영상당 클립 수이고 비율은 `11.09/2.65 = 4.2`배입니다. 오른쪽 히스토그램의 가로축은 광학 흐름 점수(0이면 정지), 세로축은 그 점수를 가진 클립 수(단위 10^7)이며 분포가 0 쪽에 쏠려 있습니다. 거르지 않고 학습하면 모델이 움직이지 않는 영상을 정상으로 배운다는 것을 이 모양이 알려 줍니다.
 
 SVD 논문의 이 그림이 "필터링이 선택이 아닌 이유"를 데이터로 보여 줍니다. 왼쪽 막대는 비디오당 클립 수로, 원 데이터(Raw)는 2.65개, 컷 검출 후(Processed)는 11.09개입니다. 약 4배 더 많은 클립이 나왔다는 것은 원래 하나로 취급되던 영상 안에 컷이 4배 넘게 숨어 있었다는 뜻입니다. 오른쪽 히스토그램은 평균 광학 흐름(optical flow, 프레임 사이 움직임의 크기) 점수의 분포입니다. 0.00 근처의 막대가 가장 높은 것이 **거의 정지한 클립이 매우 많다**는 증거이고, 논문은 평균 흐름이 임계값보다 작은 영상을 제거한다고 설명합니다(논문). 슬라이드의 "under-filtering shows up as static video"가 바로 이것입니다.
 

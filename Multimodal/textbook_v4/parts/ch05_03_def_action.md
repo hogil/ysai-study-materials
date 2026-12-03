@@ -42,6 +42,10 @@
 
 **(논문 그림, 출처: Alonso et al., Diffusion for World Modeling: Visual Details Matter in Atari, arXiv 2405.12399, Fig. 1)** 가로축은 **환경 시간**이다(x_t, x_{t+1}, ...). 맨 위 줄에서 정책 π_φ가 프레임 x_t^0을 보고 액션 a_t를 고른다. 세로축은 **디노이징 시간**이다. 한 환경 시간 칸 안에서 위쪽으로 D_θ(확산 모델)를 여러 번 적용해 완전한 잡음 x^T에서 깨끗한 다음 프레임 x^0을 만든다. 맨 아래 "Conditioning"은 과거 프레임들 x_{t-1}^0...과 액션들 a_{t-1}...로, 이것이 모델의 조건이다. 논문은 과거 관측을 잡음 낀 입력에 채널 방향으로 이어 붙이고 **액션은 residual 블록의 adaptive group normalization으로 넣는다**고 설명한다(논문 3.1절). 즉 액션을 조건으로 넣는 방식이 GameNGen(cross-attention)과 다르다. 결과로 Atari 100k 벤치마크에서 사람 정규화 점수 평균 1.46을 얻어, 월드 모델 안에서만 학습한 에이전트 중 최고라고 보고했고, Counter-Strike: Global Offensive 플레이 영상으로 학습해 플레이 가능한 신경 게임 엔진도 만들었다(논문 초록). 두 사례의 교훈은 "액션을 넣는 방법은 설계 선택(cross-attention 대 정규화 변조)이고, 공통점은 액션이 모델의 정식 입력이라는 것"이다.
 
+![DIAMOND 논문 그림 2: 아타리 100k 벤치마크의 평균과 사분위 평균(IQM) 사람 정규화 점수. DIAMOND, STORM, DreamerV3, IRIS, TWM, SimPLe](figures/05_paper_diamond_fig2.png)
+
+**(논문 그림, 출처: DIAMOND, Fig. 2)** 가로축은 사람 정규화 점수(HNS)다. 사람 수준을 1.0으로 두고 에이전트 점수를 상대적으로 나타낸 값이다. 왼쪽 패널 Mean은 모든 게임의 평균이고 오른쪽 Interquartile Mean(IQM)은 양끝 25%를 버리고 가운데 절반만 평균 낸 값으로 극단값에 덜 흔들린다. 세로로 월드 모델 계열 방법들이 늘어서 있고 상자는 신뢰구간이다. 맨 위 DIAMOND(파랑)는 평균 1.46, IQM 0.64로 STORM, DreamerV3, IRIS, TWM, SimPLe보다 오른쪽에 있다(논문 캡션). 점수는 에이전트가 월드 모델 안(꿈)에서만 학습하고 실제 환경은 10만 스텝(약 2시간 분량)만 쓴 결과라서, 월드 모델의 화질이 정책 성능에 영향을 준다는 논문의 주장(visual details matter)을 뒷받침한다(논문 초록과 4.1절). 이 그림은 6장의 RL 설정과 직접 연결된다.
+
 **사례 3: Genie (논문, DeepMind 2024)와 라벨 없는 액션.** 슬라이드 각주의 Genie 2는 후속 모델이고 이 장에서는 첫 논문 Genie를 본다. 게임 영상에는 보통 "무슨 키를 눌렀는지" 라벨이 없다. Genie는 **영상만으로** 액션 공간을 스스로 만든다.
 
 ![Genie 논문 그림 3: 비디오 토크나이저, 잠재 액션 모델, 동역학 모델](figures/05_paper_genie_fig3.png)
@@ -52,6 +56,8 @@
 
 ![Cosmos 3의 행동 벡터 차원: 자율주행 9D, 카메라 9D, 단일 팔 10D, 양팔 20D, 휴머노이드 29D, 1인칭 사람 동작 57D](figures/05_diag_action_dims.png)
 
+막대 그림에서 알 수 있는 사실이 하나 더 있다. 같은 '로봇'이어도 몸이 복잡해질수록 차원이 늘어난다(단일 팔 10D, 양팔 20D, 휴머노이드 29D). 모델은 이 길이 차이를 도메인별 입력/출력 투영(선형 층)이 흡수하고, backbone은 같은 폭의 토큰만 본다. 그래서 '액션 토큰의 차원이 몸마다 다른 문제'가 backbone 바깥의 작은 층으로 격리된다(논문 2.1.3절의 설계, 필자 해석).
+
 **(일: 직접 그린 도식, 수치는 Cosmos 3 논문 그림 3)** 막대 길이가 행동 벡터의 차원이다. 모든 몸이 "3D 이동 + 6D 회전 = 9D"를 기본 부품으로 쓰고, 로봇은 그리퍼 열림/닫힘 1D를, 사람 손은 손가락 5개 x 3D = 15D를 더한다. 예를 들어 단일 팔 로봇은 9 + 1 = 10D, 양팔은 (9+1) x 2 = 20D, 휴머노이드는 머리 9 + 양손 (9+1) x 2 = 29D, 1인칭 사람은 머리 9 + 왼손 (9+15) + 오른손 (9+15) = 57D다(논문 그림 3). 6D 회전은 3자유도 회전을 연속적으로 다루기 위한 중복 표현이다(논문). 방향키의 "위, 위, 오른쪽"과 비교하면, 같은 "액션"이라는 말이 **이산 키 입력**에서 **연속 값 벡터**까지 넓다는 것을 알 수 있다.
 
 ### 2.3 p11: open loop와 closed loop (이 덱에서 가장 중요한 그림)
@@ -61,6 +67,8 @@
 **먼저 교수의 강조.** 교수는 이 구분 앞에서 "이게 되게 중요한 건데"라고 말했다(강의 14:07). 이 말 외에 시험이나 퀴즈 출제를 직접 언급한 구간은 이 덱 전사에 없다. 공부 우선순위를 정할 때 "교수가 중요하다고 짚은 개념"으로만 받아들이자.
 
 ![p11 확대 (a): open loop 줄. 입력 상자 prompt · pose · camera · reference -> model -> 프레임 5칸, all frames at once](figures/05_p11_crop_a.png)
+
+이 줄에서 눈여겨볼 가정이 하나 있다. 다섯 칸이 모두 **같은 크기로 비어 있다**는 것은 프레임 수가 처음부터 정해져 있다는 뜻이다. open loop 모델은 5프레임을 만들겠다고 정하고 시작하며, 도중에 길이를 늘리거나 줄일 수 없다. closed loop가 길이 제한을 풀 수 있는 이유가 아래 줄에 있다.
 
 **위 줄: open loop (확대 a).** 제목이 "open loop - everything we can say, said in advance"(우리가 말할 수 있는 모든 것을 **미리** 말한다)다. 입력 상자 "prompt · pose · camera · reference"에서 model로 가는 화살표가 하나, model에서 빈 프레임 다섯 칸으로 가는 화살표가 하나, 오른쪽 글씨는 "all frames at once"다. 화살표가 한 방향으로 한 번만 있고 **되돌아오는 화살표가 없다**. 조건(텍스트, 포즈, 카메라, 참조 이미지)을 전부 한꺼번에 넣고 5프레임이 한 번에 나온다.
 
@@ -85,6 +93,10 @@
 ### 2.4 p12: 같은 표, 칸 라벨이 더 자세한 판
 
 ![p12 A big picture: What x when (두 번째 판). 칸 라벨 text, image · reference, depth · pose flow, camera UCPE, drag · warped noise, action. 오른쪽 붉은 글 Part 2 ends here. Part 3 starts here.](figures/05_p12.png)
+
+p8의 사진이 사라진 이유를 짚어 두자. p8의 사진들은 칸에 들어가는 **예시**(포즈, 카메라 궤적 등)를 보여 주려는 것이었고, 이 판은 예시 대신 **분류 자체**를 깨끗이 보여 주려는 것이다. 그래서 같은 표를 두 번 쓴다.
+
+**먼저 큰 구도.** p8과 같은 표에서 사진을 걷어 내고 칸 라벨만 남긴 판이다. 확대 그림에서 칸마다 어떤 이름의 기법이 들어 있는지 본다.
 
 ![p12 확대: 표의 칸 라벨. once 줄에 text(content)와 image · reference(appearance), per frame open loop 줄에 depth · pose · flow(structure), camera · UCPE(viewpoint), drag · warped noise(motion), closed loop 줄에 action(dynamics)](figures/05_p12_crop_a.png)
 

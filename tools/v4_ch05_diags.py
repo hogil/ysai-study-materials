@@ -592,7 +592,7 @@ def action_dims():
     ax.set_xlabel("행동 벡터 차원 (논문 그림 3)")
     ax.set_title("Cosmos 3의 통일 행동 표현: 몸마다 길이가 다르지만 같은 기하 부품(3D 이동 + 6D 회전, 잡기 상태)으로 만든다", fontsize=10)
     ax.set_xlim(0, 66)
-    ax.text(0, -1.25, "9D = 위치 3 + 회전 6,  잡기: 그리퍼 1D 또는 손가락 5개 x 3D = 15D\n57D = 머리 9 + 왼손(9+15) + 오른손(9+15)", fontsize=9, color="#444444")
+    ax.text(0, -2.4, "9D = 위치 3 + 회전 6,  잡기: 그리퍼 1D 또는 손가락 5개 x 3D = 15D\n57D = 머리 9 + 왼손(9+15) + 오른손(9+15)", fontsize=9, color="#444444")
     save(fig, "action_dims")
 
 
