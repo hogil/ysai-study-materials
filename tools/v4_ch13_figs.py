@@ -29,7 +29,7 @@ MAX_KB = 780
 PAPER_FIGS = {
     # MosaicMem, arXiv 2603.17117
     "13_paper_mosaicmem_fig2.png": ("2603.17117", 3, (132, 110, 482, 282), 330),
-    "13_paper_mosaicmem_fig3.png": ("2603.17117", 4, (135, 236, 345, 372), 400),
+    "13_paper_mosaicmem_fig3.png": ("2603.17117", 4, (135, 236, 306, 372), 400),
     "13_paper_mosaicmem_fig4.png": ("2603.17117", 8, (132, 110, 482, 375), 300),
     "13_paper_mosaicmem_fig5.png": ("2603.17117", 11, (132, 110, 482, 412), 300),
     "13_paper_mosaicmem_fig6.png": ("2603.17117", 12, (132, 110, 482, 335), 300),

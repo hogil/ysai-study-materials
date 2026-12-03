@@ -64,12 +64,13 @@ math[display="block"] { display: block math; margin: 8pt 0; text-align: center; 
 #toc-wrap h2 { page-break-before: auto; break-before: auto; font-size: 13pt; margin-top: 0; }
 nav#TOC { page-break-before: always; break-before: page; }
 nav#TOC > h2 { page-break-before: auto; font-size: 15pt; }
-nav#TOC ul { list-style: none; padding-left: 0; margin: 0; font-size: 9.5pt; line-height: 1.5; }
-nav#TOC ul ul { padding-left: 1.2em; font-size: 9pt; }
-nav#TOC > ul > li { margin-top: 4pt; font-weight: 700; }
+nav#TOC > h2 { margin-bottom: 6pt; }
+nav#TOC ul { list-style: none; padding-left: 0; margin: 0; font-size: 9pt; line-height: 1.35; }
+nav#TOC ul ul { padding-left: 1.2em; font-size: 8.5pt; }
+nav#TOC > ul > li { margin: 1.5pt 0; font-weight: 700; }
 nav#TOC > ul > li > ul > li { font-weight: 400; }
 nav#TOC a { color: #1d1d1f; }
-#body-start { page-break-before: always; break-before: page; }
+#body-start { display: none; } /* the first h2 already breaks the page; a second forced break left a blank page */
 """
 
 TEMPLATE = """<!DOCTYPE html>
@@ -148,8 +149,10 @@ def md_to_html(md_path: Path, work: Path) -> Path:
     src_md = work / (md_path.stem + ".body.md")
     src_md.write_text(body_md, encoding="utf-8")
     out = work / (md_path.stem + ".html")
+    # printed TOC lists only `##` headings: pandoc counts absolute levels (## = 2). The PDF outline (bookmarks) is
+    # built by Chrome from all headings, so it keeps the full ### depth.
     cmd = [PANDOC, "-f", "gfm+tex_math_dollars-smart", "-t", "html5", "--mathml", "--no-highlight",
-           "--toc", "--toc-depth=3", "--template", str(tpl), "-M", f"title={title}",
+           "--toc", "--toc-depth=2", "--template", str(tpl), "-M", f"title={title}",
            "-M", f"subtitle={md_path.stem}.md", str(src_md), "-o", str(out)]
     subprocess.run(cmd, check=True)
     h = out.read_text(encoding="utf-8")

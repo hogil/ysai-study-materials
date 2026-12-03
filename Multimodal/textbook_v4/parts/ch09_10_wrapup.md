@@ -269,3 +269,60 @@
 13. Siuzdak. **Vocos: Closing the Gap between Time-Domain and Fourier-Based Neural Vocoders for High-Quality Audio Synthesis.** arXiv 2306.00814 (ICLR 2024). JAM-Flow의 vocoder.
 14. Ho, Salimans. **Classifier-Free Diffusion Guidance.** (NeurIPS 2021 Workshop). CFG.
 15. Lee et al. **AADiff: Audio-Aligned Video Synthesis with Text-to-Image Diffusion.** (CVPR Workshop 2023). 슬라이드 p3의 [1].
+
+## 부록: 읽기 안내
+
+이 부록은 장의 맨 앞에 있던 읽기 안내(태그 설명, 슬라이드와 절의 대응, 학습 목표 등)를 내용 그대로 옮겨 모은 것이다. 본문을 읽는 데 꼭 필요하지 않으므로 필요할 때 찾아본다.
+
+### 이 장의 성격과 독자 가정
+
+이 장은 Week 10 강의(2026-11-02, 월) 한 회차의 슬라이드 43쪽을 **한 장씩** 따라가며 설명하는 교재다. 슬라이드 그림을 먼저 보여 주고, 바로 아래에서 상자와 화살표가 무엇을 뜻하는지 풀어 쓴다. 슬라이드에 없는 세부(구조의 정확한 순서, 숫자, 수식)는 두 논문 원문(Syncphony, arXiv 2509.21893 / JAM-Flow, arXiv 2506.23552)과 그 논문이 인용한 작업(Pyramid Flow, F5-TTS, LivePortrait, DenseAV, AVSyncD, V-AURA 등)을 직접 읽고 보충했다. 강의 녹음은 보조 자료로만 쓰며, 교수가 강조한 대목은 `🎓 강의 메모` 상자로 짧게 적는다.
+
+- **독자 가정**: 기계학습(machine learning), 트랜스포머, 오디오를 전혀 모른다고 가정한다. 처음 나오는 용어는 그 자리에서 풀고, 필요한 배경은 `## 기초 다지기`에 모았다. 이미 아는 부분은 건너뛰어도 된다.
+- **이 장의 한 문장**: 소리에 **시간까지 정확히** 맞는 영상을 만들려면 (1) 영상 토큰이 오디오 토큰의 **같은 시각**을 직접 보도록 cross-attention과 RoPE를 맞추고, (2) 학습할 때 **움직임이 있는 곳**에 loss를 더 주고, (3) 샘플링할 때 **오디오가 만든 차이**를 증폭하고(Audio Sync Guidance), (4) 평가는 **영상으로 소리를 되살릴 수 있는가**(CycleSync)로 한다. 한 걸음 더 나아가면 오디오와 입 모션을 **한 모델이 같이** 만든다(JAM-Flow).
+- **슬라이드**: `멀티모달및비디오 08 audio-video.pdf`(43쪽). p2-p42의 41쪽을 모두 그림으로 싣는다. 싣지 않은 쪽은 p1(표지)과 p43(끝)뿐이다.
+
+### 출처 태그
+
+문장 끝에 어디서 온 정보인지 표시한다(태그는 드물게만 붙인다).
+
+| 태그 | 뜻 |
+|---|---|
+| (슬라이드) | 슬라이드에 적힌 글 |
+| (슬라이드 이미지) | 슬라이드의 그림, 표, 수식을 눈으로 읽은 것 |
+| (논문) | 두 논문과 인용 논문 원문에서 확인한 내용 |
+| (강의) | 교수가 실제로 한 말(주로 `🎓 강의 메모` 상자에 짧게 요약) |
+| (일) | 일반 지식이나 필자가 직접 계산한 토이(toy) 예. 강의의 주장이 아니다 |
+| (추정) | 근거가 약한 해석. 틀릴 수 있다 |
+| 확인 불가 | 슬라이드, 전사, 논문 어디에서도 확정할 수 없는 것 |
+
+그림 태그: 슬라이드는 `p캡션`, 슬라이드를 200 dpi로 다시 잘라 낸 것은 `crop`, 논문 그림은 출처를 캡션에 적고, 필자가 직접 그린 도식은 `(일: 직접 그린 도식)`이라고 표시한다.
+
+### 덱 구조와 이 장의 절 대응
+
+| 슬라이드 | 내용 | 이 장의 절 |
+|---|---|---|
+| p2-3 | Audio-to-Video 과업과 기존 방법의 한계 | 1절 |
+| p4-5 | Syncphony 개요: cross-attention + RoPE, 사전학습(pretraining) 비디오 backbone | 2절 |
+| p6-8 | Motion-aware Loss (학습(training) 시 기법) | 3절 |
+| p9 | Audio Sync Guidance (샘플링 시 기법) | 4절 |
+| p10-22 | 가이던스 복습: conditioning, classifier guidance, classifier-free guidance | 5절 |
+| p23-25 | 정성 결과(ASG 유무, Motion-aware Loss 유무) | 6절 |
+| p26-28 | CycleSync | 7절 |
+| p29-31 | 정량 결과, 데모, 결론 | 8절 |
+| p32-42 | JAM-Flow | 9절 |
+
+> 🎓 강의 메모: 교수는 오디오-영상 생성을 두 편 소개하면서, 시간순으로는 JAM-Flow가 먼저 나왔지만 이해하기 쉬운 순서(오디오가 입력일 뿐인 Syncphony를 먼저)로 배열했다고 밝혔다. 또 "논문 제목에서 무엇이 입력이고 무엇이 출력인지 세심하게 보라"고 반복해서 당부했다.
+
+### 학습(training) 목표
+
+이 장을 마치면 다음을 설명할 수 있어야 한다.
+
+1. Audio-to-Video 과업의 입력과 출력이 무엇이고, "동기화(sync)"가 의미적 일치가 아니라 **시간적 일치**인 이유.
+2. 기존 방법(크기 기반 조절, 오디오를 텍스트 자리에 투영)이 왜 세밀한 sync에 실패하는가.
+3. Syncphony의 구조: 어떤 모듈이 freeze이고 어떤 모듈이 학습되는가, 오디오는 어디에 어떻게 들어가는가, RoPE는 왜 필요한가.
+4. Motion-aware Loss 식을 읽고, 원래 항을 남겨 두는 이유를 숫자로 보일 수 있는가.
+5. Audio Sync Guidance와 classifier-free guidance의 대응 관계, w의 표기가 슬라이드마다 다른 이유(w_new = w_old - 1), 오디오 가이던스와 텍스트 가이던스를 함께 쓰는 식.
+6. CycleSync의 3단계, 그리고 기존 지표가 왜 사람의 평가와 어긋나는가(상관계수 표 읽기).
+7. JAM-Flow의 구조: MM-DiT, selective fusion, aligned RoPE, asymmetric masks, inpainting loss, mel-spectrogram과 keypoint 표현.
+8. 두 논문에서 "어느 모달리티가 지배하고, 시간 맞춤은 얼마나 강하게 보장되며, 무엇을 희생했는가"를 표로 비교하기.
