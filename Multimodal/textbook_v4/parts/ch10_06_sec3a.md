@@ -223,7 +223,7 @@ LM을 풀어서 학습하면 오히려 나빠졌다(표 3 viii: 처음부터 학
 
 *그림 3.3-2 (논문 2204.14198, Fig. 3). Flamingo 구조 개요. 이미지/영상 특징과 글이 섞인 입력을 받아 자유 형식 글을 출력한다.*
 
-**이 그림을 보는 순서 (논문)**: 논문 Figure 3은 Flamingo 전체 구조다. 왼쪽 위의 범례가 먼저 중요하다. 파란색 눈송이 상자는 "Pretrained and frozen"(사전학습 후 동결), 연보라색 상자는 "Trained from scratch"(처음부터 학습)이다. 왼쪽 아래에는 강아지 사진과 고양이 사진이 각각 동결된 Vision Encoder와 Perceiver Resampler를 지난다. 오른쪽 아래 회색 상자 "Interleaved visual/text data"가 "This is a very cute dog. [고양이 사진] This is" 같은 섞인 입력이고, 그 위의 "Processed text"에서는 사진 자리에 <image> 태그가 들어간 문자열이 된다. 오른쪽 위의 파란 영역은 동결된 LM block(1st부터 n-th까지)이고 각 블록 아래에 새로 학습되는 GATED XATTN-DENSE가 붙어 있으며, 두 Resampler의 출력이 화살표로 이 층들에 연결된다. 맨 위 "Output: text"에서 "a very serious cat."이 나온다. 읽을 때는 시각 정보가 입력 줄에 붙지 않고 층 사이의 cross-attention 통로로만 들어간다는 점을 보자. 이것이 이후 LLaVA 계열과 가장 큰 차이다.
+**이 그림을 보는 순서 (논문)**: 논문 Figure 3은 Flamingo 전체 구조다. 왼쪽 위의 범례가 먼저 중요하다. 파란색 눈송이 상자는 "Pretrained and frozen"(사전학습 후 동결), 연보라색 상자는 "Trained from scratch"(처음부터 학습)이다. 왼쪽 아래에는 강아지 사진과 고양이 사진이 각각 동결된 Vision Encoder와 Perceiver Resampler를 지난다. 오른쪽 아래 회색 상자 "Interleaved visual/text data"가 "This is a very cute dog. [고양이 사진] This is" 같은 섞인 입력이고, 그 위의 "Processed text"에서는 사진 자리에 `<image>` 태그가 들어간 문자열이 된다. 오른쪽 위의 파란 영역은 동결된 LM block(1st부터 n-th까지)이고 각 블록 아래에 새로 학습되는 GATED XATTN-DENSE가 붙어 있으며, 두 Resampler의 출력이 화살표로 이 층들에 연결된다. 맨 위 "Output: text"에서 "a very serious cat."이 나온다. 읽을 때는 시각 정보가 입력 줄에 붙지 않고 층 사이의 cross-attention 통로로만 들어간다는 점을 보자. 이것이 이후 LLaVA 계열과 가장 큰 차이다.
 
 한 번의 forward에서 텐서가 어떻게 바뀌는지 하나의 그림으로 따라가자(Flamingo-80B의 D, 이미지 1장 가정).
 
@@ -289,7 +289,7 @@ LM을 풀어서 학습하면 오히려 나빠졌다(표 3 viii: 처음부터 학
 
 *그림 3.3-12 (논문 2204.14198, Fig. 7). 이미지와 글이 섞인 입력의 처리. 웹 문서처럼 글 사이에 이미지가 끼어 있으면 먼저 이미지 위치에 `<image>` 태그를, 구간 끝에 `<EOC>` 같은 특수 토큰을 넣어 글을 처리하고, 이미지는 별도로 인코딩해 각 글 토큰이 마스크로 직전 이미지만 보게 한다. 그림 3.3-7의 마스크가 이것이다.*
 
-**이 그림을 보는 순서 (논문)**: 그림은 왼쪽에서 오른쪽으로, 아래에서 위로 읽는다. 왼쪽 "Input webpage"는 "Cute pics of my pets!", 강아지 사진과 "My puppy sitting in the grass.", 고양이 사진과 "My cat looking very dignified."로 된 웹 문서다. 아래쪽에서 이 문서가 <BOS> ... <image> ... <EOC>가 들어간 "Processed text"로 바뀌고 tokenization을 거쳐 글 토큰 줄이 된다. 오른쪽에서는 Image 1과 Image 2가 각각 Vision Encoder와 Perceiver Resampler를 지나 시각 토큰이 된다(K = V = [X]). 글 토큰 줄 바로 위의 숫자 0, 1, 2는 각 글 토큰이 보는 이미지 번호(직전 이미지)다. 맨 위의 "Masked cross attention" 격자에서 진한 파란 영역이 허용된 칸으로, 0번 토큰은 이미지를 보지 못하고 1번 토큰은 이미지 1만, 2번 토큰은 이미지 2만 본다. 읽을 때 이 마스크가 여러 장의 이미지가 섞인 입력에서도 각 글이 자기 직전 이미지에만 조건화되게 한다는 점을 확인하자.
+**이 그림을 보는 순서 (논문)**: 그림은 왼쪽에서 오른쪽으로, 아래에서 위로 읽는다. 왼쪽 "Input webpage"는 "Cute pics of my pets!", 강아지 사진과 "My puppy sitting in the grass.", 고양이 사진과 "My cat looking very dignified."로 된 웹 문서다. 아래쪽에서 이 문서가 `<BOS>` ... `<image>` ... `<EOC>`가 들어간 "Processed text"로 바뀌고 tokenization을 거쳐 글 토큰 줄이 된다. 오른쪽에서는 Image 1과 Image 2가 각각 Vision Encoder와 Perceiver Resampler를 지나 시각 토큰이 된다(K = V = [X]). 글 토큰 줄 바로 위의 숫자 0, 1, 2는 각 글 토큰이 보는 이미지 번호(직전 이미지)다. 맨 위의 "Masked cross attention" 격자에서 진한 파란 영역이 허용된 칸으로, 0번 토큰은 이미지를 보지 못하고 1번 토큰은 이미지 1만, 2번 토큰은 이미지 2만 본다. 읽을 때 이 마스크가 여러 장의 이미지가 섞인 입력에서도 각 글이 자기 직전 이미지에만 조건화되게 한다는 점을 확인하자.
 
 #### 스스로 점검 (3.3)
 

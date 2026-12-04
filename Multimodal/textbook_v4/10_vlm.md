@@ -436,8 +436,8 @@ mat의 확률은 T = 1.0에서 0.743, T = 0.5에서 **0.969**, T = 2.0에서 **0
 
 | 용어 | 한 줄 뜻 | 예 |
 |---|---|---|
-| 토큰 | 글을 자른 조각 하나 | "low", "est</w>" |
-| 서브워드 / BPE | 흔한 조각을 합쳐 어휘를 만드는 방식 | 5번 병합 -> low, est</w> |
+| 토큰 | 글을 자른 조각 하나 | "low", "est`</w>`" |
+| 서브워드 / BPE | 흔한 조각을 합쳐 어휘를 만드는 방식 | 5번 병합 -> low, est`</w>` |
 | 어휘 V / 토큰 id | 조각 종류 수 / 조각의 번호 | Llama-2 V = 32,000, "the cat sat" -> [1, 2, 4] |
 | 특수 토큰 | 구조를 알리는 표시 | `<bos>`, `<eos>`, `<image>` 자리 표시자 |
 | 채팅 템플릿 | 사용자/모델 구분 형식 | 학습(training) 때와 추론(inference) 때 같아야 함 |
@@ -2139,7 +2139,7 @@ Flamingo가 여러 장의 이미지를 다루는 방식은 이렇다. 글 토큰
 
 *그림 9. 같은 어휘의 이미지 토큰 (일: 직접 그린 도식, id 값은 예시).*
 
-**이 그림을 보는 순서 (일)**: 왼쪽 상자가 512 x 512 사진이고, 그 오른쪽의 "VQ 인코더 + 코드북 8192" 상자가 사진을 작은 격자 벡터로 바꾸고 각 벡터를 "가장 가까운 코드북 항목의 번호"로 치환한다. 출력은 1024개의 id이다. 그림 가운데의 긴 줄은 한 줄 입력이다. 글 토큰("photo", "of", "cat" 등)과 이미지 토큰 id(7415, 902, ..., 3321 같은 예시값)가 <img>와 </img> 표지 사이에서 섞여 있다. 그림 아래 설명 문구는 전체 어휘 65,536개 안에 글 토큰과 이미지 토큰 8192개가 함께 있고 다음 토큰 예측 하나로 둘을 모두 다룬다고 적는다. 마지막 줄의 "얻는 것: connector 없음, 이미지도 생성 가능. 잃는 것: 코드북 반올림으로 디테일 손실"이 이 계열의 거래 조건이다. 읽을 때 앞의 네 계열과 달리 이미지가 연속 벡터가 아니라 글자와 같은 종류의 정수가 된다는 점을 확인하자.
+**이 그림을 보는 순서 (일)**: 왼쪽 상자가 512 x 512 사진이고, 그 오른쪽의 "VQ 인코더 + 코드북 8192" 상자가 사진을 작은 격자 벡터로 바꾸고 각 벡터를 "가장 가까운 코드북 항목의 번호"로 치환한다. 출력은 1024개의 id이다. 그림 가운데의 긴 줄은 한 줄 입력이다. 글 토큰("photo", "of", "cat" 등)과 이미지 토큰 id(7415, 902, ..., 3321 같은 예시값)가 `<img>`와 `</img>` 표지 사이에서 섞여 있다. 그림 아래 설명 문구는 전체 어휘 65,536개 안에 글 토큰과 이미지 토큰 8192개가 함께 있고 다음 토큰 예측 하나로 둘을 모두 다룬다고 적는다. 마지막 줄의 "얻는 것: connector 없음, 이미지도 생성 가능. 잃는 것: 코드북 반올림으로 디테일 손실"이 이 계열의 거래 조건이다. 읽을 때 앞의 네 계열과 달리 이미지가 연속 벡터가 아니라 글자와 같은 종류의 정수가 된다는 점을 확인하자.
 
 Chameleon은 512x512 이미지를 8192개 코드북의 1024개 이산 토큰으로 바꾸고, 글 토큰과 합쳐 전체 어휘 65,536개를 쓴다 (논문 확인). 이렇게 되면 이미지 토큰도 "다음 토큰 예측"의 대상이 되므로 **별도의 connector가 필요 없고**, 같은 모델이 이미지를 읽을 뿐 아니라 **생성**할 수도 있다. 대가는 코드북 반올림으로 인한 디테일 손실(loss)이다. 기초 6-6절에서 보듯 이해 중심 VLM이 이 길을 택하지 않는 이유와 연결된다. Chameleon은 본 장 6.1절에서 자세히 다룬다.
 
@@ -3056,7 +3056,7 @@ LM을 풀어서 학습하면 오히려 나빠졌다(표 3 viii: 처음부터 학
 
 *그림 3.3-2 (논문 2204.14198, Fig. 3). Flamingo 구조 개요. 이미지/영상 특징과 글이 섞인 입력을 받아 자유 형식 글을 출력한다.*
 
-**이 그림을 보는 순서 (논문)**: 논문 Figure 3은 Flamingo 전체 구조다. 아래쪽에 이미지와 글이 섞인 입력("Interleaved visual/text data")이 있고, 이미지마다 Vision Encoder를 거쳐 Perceiver Resampler로 들어간다. 위쪽의 큰 상자는 동결된 언어 모델(LM block)을 층별로 쌓은 것이고, 층 사이마다 새로 끼워 넣은 GATED XATTN-DENSE가 있다. Perceiver Resampler의 출력이 이 새 층들에 연결되고 글 토큰은 LM 블록을 따라 위로 올라간다. 가장 위에서 "자유 형식 글(output: text)"이 나온다. 읽을 때는 Vision Encoder와 LM block은 동결(파란색), Resampler와 gated 층은 새로 학습(연보라)이라는 범례를 놓치지 말자. 시각 정보가 입력 줄에 붙지 않고 층 사이의 cross-attention 통로로만 들어간다는 점이 이후 LLaVA 계열과 가장 큰 차이다.
+**이 그림을 보는 순서 (논문)**: 논문 Figure 3은 Flamingo 전체 구조다. 왼쪽 위의 범례가 먼저 중요하다. 파란색 눈송이 상자는 "Pretrained and frozen"(사전학습 후 동결), 연보라색 상자는 "Trained from scratch"(처음부터 학습)이다. 왼쪽 아래에는 강아지 사진과 고양이 사진이 각각 동결된 Vision Encoder와 Perceiver Resampler를 지난다. 오른쪽 아래 회색 상자 "Interleaved visual/text data"가 "This is a very cute dog. [고양이 사진] This is" 같은 섞인 입력이고, 그 위의 "Processed text"에서는 사진 자리에 `<image>` 태그가 들어간 문자열이 된다. 오른쪽 위의 파란 영역은 동결된 LM block(1st부터 n-th까지)이고 각 블록 아래에 새로 학습되는 GATED XATTN-DENSE가 붙어 있으며, 두 Resampler의 출력이 화살표로 이 층들에 연결된다. 맨 위 "Output: text"에서 "a very serious cat."이 나온다. 읽을 때는 시각 정보가 입력 줄에 붙지 않고 층 사이의 cross-attention 통로로만 들어간다는 점을 보자. 이것이 이후 LLaVA 계열과 가장 큰 차이다.
 
 한 번의 forward에서 텐서가 어떻게 바뀌는지 하나의 그림으로 따라가자(Flamingo-80B의 D, 이미지 1장 가정).
 
@@ -3110,19 +3110,19 @@ LM을 풀어서 학습하면 오히려 나빠졌다(표 3 viii: 처음부터 학
 
 *그림 3.3-10 (논문 2204.14198, Fig. 4). GATED XATTN-DENSE 층. 캡션: LM을 시각 입력에 조건화하려고 기존의 사전학습된 **동결 LM 층 사이에 새 cross-attention 층을 삽입**한다. 이 층의 키와 값은 시각 특징(visual features)에서 얻고 질의는 언어 입력에서 얻는다. 그림 3.3-5의 내부 구조와 같다.*
 
-**이 그림을 보는 순서 (논문)**: 그림은 한 층의 안쪽을 아래에서 위로 읽는다. 아래의 "language input"은 이전 LM 층의 출력이며, 이 출력이 질의(Q)가 된다. 시각 쪽의 "vision input"은 Perceiver Resampler가 만든 64개 토큰이고 이것이 키와 값(K, V)이 된다. 이 둘이 GATED XATTN(cross-attention)에 들어가고, 출력에 tanh 게이트를 곱해 입력에 더한다(잔차). 그 위에 같은 방식의 게이트가 붙은 FFW(피드포워드)가 있고, 맨 위에 "동결된 LM 층"(눈송이 표시)이 이어진다. 읽을 때는 게이트가 두 군데(cross-attention 뒤, FFW 뒤)에 있다는 것, 그리고 이 층이 LM 층 사이에 "삽입"된다는 점을 보자. 삽입되는 층만 학습하고 LM 본체는 동결이라서 파라미터와 계산이 훨씬 적게 든다. 설명은 3.3절 앞의 직접 그린 내부 구조도와 같다.
+**이 그림을 보는 순서 (논문)**: 그림은 왼쪽의 개요와 가운데의 확대도, 오른쪽의 코드로 이루어진다. 왼쪽 개요에서는 동결된 "LM layer" 바로 아래에 새 층 "GATED XATTN-DENSE"가 있고, 시각 입력 X가 옆에서 들어오며 언어 입력 Y가 아래에서 올라온다. 가운데 확대도는 이 층의 안쪽이며 아래에서 위로 읽는다. 맨 아래가 cross attention으로 K = V = [X](시각), Q = [Y](언어)이고 그 출력에 "tanh gating"을 곱해 더한다. 그 위에 tanh gating이 붙은 FFW가 있고, 그다음 위쪽에 눈송이 표시의 동결된 self attention과 FFW(원래 LM의 층)가 이어진다. 오른쪽 코드는 같은 일을 y = y + tanh(alpha_xattn) * attention(q=y, kv=x)와 y = y + tanh(alpha_dense) * ffw(y)로 쓰며, 주석이 "init at 0"이라고 밝힌다. 읽을 때는 새로 학습하는 부분이 연보라 상자(cross attention과 FFW와 두 게이트)뿐이고 원래 LM의 self attention과 FFW는 그대로 동결이라는 점을 확인하자.
 
 ![Flamingo 논문 Fig. 5: Perceiver Resampler](figures/10_paper_flamingo_fig5.png)
 
 *그림 3.3-11 (논문 2204.14198, Fig. 5). Perceiver Resampler 모듈. 캡션: 가변 크기의 시공간 시각 특징(visual features) 격자를 입력 이미지 해상도나 영상 프레임 수와 **무관한 고정 개수**의 출력 토큰(그림에서는 5개)으로 바꾼다. 학습되는 latent가 시각 특징과 이어 붙은 K, V에 cross-attention을 한다.*
 
-**이 그림을 보는 순서 (논문)**: 그림은 왼쪽 입력, 가운데 반복되는 블록, 오른쪽 출력으로 읽는다. 입력은 Vision Encoder가 낸 시공간 특징 격자(프레임별 패치 특징, 시간 임베딩이 더해짐)를 펼친 줄이다. 가운데에는 "학습되는 latent" 토큰이 있고, 시각 특징과 latent를 이어 붙인 것이 K, V가 되며 latent가 Q가 되어 cross-attention을 한다. 이어서 FFW가 있고, 이 블록이 여러 번(6층) 반복된다. 출력은 그림에서는 5개이지만 실제 모델은 64개의 고정된 시각 토큰이다. 읽을 때 핵심은 입력 길이가 프레임 수와 해상도에 따라 달라져도 출력 개수는 latent 개수로 고정된다는 것이다. 질문 글은 이 모듈에 전혀 들어오지 않으므로 이 요약은 질문과 무관하다는 점도 같이 기억해 두자.
+**이 그림을 보는 순서 (논문)**: 그림은 왼쪽 아래에서 시작해 위로 읽는다. 아래의 세 장의 프레임이 각각 Vision Encoder를 지나 패치 특징 격자가 되고, 프레임마다 시간 임베딩 t = 0, 1, 2가 더해진다(공간 위치 임베딩은 없고 시간만 더한다). 이 세 격자를 "flatten"으로 한 줄로 펴면 X_f가 된다. 오른쪽 아래의 "Learned latent queries"(그림에서는 5개의 연보라 칸)가 X다. 위쪽의 Perceiver Resampler 상자 안에서 Attention의 K = V = [X_f, X], Q = [X]로 latent가 시각 특징에 질문을 던지고, 그 위의 FFW가 이어지며 이 블록이 num_layers번 반복된다. 맨 위 화살표가 출력으로 latent 개수와 같은 5개(실제 모델은 64개)다. 오른쪽 코드는 x_f = x_f + time_embeddings, flatten, attention(q=x, kv=concat([x_f, x])), ffw 순서로 같은 일을 적는다. 읽을 때 입력 길이(프레임 수 x 패치 수)가 달라져도 출력은 latent 개수로 고정된다는 점과, 이 모듈이 질문 글을 전혀 보지 않는다는 점을 확인하자.
 
 ![Flamingo 논문 Fig. 7: interleaved 입력 처리](figures/10_paper_flamingo_fig7.png)
 
 *그림 3.3-12 (논문 2204.14198, Fig. 7). 이미지와 글이 섞인 입력의 처리. 웹 문서처럼 글 사이에 이미지가 끼어 있으면 먼저 이미지 위치에 `<image>` 태그를, 구간 끝에 `<EOC>` 같은 특수 토큰을 넣어 글을 처리하고, 이미지는 별도로 인코딩해 각 글 토큰이 마스크로 직전 이미지만 보게 한다. 그림 3.3-7의 마스크가 이것이다.*
 
-**이 그림을 보는 순서 (논문)**: 그림은 왼쪽에서 오른쪽으로, 아래에서 위로 읽는다. 왼쪽 "Input webpage"는 "Cute pics of my pets!", 강아지 사진과 "My puppy sitting in the grass.", 고양이 사진과 "My cat looking very dignified."로 된 웹 문서다. 아래쪽에서 이 문서가 <BOS> ... <image> ... <EOC>가 들어간 "Processed text"로 바뀌고 tokenization을 거쳐 글 토큰 줄이 된다. 오른쪽에서는 Image 1과 Image 2가 각각 Vision Encoder와 Perceiver Resampler를 지나 시각 토큰이 된다(K = V = [X]). 글 토큰 줄 바로 위의 숫자 0, 1, 2는 각 글 토큰이 보는 이미지 번호(직전 이미지)다. 맨 위의 "Masked cross attention" 격자에서 진한 파란 영역이 허용된 칸으로, 0번 토큰은 이미지를 보지 못하고 1번 토큰은 이미지 1만, 2번 토큰은 이미지 2만 본다. 읽을 때 이 마스크가 여러 장의 이미지가 섞인 입력에서도 각 글이 자기 직전 이미지에만 조건화되게 한다는 점을 확인하자.
+**이 그림을 보는 순서 (논문)**: 그림은 왼쪽에서 오른쪽으로, 아래에서 위로 읽는다. 왼쪽 "Input webpage"는 "Cute pics of my pets!", 강아지 사진과 "My puppy sitting in the grass.", 고양이 사진과 "My cat looking very dignified."로 된 웹 문서다. 아래쪽에서 이 문서가 `<BOS>` ... `<image>` ... `<EOC>`가 들어간 "Processed text"로 바뀌고 tokenization을 거쳐 글 토큰 줄이 된다. 오른쪽에서는 Image 1과 Image 2가 각각 Vision Encoder와 Perceiver Resampler를 지나 시각 토큰이 된다(K = V = [X]). 글 토큰 줄 바로 위의 숫자 0, 1, 2는 각 글 토큰이 보는 이미지 번호(직전 이미지)다. 맨 위의 "Masked cross attention" 격자에서 진한 파란 영역이 허용된 칸으로, 0번 토큰은 이미지를 보지 못하고 1번 토큰은 이미지 1만, 2번 토큰은 이미지 2만 본다. 읽을 때 이 마스크가 여러 장의 이미지가 섞인 입력에서도 각 글이 자기 직전 이미지에만 조건화되게 한다는 점을 확인하자.
 
 #### 스스로 점검 (3.3)
 
@@ -3226,7 +3226,7 @@ ITC는 query와 글이 따로 계산되므로 **둘 사이의 정보 누설이 �
 
 *그림 3.4-2 (논문 2301.12597, Fig. 2). 1단계의 Q-Former 구조와 세 가지 목적(ITC, ITM, ITG). 왼쪽이 구조, 오른쪽이 각 목적에 맞는 self-attention 마스크다.*
 
-**이 그림을 보는 순서 (논문)**: 그림은 두 부분이다. 왼쪽은 Q-Former의 구조다. 동결된 이미지 인코더의 출력을 받는 cross-attention 층과, 글 토큰이 들어가는 쪽이 self-attention을 공유하는 두 개의 트랜스포머 하위 모듈로 되어 있고, 아래에 학습되는 query 토큰(Learned Queries)이 있다. 오른쪽은 세 가지 학습 목적에 맞는 self-attention 마스크다. ITC(Image-Text Contrastive)는 query와 글이 서로 보지 못하는 마스크, ITM(Image-Text Matching)은 전부를 보는 양방향 마스크, ITG(Image-grounded Text Generation)는 글이 query와 앞의 글만 보는 마스크다. 읽을 때 같은 모듈이 마스크만 바꿔 세 가지 일을 한다는 점을 보자. 바로 아래의 직접 그린 5 x 5 토이가 같은 마스크를 숫자로 보여 준다.
+**이 그림을 보는 순서 (논문)**: 그림은 두 부분이다. 왼쪽은 Q-Former의 구조다. 동결된 Image Encoder의 출력이 오른쪽(화살표 "for every other block")으로 들어와 왼쪽 하위 모듈의 Cross Attention에 연결된다. 왼쪽 하위 모듈은 아래에서 위로 Self Attention, Cross Attention, Feed Forward 순서이고 아래에 Learned Queries가 입력된다. 오른쪽 하위 모듈은 Self Attention과 Feed Forward이며 아래에 Input Text("a cat wearing sunglasses")가 들어간다. 두 Self Attention은 서로 층을 공유하고, 그 사이의 "Attention Masking" 화살표 위에 bidirectional, multimodal causal, uni-modal이라는 세 가지 마스크 이름이 있다. 위쪽 상자 Image-Text Matching, Image-Text Contrastive Learning, Image-Grounded Text Generation이 세 학습 목적이다. 오른쪽에는 Q(query 위치)와 T(글 위치)로 이루어진 4 x 4 격자 세 개가 있고 회색이 masked, 흰색이 unmasked이다. 읽을 때 같은 모듈이 마스크만 바꿔 세 가지 일을 한다는 점을 보자. 바로 아래의 직접 그린 5 x 5 토이가 같은 마스크를 숫자로 보여 준다.
 
 **블록 구조와 모양.**
 
@@ -3254,7 +3254,7 @@ ITC는 query와 글이 따로 계산되므로 **둘 사이의 정보 누설이 �
 
 *그림 3.4-6 (논문 2301.12597, Fig. 3). 2단계 생성 사전학습(pretraining). 위: 디코더형(OPT), 아래: 인코더-디코더형(FlanT5). 완전한 그림은 FC가 Q-Former 출력을 LLM 입력 차원에 맞추는 것을 보여 준다.*
 
-**이 그림을 보는 순서 (논문)**: 논문 Figure 3은 2단계 생성 사전학습의 구조를 위아래 두 개로 보여 준다. 위는 디코더형 LLM(OPT)이다. 이미지는 동결된 Image Encoder를 지나 Q-Former로 들어가고, Q-Former 출력이 FC를 지나 LLM의 입력 앞에 붙는다. LLM은 동결(눈송이)이며 정답 글 "...a cat wearing sunglasses"를 한 토큰씩 맞힌다. 아래는 인코더-디코더형(FlanT5)으로, Q-Former 출력과 앞부분 글이 인코더로, 뒷부분 글이 디코더의 목표가 된다. 읽을 때는 Image Encoder와 LLM이 얼어 있고 Q-Former와 FC만 학습한다는 점, 그리고 FC가 Q-Former 출력의 차원을 LLM 입력 차원에 맞춘다는 점을 보자. 앞의 직접 그린 도식이 같은 내용을 텐서 모양으로 쓴 것이므로 두 그림을 대응시켜 읽으면 좋다.
+**이 그림을 보는 순서 (논문)**: 논문 Figure 3은 2단계 생성 사전학습의 구조를 위아래 두 줄로 보여 준다. 위 줄은 "Bootstrapping from a Decoder-based Large Language Model (e.g. OPT)"이다. 왼쪽의 안경 쓴 고양이 사진이 눈송이 표시의 Image Encoder를 지나 Q-Former로 들어가고(아래에서 Learned Queries가 함께 들어간다), Q-Former 출력(색 칸 묶음)이 Fully Connected를 지나 LLM Decoder의 입력으로 붙는다. LLM Decoder도 눈송이(동결)이며 출력 글은 "a cat wearing sunglasses"다. 아래 줄은 "Encoder-Decoder-based LLM"이다. 같은 구성에서 LLM Encoder와 LLM Decoder가 둘 다 동결이고 출력 글이 앞부분을 제외한 "Suffix Text: wearing sunglasses"다. 읽을 때는 Image Encoder와 LLM이 얼어 있고 Q-Former와 Fully Connected만 학습한다는 점, 그리고 FC가 Q-Former 출력의 차원을 LLM 입력 차원에 맞춘다는 점을 보자. 앞의 직접 그린 도식이 같은 내용을 텐서 모양으로 쓴 것이므로 대응시켜 읽자.
 
 ![BLIP-2 논문 Fig. 5: 표현 학습의 효과](figures/10_paper_blip2_fig5_fix.png)
 
@@ -3394,21 +3394,31 @@ Stage 1의 의미는 논문 표현으로 "**동결된 LLM을 위한 호환되는
 
 *그림 3.5-1 (슬라이드 p17 확대). p14와 같은 구조도다. Vision Encoder, Projection W, H_v, X_q -> H_q, Language Model f_φ, X_a. 이 슬라이드는 "LLaVA는 이 템플릿의 빈칸을 CLIP ViT-L/14, 선형(1.5에서는 2층 MLP) 투영, Vicuna로 채운 것"이라는 뜻이다.*
 
+**이 그림을 보는 순서 (슬라이드 이미지)**: 아래에서 위로 읽는다. 왼쪽 아래의 파란 상자 "Vision Encoder"에 이미지 X_v가 들어가면 특징 Z_v가 나오고, 그 위의 주황색 상자 "Projection W"를 거쳐 H_v(회색 칸 세 개)가 된다. 오른쪽 아래의 "Language Instruction" X_q는 H_q(진한 회색 칸 세 개)가 된다. 이 여섯 칸이 한 줄로 이어져 위의 초록 상자 "Language Model f_phi"로 들어가고, 맨 위에 초록 칸 세 개 "Language Response" X_a가 나온다. 얇은 회색 선들은 응답 토큰이 앞의 모든 입력 토큰을 참조하는 attention이다. 읽을 때 시각 토큰(H_v)과 글 토큰(H_q)이 같은 줄에 같은 종류의 칸으로 놓인다는 점이 가장 중요하다. 즉 이미지가 LLM 입장에서는 "글자 앞에 붙은 단어 몇 개"와 같다. 이 빈칸 셋(인코더, 투영, LLM)을 CLIP ViT-L/14, 선형 투영(1.5에서는 2층 MLP), Vicuna로 채운 것이 LLaVA다.
+
 ![LLaVA 논문 Fig. 1](figures/10_paper_llava_fig1.png)
 
 *그림 3.5-2 (논문 2304.08485, Fig. 1). 논문 캡션은 "LLM f_φ로 Vicuna를 택했다. 공개된 체크포인트 가운데 언어 과제에서 지시 따르기 능력이 가장 좋기 때문"이라고 적는다. 구조는 슬라이드 그림과 같다.*
+
+**이 그림을 보는 순서 (논문)**: 이 이미지는 논문 구조도의 위쪽 부분이다. 맨 위 줄 오른쪽에 초록 칸 세 개 "Language Response X_a", 그 아래 넓은 초록 띠 "Language Model f_phi"가 있다. 그 밑에 흰색 칸 세 개 H_v(이미지에서 온 토큰)와 진한 회색 칸 세 개 H_q(질문에서 온 토큰)가 나란히 있고, 얇은 선들이 이들에서 응답 칸으로 모인다. 왼쪽에는 주황색 "Projection W"와 파란색 "Vision Encoder"가 일부 보이고 둘 사이에 Z_v 화살표가 있다. 이 자르기는 아래쪽의 입력(이미지 X_v와 지시 X_q) 줄을 일부 잘라 냈으므로 앞의 슬라이드 확대와 같이 보는 것이 좋다. 읽을 때는 두 점을 보자. 시각 토큰이 글 토큰과 같은 줄에 놓이고, 언어 모델이 한 개(Vicuna)뿐이라는 점이다. 논문 캡션은 공개된 체크포인트 가운데 언어 과제에서 지시 따르기 능력이 가장 좋다는 이유로 Vicuna를 골랐다고 적는다.
 
 ![LLaVA 논문 Table 1: 지시 데이터 한 예](figures/10_paper_llava_tab1.png)
 
 *그림 3.5-3 (논문 2304.08485, Table 1). GPT-4를 프롬프트하는 데 쓴 맥락(위 블록: 캡션들과 bounding box 좌표)과 그 결과로 나온 세 종류의 응답(대화, 상세 묘사, 복잡한 추론(inference)). 캡션에는 "A group of people standing outside of a black vehicle with various luggage." 같은 문장이, 박스에는 `person: [0.681, 0.242, 0.774, 0.694]` 같은 정규화 좌표가 들어 있고, 이미지 픽셀은 GPT-4에게 주어지지 않는다는 주석이 붙어 있다.*
 
+**이 그림을 보는 순서 (논문)**: 위쪽 블록은 GPT-4에게 준 "맥락"이다. Context type 1: Captions에는 사람이 쓴 캡션 다섯 문장이 있고(예: "A group of people standing outside of a black vehicle with various luggage."), Context type 2: Boxes에는 "person: [0.681, 0.242, 0.774, 0.694], backpack: [0.384, 0.696, 0.485, 0.914], suitcase: ..."처럼 물체 이름과 정규화된 좌표가 있다. 오른쪽 위의 작은 사진(지하 주차장의 검은 SUV와 짐을 든 사람들)에 박스가 그려져 있지만 이 사진은 GPT-4에게 주어지지 않는다. 아래 블록은 GPT-4가 만든 세 가지 응답이다. Response type 1: conversation은 "What type of vehicle is featured in the image?" 같은 질문과 답, type 2: detailed description은 장면을 길게 묘사한 글, type 3: complex reasoning은 "What challenges do these people face?"에 대한 추론 답이다. 읽을 때 정답 글의 어휘와 관점이 캡션과 박스에서 온다는 점, 그래서 이 데이터가 이미지에 없는 내용을 지어내는 문제의 씨앗이 될 수 있다는 점을 보자.
+
 ![LLaVA 논문: 학습 시퀀스 형식](figures/10_paper_llava_tab2.png)
 
 *그림 3.5-4 (논문 2304.08485, Table 2). 한 대화가 하나의 시퀀스로 만들어지는 방식. 시스템 메시지 뒤에 `Human: X_instruct^1 <STOP> Assistant: X_a^1 <STOP> ...`가 이어지고, 캡션은 "초록색 토큰만 손실(loss) 계산에 쓴다"고 설명한다. 즉 어시스턴트의 답과 STOP만 정답 대상이다.*
 
+**이 그림을 보는 순서 (논문)**: 회색 상자 안의 세 줄이 한 대화를 하나의 학습 시퀀스로 이어 붙인 형식이다. 첫 줄은 X_system-message 뒤에 `<STOP>`이다. 둘째 줄은 "Human : X_instruct^1 `<STOP>` Assistant: X_a^1 `<STOP>`"이고, 셋째 줄은 같은 모양의 둘째 대화 차례(X_instruct^2, X_a^2)다. 점선(...)이 보여 주듯 차례 수는 데이터에 따라 달라진다. 그림에서 초록색으로 칠해진 부분(X_a^1, X_a^2와 그 뒤의 `<STOP>`)이 손실 계산에 쓰이는 토큰이고, 검은색 부분(시스템 메시지, Human 질문)은 입력으로만 쓰인다. 읽을 때는 "답과 STOP만 정답 대상"이라는 점을 확인하자. 질문까지 정답으로 두면 모델이 질문 문장을 외우는 쪽으로 학습하기 때문이다. 바로 아래 직접 그린 도식(시퀀스 한 줄)과 마스크 손실 토이가 이 규칙을 숫자로 보여 준다.
+
 ![LLaVA 논문 Table 4-5](figures/10_paper_llava_tab45.png)
 
 *그림 3.5-5 (논문 2304.08485, Table 4와 Table 5). Table 4: 학습(training) 데이터 구성을 바꾼 ablation. LLaVA-Bench(COCO)에서 "캡션과 박스를 텍스트로 받는 text-only GPT-4"를 기준으로 한 상대 점수를 보고한다. Table 5: LLaVA-Bench(In-the-Wild)에서 OpenFlamingo, BLIP-2, LLaVA의 지시 따르기 상대 점수 비교(평균 ± 표준편차, 처음 세 행은 추론(inference) 3회). 상대 점수는 GPT-4가 매긴 값이므로 "GPT-4가 심판"이라는 한계가 따른다(7.1절).*
+
+**이 그림을 보는 순서 (논문)**: 위쪽이 Table 4, 아래쪽이 Table 5다. Table 4는 LLaVA-Bench(COCO)에서 학습 데이터 구성을 바꾼 ablation이다. 행은 Full data, Detail + Complex, Conv + 5% Detail + 10% Complex, Conversation, No Instruction Tuning이고 열은 Conversation, Detail description, Complex reasoning, All이다. 전체 데이터는 All 85.1이고, 대화만 쓰면 73.8, 지시 튜닝을 아예 하지 않으면 21.5까지 떨어진다. 빨간 괄호의 숫자는 Full data와의 차이다. Table 5는 LLaVA-Bench(In-the-Wild)에서 OpenFlamingo 19.1, BLIP-2 38.1, LLaVA 67.3(± 2.0)을 비교한다. 두 표의 점수는 GPT-4가 매긴 상대 점수라는 점을 읽을 때 기억하자. 해석은 두 가지다. 지시 튜닝 데이터가 능력을 크게 좌우한다는 것과, 데이터를 다양하게 섞을수록 좋다는 것이다. 다만 심판이 GPT-4이므로 7.1절의 judge 편향 주의가 그대로 적용된다.
 
 #### 3.5 보강 2: 텐서 모양으로 따라가는 forward
 
@@ -3439,9 +3449,13 @@ v3가 남긴 "LLaVA 이미지 토큰 수와 GELU 여부" 불확실성은 이렇�
 
 *그림 3.5-8 (일: 직접 그린 도식). `시스템 프롬프트(약 35토큰) USER: <image> -> 576개 시각 토큰 \n What color is the shirt? Answer ... single word or phrase. ASSISTANT: Yellow </s>`. 아래 줄의 labels는 앞의 모든 칸이 -100(무시)이고 마지막 `Yellow`와 `</s>`만 예측 대상이다. 한 칸 어긋남에 주의: 위치 t의 logits가 t+1 토큰을 예측하므로 `ASSISTANT:`의 마지막 위치가 `Yellow`를, `Yellow`의 위치가 `</s>`를 예측한다. 1단계(plain 템플릿)는 `<image>` + 캡션만 있고 질문 문장 없이 캡션 토큰만 정답이다.*
 
+**이 그림을 보는 순서 (일)**: 그림은 위아래 두 줄이다. 위 줄 "입력 순서"는 왼쪽에서 오른쪽(causal 방향)으로 시스템 프롬프트(약 35토큰), USER:, `<image>`(576개의 시각 토큰, 4096차원), 줄바꿈, 질문 "What color is the shirt? Answer ... single word or phrase.", ASSISTANT:, 답 Yellow, `</s>` 순서의 칸들이다. 아래 줄 "labels(loss 마스크)"에서는 붉은 칸만 cross-entropy에 들어간다. 시각 토큰 자리를 포함한 앞쪽 칸은 모두 -100(무시)이고 마지막의 Yellow와 `</s>`만 예측 대상이다. 그림 속의 "한 칸 어긋남" 설명이 헷갈리기 쉬운 부분이다. 위치 t의 logits가 t+1 위치의 토큰을 예측하므로 ASSISTANT:의 마지막 위치가 Yellow를, Yellow의 위치가 `</s>`를 예측한다. 아래에는 1단계의 plain 템플릿이 훨씬 짧다는 것(`<image>` + 캡션 + 줄바꿈, 질문 없이 캡션만 target)도 적혀 있다. 읽을 때는 입력과 정답이 한 줄 안에 함께 있되 정답 칸이 극히 일부라는 점을 보자.
+
 ![마스크된 loss 토이](figures/10_diag_g2_maskedloss.png)
 
 *그림 3.5-9 (일: 직접 계산). 답 토큰 2개(Yellow, `</s>`)만 평균한 손실(loss)의 토이. 입력 위치에 정답이 없어 손실이 걸리지 않는다는 점을 숫자로 확인한다.*
+
+**이 그림을 보는 순서 (일)**: 그림은 위쪽에 토큰 칸들, 아래쪽에 계산식이 있다. 토큰 칸은 USER:, `<image>` x 576, What color?, ASSISTANT:, 답 Yellow, `</s>`이고 그 밑줄 "labels"에서 입력 쪽 칸은 모두 -100, 답 칸 두 개에만 정답 id가 적혀 있다. 두 답 위치의 logits는 가정값이다(예: Yellow 위치 [2.0, 0.5, -1.0, 0.0], `</s>` 위치 [-0.5, -1.0, 3.0, 0.2]). 각각 softmax로 정답 확률 p를 구하고 -ln p를 손실로 쓴다. 두 값을 평균한 것이 "평균 loss(답 토큰만)"이다. 그림은 시각 토큰 576개가 labels = -100이라 평균의 분모에도 들어가지 않는다는 점을 강조한다. 맨 아래 비교는 만약 프롬프트 토큰 6개(가정: 각 손실 3.0)까지 평균에 넣었다면 값이 훨씬 커지고, 그것은 질문 문장을 외우는 방향의 학습이 된다는 것이다. 읽을 때 마스킹이 "무엇을 배우게 할 것인가"를 결정한다는 점을 보자.
 
 **GPT-4 데이터 파이프라인.**
 
@@ -3449,11 +3463,15 @@ v3가 남긴 "LLaVA 이미지 토큰 수와 GELU 여부" 불확실성은 이렇�
 
 *그림 3.5-10 (일: 직접 그린 도식, 논문 3절과 Table 1 기반). COCO 이미지에서 (1) 사람이 쓴 캡션 5개와 (2) 기존 검출 주석의 bounding box를 뽑아 **텍스트로** GPT-4에 주고, 소수의 사람이 쓴 seed 예시를 in-context로 준다. GPT-4가 대화 58K, 상세 묘사 23K, 복잡한 추론(inference) 77K(합 158K)를 쓴다. 픽셀은 한 번도 보지 않는다. 학습(training) 때 LLaVA는 같은 질문-답을 **이미지 픽셀만 보고** 내도록 배운다.*
 
+**이 그림을 보는 순서 (일)**: 그림은 왼쪽에서 오른쪽으로 흐른다. 맨 왼쪽의 COCO 이미지(픽셀)에서 두 갈래의 텍스트가 뽑힌다. Context 1은 사람이 쓴 캡션 5문장(예: 'People try to fit all of their luggage in an SUV.')이고 Context 2는 COCO 주석의 물체 박스(person: [0.681, 0.242, 0.774, 0.694], backpack: [...])다. 이 둘이 "text-only GPT-4 + 직접 쓴 seed 예시(few-shot, in-context)" 상자로 들어간다. 이미지는 GPT에 전달되지 않는다는 표시(X)가 있다. 오른쪽의 세 상자가 출력이다. 대화 58K(여러 턴), 상세 설명 23K(질문 1개에 긴 설명), 복잡한 추론 77K(단계별 논리)이고 합이 158K다. 맨 아래 줄은 학습 때 입력이 진짜 이미지와 질문이고 정답은 GPT-4가 캡션과 박스로 쓴 글이라는 점, 따라서 "답의 어휘와 관점이 캡션과 박스에서 온다"는 한계를 적는다. 읽을 때 GPT-4가 한 번도 픽셀을 보지 않았다는 사실을 놓치지 말자.
+
 **두 모델 x 두 단계.**
 
 ![무엇이 얼어 있고 무엇이 학습되나](figures/10_diag_g2_stages.png)
 
 *그림 3.5-11 (일: 직접 그린 도식, 논문 4.2, 부록 A.3, 공개 스크립트). 원 LLaVA 단계 1: CC3M 필터 595K, lr 2e-3, 배치 128, 1 epoch, 4시간 이내(8 x A100). 단계 2: LLaVA-Instruct-158K, lr 2e-5, 배치 32, 3 epoch, 10시간 이내. LLaVA-1.5 단계 1: 558K 캡션(BLIP-LAION-CC-SBU), lr 1e-3, 배치 256, 1 epoch. 단계 2: 665K 혼합, lr 2e-5, 배치 128, 1 epoch, 약 6시간과 20시간(13B). 비전 인코더(vision encoder)는 네 칸 모두 frozen, projector는 모두 학습(training), LLM은 단계 1에서 frozen이고 단계 2에서 학습된다.*
+
+**이 그림을 보는 순서 (일)**: 표처럼 읽는다. 열은 네 가지 학습 단계(원 LLaVA Stage 1, Stage 2, LLaVA-1.5 Stage 1, Stage 2)이고 행은 비전 인코더(CLIP), Projector, LLM(Vicuna), 그리고 데이터, lr/배치, epoch, 시간(8 x A100)이다. 칸의 색으로 상태가 구분된다. 회색 "frozen"은 고정, "학습"은 갱신되는 부분이다. 비전 인코더는 네 단계 모두 frozen, Projector는 네 단계 모두 학습이다. LLM은 Stage 1에서 frozen이고 Stage 2에서 학습된다. 숫자는 원 LLaVA Stage 1이 CC3M 필터 595K, lr 2e-3, 배치 128, 4시간 이내이고 Stage 2가 LLaVA-Instruct 158K, lr 2e-5, 배치 32, 10시간 이내이다. LLaVA-1.5는 Stage 1이 558K, lr 1e-3, 배치 256이고 Stage 2가 665K 혼합, lr 2e-5, 배치 128이다. 읽을 때 Stage 1의 목적이 시각 토큰을 얼어 있는 LLM이 읽을 수 있는 임베딩 공간으로 정렬하는 것이라는 그림 위쪽 문구를 확인하자.
 
 #### 3.5 보강 3: 설계 선택의 의미 (LLaVA)
 
@@ -3470,6 +3488,8 @@ v3가 남긴 "LLaVA 이미지 토큰 수와 GELU 여부" 불확실성은 이렇�
 ![패치 격자와 글자 크기](figures/10_diag_g2_patch14.png)
 
 *그림 3.5-13 (일: 지어낸 토이, 글자 폭 = 0.6 x 높이 가정). 격자 한 칸이 14 x 14 px 패치다. 높이 28 px 글자("STOP")는 한 패치에 글자 0.8개, 높이 14 px("EXIT 12")는 1.7개, 높이 8 px("SMALL PRINT 2024")는 2.9개가 들어간다. 한 패치에 글자가 여러 개 들어가면 그 글자들이 벡터 하나로 뭉개져 정확히 읽기 어려워진다.*
+
+**이 그림을 보는 순서 (일)**: 그림은 점선 격자를 깐 작은 이미지 위에 세 개의 글자를 다른 크기로 올려놓은 토이다. 격자 한 칸이 14 x 14 px 패치이고 패치 하나는 입력값 588개(14 x 14 x 3)다. 높이 28 px의 "STOP"은 한 패치에 글자가 0.8개, 높이 14 px의 "EXIT 12"는 1.7개, 높이 8 px의 "SMALL PRINT 2024"는 2.9개 들어간다(글자 폭을 높이의 0.6배로 가정한 지어낸 토이다). 그림 속 설명은 한 패치에 글자가 여러 개 들어가면 그 글자들이 벡터 하나로 뭉개져 정확히 읽기 어려워진다고 말한다. 읽을 때 글자가 작을수록 패치당 글자 수가 늘어 구분이 어려워진다는 점을 보자. 그래서 작은 글씨를 읽으려면 해상도를 높이거나 이미지를 타일로 쪼개야 하는데, 이는 토큰 수(비용)와 맞바꾸는 일이다. 이 연결이 다음 절의 고해상도 확장(LLaVA-1.5-HD)의 동기다.
 
 더 세밀하게 보려면 토큰을 늘려야 하는데, 토큰이 늘면 attention 칸 수는 제곱, KV cache는 선형으로 는다(기초 3절).
 
@@ -3499,7 +3519,9 @@ v3가 남긴 "LLaVA 이미지 토큰 수와 GELU 여부" 불확실성은 이렇�
 
 ![LLaVA의 어텐션 마스크 토이](figures/10_diag_g2_causalmask.png)
 
-*그림 3.5-17 (일: 직접 그린 도식). LLaVA 구조의 causal 마스크 토이(시각 토큰(visual token) v1..v4, 질문 what color ?, 답 Yellow </s>). 행은 보는 쪽, 열은 보이는 쪽, 1은 볼 수 있음이다. 빨간 점선 상자(12칸)가 **이미지 토큰이 질문 토큰을 볼 수 없는 영역**이다. 질문 행(what, color, ?)은 이미지 4개와 앞의 질문 토큰을 볼 수 있어서 질문이 시각 토큰을 읽는 것은 가능하다. 답 토큰(Yellow, `</s>`)은 앞의 모든 것을 본다. 이미지 토큰끼리도 앞쪽만 본다(v1은 자기 자신만)는 점에도 주의한다. 이것이 기초 6-5절의 (a) 패턴이다.*
+*그림 3.5-17 (일: 직접 그린 도식). LLaVA 구조의 causal 마스크 토이(시각 토큰(visual token) v1..v4, 질문 what color ?, 답 Yellow `</s>`). 행은 보는 쪽, 열은 보이는 쪽, 1은 볼 수 있음이다. 빨간 점선 상자(12칸)가 **이미지 토큰이 질문 토큰을 볼 수 없는 영역**이다. 질문 행(what, color, ?)은 이미지 4개와 앞의 질문 토큰을 볼 수 있어서 질문이 시각 토큰을 읽는 것은 가능하다. 답 토큰(Yellow, `</s>`)은 앞의 모든 것을 본다. 이미지 토큰끼리도 앞쪽만 본다(v1은 자기 자신만)는 점에도 주의한다. 이것이 기초 6-5절의 (a) 패턴이다.*
+
+**이 그림을 보는 순서 (일)**: 8 x 8 격자이고 행과 열의 이름이 v1, v2, v3, v4(이미지 4칸의 토이), what, color, ?, Yellow, `</s>`이다. 행은 보는 쪽, 열은 보이는 쪽이며 1이 볼 수 있음이다. 대각선과 그 아래가 채워진 causal 마스크다. 행 v1은 자기 자신만 본다. 이미지 토큰끼리도 앞쪽만 본다는 뜻이다. 행 what, color, ?는 이미지 4개와 앞선 질문 토큰을 본다. 행 Yellow, `</s>`는 앞의 모든 칸을 본다. 빨간 점선 상자(12칸)가 이 그림의 핵심으로, v행과 질문 열이 만나는 오른쪽 위 영역이다. 이미지 토큰이 질문 토큰을 볼 수 없다는 뜻이다. 읽을 때 질문이 시각 토큰을 읽는 것은 가능하지만 시각 토큰이 질문에 맞춰 달라지는 것은 불가능하다는 점을 보자. 이것이 "질문이 시각 읽기를 선택한다"는 주제의 LLaVA 쪽 답이다. 질문은 LLM 안에서 시각 토큰을 읽는 방식으로만 개입한다.
 
 ![LLaVA-1.5 지시 데이터 혼합 665K](figures/10_diag_g2_mix665.png)
 
@@ -3579,13 +3601,19 @@ v3가 남긴 "LLaVA 이미지 토큰 수와 GELU 여부" 불확실성은 이렇�
 
 *그림 3.6-1 (슬라이드 p18 왼쪽 확대). 원본 택시 사진이 (1) **split**으로 2 x 2 타일 4장이 되고 (2) 타일마다 **encode**되어 색이 다른 2 x 2 격자 4묶음의 토큰이 되고 (3) **flatten**으로 한 줄이 되어 (4) **LLM**으로 들어간다.*
 
+**이 그림을 보는 순서 (슬라이드 이미지)**: 왼쪽의 큰 사진은 노란 택시와 그 뒤에서 다림질을 하는 남자의 원본이다. 오른쪽 위로 가는 화살표 "split"이 원본을 2 x 2 타일 네 장으로 가른다(왼쪽 위 건물, 오른쪽 위 남자와 SUV 뒤쪽, 아래 두 장은 택시와 다리미판 부분). 타일 오른쪽의 "encode" 화살표 끝에 파랑과 회색 칸이 일부 보이는데 이것이 타일에서 나온 토큰 묶음이다. 아래쪽 화살표 "resize"는 같은 원본을 작은 한 장으로 줄이고 그 오른쪽 "encode"로 이어진다. 읽을 때는 같은 사진이 두 갈래로 갈린다는 점을 보자. 타일 네 장은 자세한 부분을 담고, 축소본 한 장은 전체 장면을 담는다. 인코더는 정해진 크기(CLIP 입력 크기)의 입력만 받으므로, 큰 이미지를 한 번에 넣지 않고 잘라 여러 번 읽어 해상도를 늘리는 방식이다. 오른쪽 절반은 다음 그림이 이어서 보여 준다.
+
 ![p18 오른쪽 확대: 전체 축소본](figures/10_p18_crop_b.png)
 
 *그림 3.6-2 (슬라이드 p18 오른쪽 확대). 동시에 원본이 **resize**로 작은 전체 사진 1장이 되어 (보라색) encode, flatten을 거쳐 같은 LLM으로 들어간다. 즉 "타일 4장 + 전체 축소본 1장"이 한 줄에 함께 놓인다.*
 
+**이 그림을 보는 순서 (슬라이드 이미지)**: 이 그림은 앞 그림의 오른쪽 절반이다. 왼쪽 가장자리에 타일 두 장과 축소본의 일부가 보이고, "encode" 화살표 뒤에 색이 다른 2 x 2 격자 네 묶음이 있다. 파랑, 주황, 회색, 초록이며 각각 타일 하나의 토큰이다. 아래쪽에는 축소본에서 나온 보라색 2 x 2 격자가 있다. 두 줄 모두 "flatten" 화살표를 지나 맨 오른쪽의 초록색 세로 상자 "LLM"으로 들어간다. flatten은 격자를 한 줄로 펴서 이어 붙이는 것이다. 즉 "타일 4장 + 전체 축소본 1장"이 한 줄의 입력이 되어 같은 LLM으로 들어간다. 읽을 때 각 색 칸이 한 개의 토큰이 아니라 한 덩어리의 토큰(그림에서는 2 x 2로 단순화)을 나타낸다는 점과, 타일 사이의 위치 관계는 이어 붙인 순서로만 암시된다는 점을 보자. 이 그림은 개념도이므로 실제 칸 수와는 다르다.
+
 ![LLaVA-1.5 논문 Fig. 2](figures/10_paper_llava15_fig2.png)
 
 *그림 3.6-3 (논문 2310.03744, Fig. 2). LLaVA-1.5-HD. 캡션: "이미지를 격자로 나누어 각각 독립적으로 인코딩해 고해상도로 확장한다. 이것은 **위치 임베딩(positional embedding) 보간 없이** 어떤 해상도로도 확장할 수 있게 한다". 오른쪽 resize, encode, flatten 줄이 전체 축소본(전역 문맥)이다.*
+
+**이 그림을 보는 순서 (논문)**: 슬라이드 p18과 같은 구조가 논문 그림으로 한 줄에 그려져 있다. 왼쪽 원본 사진에서 위쪽 길은 split으로 2 x 2 타일을 만들고 encode로 색이 다른 네 묶음(파랑, 주황, 회색, 초록)의 토큰을 만들며 flatten을 거쳐 오른쪽 초록 상자 LLM으로 간다. 아래쪽 길은 resize로 원본을 작게 줄이고 encode해서 보라색 묶음을 만든 뒤 flatten을 거쳐 같은 LLM으로 간다. 캡션이 강조하는 점은 이미지를 격자로 나눠 각각 독립적으로 인코딩해서 고해상도로 확장하고, 이 방식이 위치 임베딩 보간 없이 어떤 해상도로도 확장할 수 있게 한다는 것이다. 읽을 때는 아래쪽 보라색 줄이 전역 문맥(전체 장면)을, 위쪽 네 묶음이 세부를 맡는다는 점을 보자. 타일을 각각 독립적으로 인코딩하므로 인코더 자체는 정해진 입력 크기에 맞춰 학습된 그대로 쓴다.
 
 **블록 구조와 모양.**
 
@@ -3628,9 +3656,13 @@ POPE가 7B에서 87.3/86.1/84.2로 높은 것은 POPE 수치의 한 예다. 같�
 
 *그림 3.6-8 (논문 2310.03744, Fig. 1). LLaVA-1.5는 11개 과제에서 최고 수준(위 레이더), 높은 학습(training) 샘플 효율(왼쪽), 단순한 변경(오른쪽: MLP connector와 응답 형식 프롬프트가 있는 학술 과제 지향 데이터)으로 만든 기준선이다.*
 
+**이 그림을 보는 순서 (논문)**: 이 그림은 세 부분이다. 위쪽의 큰 레이더 차트는 축이 12개이고(캡션은 11개 과제라고 적는다) 축 이름은 (VQAv2, GQA, VizWiz, SQA-IMG, TextVQA, POPE, MME, MMBench, MMBench-CN, SEED-Bench, LLaVA-Bench, MM-Vet)이며 BLIP-2(파랑), InstructBLIP(초록), Qwen-VL-Chat(주황), LLaVA-1.5(빨강)를 비교한다. 빨강이 가장 바깥에 있고 각 꼭짓점의 숫자(예: VQAv2 80.0, GQA 63.3, POPE 85.9, MME 1531.3)가 LLaVA-1.5의 점수다. 왼쪽 아래의 막대 그래프는 학습 샘플 수(M, 로그 축)로, LLaVA-1.5는 사전학습 0.56M, 지시 튜닝 0.67M인 반면 Qwen-VL-Chat은 1400M과 50M, InstructBLIP은 129M과 1.2M이다. 오른쪽 아래는 구조도로 CLIP ViT-L/336px 위에 MLP connector, 그 위에 Vicuna v1.5 13B가 있다. 읽을 때는 훨씬 적은 데이터로 비슷하거나 나은 성능이라는 점, 곧 학습 샘플 효율이 이 그림의 주장이라는 점을 보자.
+
 ![LLaVA-1.5 논문 Table 2](figures/10_paper_llava15_tab2.png)
 
 *그림 3.6-9 (논문 2310.03744, Table 2). 그림 3.5-15의 막대로 그린 ablation의 원 표. 각 행이 앞 행에 한 가지를 더한 결과다.*
+
+**이 그림을 보는 순서 (논문)**: 표의 열은 Method, LLM 크기, 해상도(Res.), GQA, MME, MM-Vet이다. 맨 위 InstructBLIP(14B, 224)은 49.5, 1212.8, 25.6이다. 그 아래에는 "InstructBLIP 학습 데이터의 일부만 사용"하는 구간이 있고, 0행 LLaVA(7B, 224)가 MME 809.6, MM-Vet 25.5에서 출발한다. 이후 한 행씩 한 가지를 더한다. +VQA-v2(MME 1197.0), +Format prompt(MME 1323.8), +MLP VL connector(1355.2), +OKVQA/OCR(1377.6)이다. "Additional scaling" 구간은 +Region-level VQA(1426.5), +Scale up resolution(336 px, 1450), +GQA, +ShareGPT, +Scale up LLM(13B)으로 이어지고 마지막 행이 GQA 63.3, MME 1531.3, MM-Vet 36.1이다. 읽을 때 응답 형식 프롬프트 한 줄이 MME를 1197에서 1323.8로 크게 올린 것과 해상도, LLM 크기가 뒤에서 더해지는 순서를 보자. 이 표는 각 행이 앞 행에 한 가지를 더한 누적 ablation이다.
 
 #### 스스로 점검 (3.6)
 
@@ -3699,6 +3731,8 @@ POPE가 7B에서 87.3/86.1/84.2로 높은 것은 POPE 수치의 한 예다. 같�
 
 *그림 3.7-1 (슬라이드 p19 확대). 아래부터 입력 4종(Picture 1 8204 x 1092, Picture 2 28 x 224, Picture 3 700 x 1260, Video 1 16 s 336 x 644), 가운데 Vision Encoder("Native Resolution Input"), 위로 올라가며 이미지/영상별 토큰 수(11427, 8, 1125, 2208 tokens)가 표시되고, 맨 위 QwenLM Decoder가 이 토큰들과 글 토큰("Images and videos here.", "Picture 1 is an image from a blog")을 한 줄로 처리한다.*
 
+**이 그림을 보는 순서 (슬라이드 이미지)**: 맨 위 두 줄이 슬라이드의 문구다. "More pixels → more tokens → more compute"와 "Dynamic resolution (Qwen2-VL)"이다. 그림은 아래에서 위로 읽는다. 맨 아래에 입력 네 개가 있다. 왼쪽부터 Picture 1(세로로 긴 문서 캡처, Height 8204), Picture 2(Height 28, Width 224의 매우 얇은 띠), Picture 3(풍경 사진, Height 700, Width 1260), Video 1(Time 16s, Height 336, Width 644의 프레임 묶음)이다. 입력 위의 "Native Resolution Input" 화살표가 "Vision Encoder" 상자로 올라간다. 그 위 줄에는 색칠된 토큰 칸이 이어지고 아래에 괄호로 각 입력의 토큰 수가 적혀 있다. Picture 1 11427 tokens, Picture 2 8 tokens, Picture 3 1125 tokens, Video 1 2208 tokens다. 맨 위 "QwenLM Decoder"가 이 토큰들과 양쪽의 글 토큰("Images and videos here.", "Picture 1 is an image from a blog")을 한 줄로 처리한다. 읽을 때 입력 크기가 달라도 크기를 하나로 고정하지 않고 그대로 받아 토큰 수가 달라진다는 점을 보자.
+
 이 슬라이드는 **Qwen2-VL 논문의 Figure 2를 그대로 가져온 것**이다. 논문 4쪽의 같은 그림이다.
 
 ![Qwen2-VL 논문 Fig. 2](figures/10_paper_qwen2vl_fig2.png)
@@ -3741,6 +3775,8 @@ POPE가 7B에서 87.3/86.1/84.2로 높은 것은 POPE 수치의 한 예다. 같�
 
 *그림 3.7-6 (논문 2409.12191, Fig. 3). M-RoPE 시연. 영상 프레임(개 사진 격자)에 (시간, 높이, 너비) 위치 ID가 붙고, 그 뒤 글 토큰 "This video features a dog, specifically a Shiba ..."은 ID가 (4,4,4), (5,5,5), ... 처럼 세 성분이 같은 값으로 이어진다.*
 
+**이 그림을 보는 순서 (논문)**: 왼쪽에는 개 사진(검은 모자를 쓴 시바견)이 세 장 겹쳐 있다. 각 장은 3 x 4 격자로 나뉘어 칸마다 (시간, 높이, 너비) 세 숫자가 적혀 있다. 맨 앞 프레임은 (0, 0, 0), (0, 0, 1), ..., (0, 2, 3), 가운데 프레임은 (1, 0, 0) ... , 맨 뒤 프레임은 (2, 0, 0) ...이다. 시간 성분은 프레임 번호이고 높이와 너비는 한 프레임 안의 행과 열 번호다. 가운데에는 영상 뒤에 이어지는 글 "This video features a dog, specifically a Shiba ......"이 있고 글자 아래의 위치 ID가 (4, 4, 4), (5, 5, 5), (6, 6, 6), ...처럼 세 성분이 같은 값으로 하나씩 늘어난다. 글은 영상이 쓴 최대 ID(3) 다음인 4부터 시작한다. 오른쪽의 비스듬한 파란 칸 묶음은 "(Time, height, width)"로 위치 정보가 세 축으로 구성된다는 개념 그림이다. 읽을 때 글 토큰에서는 세 성분이 같아 일반 1D RoPE와 똑같이 동작하고, 이미지와 영상에서만 세 성분이 다르다는 점을 확인하자.
+
 ![M-RoPE 위치 ID 토이](figures/10_diag_m_mrope_ids.png)
 
 *그림 3.7-7 (일: 직접 계산, 논문 규칙). 글 "Describe this :"(ID 0-2) + `<|vision_start|>`(3) + 이미지 격자 2 x 3 + `<|vision_end|>` + 글. 이미지 토큰 6개는 t = 4로 같고 (h, w)가 (4,4), (4,5), (4,6), (5,4), (5,5), (5,6)이다. 이미지 안의 최대 ID는 6이므로 다음 토큰(vision_end)은 7에서 시작한다. 같은 줄을 1D로 번호를 매겼다면 이미지 토큰이 4-9, vision_end가 10, 그 뒤 글이 11이다.*
@@ -3766,6 +3802,8 @@ Qwen2.5-VL(논문 2502.13923)은 네 가지를 바꾼다. (1) ViT를 **처음부
 ![절대 시간 정렬 M-RoPE 토이](figures/10_diag_m_abs_time_ids.png)
 
 *그림 3.7-10 (일: 직접 그린 도식, 코드 규칙). 6초 영상을 2 fps(묶음 6개, 묶음당 1초)와 1 fps(묶음 3개, 묶음당 2초)로 샘플링하면 묶음의 시간 ID는 각각 0, 2, 4, 6, 8, 10과 0, 4, 8이다. 묶음이 몇 개인가와 관계없이 같은 시각(예: 4초 지점)은 같은 ID(8)를 갖는다.*
+
+**이 그림을 보는 순서 (일)**: 그림은 위아래 두 줄로 같은 6초 영상을 다르게 샘플링한 결과를 비교한다. 위 줄은 2 fps다. 프레임 12개가 시간 묶음 6개(묶음당 1초)가 되고 묶음마다 시간 ID가 0, 2, 4, 6, 8, 10으로 붙는다. 아래 줄은 1 fps다. 프레임 6개가 시간 묶음 3개(묶음당 2초)가 되고 시간 ID는 0, 4, 8이다. 그림 위의 코드 규칙은 "시간 ID 간격 = tokens_per_second x (한 묶음이 덮는 초)"이며 7B 설정에서 tokens_per_second는 2다. 그래서 1초짜리 묶음은 간격 2, 2초짜리 묶음은 간격 4다. 읽을 때 핵심은 4초 지점이 두 줄 모두 시간 ID 8을 갖는다는 것이다. 위 줄에서는 다섯째 묶음(시작 4초)이, 아래 줄에서는 셋째 묶음이 같은 ID 8을 받는다. 즉 ID가 몇 번째 프레임인가가 아니라 실제 시각에 맞춰지므로, 샘플링 속도가 달라도 같은 시각은 같은 위치 값이 된다. 이것이 절대 시간 정렬의 의미이고 한 칸은 0.5초에 해당한다.
 
 **설계 선택의 의미 (Qwen2-VL 계열).**
 
@@ -3886,6 +3924,8 @@ Qwen2.5-VL(논문 2502.13923)은 네 가지를 바꾼다. (1) ViT를 **처음부
 **이 절을 읽을 때 붙잡을 질문 (일)**: (1) 각 단계에서 **무엇이 얼어 있고(frozen) 무엇이 학습되는가** (p25 표). (2) 각 단계의 데이터는 어떤 능력을 가르치는가 (p23). (3) 환각은 왜 생기고 어떻게 줄이는가 (p24). (4) 모든 모델이 이 세 단계를 따르는가? 그렇지 않다. Flamingo는 단일 구조로 학습하고 BLIP-2는 Q-Former를 따로 먼저 학습하며 Qwen2-VL은 ViT 사전학습 단계가 따로 있다(4.1절 표). 이 슬라이드의 3단계는 LLaVA 계열의 일반적 레시피이고 모델마다 변형이 있다.
 
 **주의할 점**: "정렬"이라는 말은 선호 학습의 "alignment with human values"와 같은 말이 아니다. p22의 Stage 1 alignment는 **이미지와 텍스트의 표현 공간을 맞춘다**는 뜻이고(교수의 비유: 자동차 얼라인먼트), 사람의 가치에 맞춘다는 뜻의 정렬은 Stage 3 쪽에 가깝다. 같은 한국어 "정렬"이 두 의미로 쓰이므로 용어를 구분해 읽어야 한다.
+
+**하나의 예로 세 단계를 따라가기 (일, 개념 예시)**: 영수증 사진 한 장을 생각하자. Stage 1에서는 이 사진에 붙은 캡션이 "a receipt from a cafe with several items" 정도이고, 모델은 이 한 문장을 쓰도록 connector만 고친다. 질문은 없고 사진을 요약하는 말만 배운다. Stage 2에서는 같은 종류의 사진에 "합계가 얼마인가?"라는 질문과 "13,500원"이라는 답이 붙고, connector와 LLM이 함께 고쳐져서 사진의 특정 부분(합계 줄)을 찾아 읽고 짧게 답하는 법을 배운다. Stage 3에서는 같은 질문에 대한 두 답 "13,500원입니다"와 "합계는 대략 만 원대로 보입니다"가 쌍으로 주어지고, 더 정확하고 정직한 답을 고르는 쪽으로 LLM이 조금 더 움직인다. 세 단계가 같은 사진을 서로 다른 과제로 쓰므로, 단계마다 데이터의 모양(캡션, 질문-답, 선호 쌍)이 달라진다는 점이 레시피의 핵심이다. 이 예의 문장은 필자가 만든 것이며 실제 데이터셋의 문장이 아니다.
 
 p21은 섹션 제목만 있는 구분 슬라이드다(슬라이드: "Training Recipes"). 3절에서 "어떤 구조인가"를 봤다면 4절은 "그 구조를 어떻게 학습하는가"다. 교수는 이 절을 "사실 지금까지 한 것에 약간 정리하는 느낌"이라고 소개했다 [47:59] (강의, 오인식 정리).
 
@@ -4020,9 +4060,13 @@ connector 학습       connector + LLM 학습         주로 LLM 학습
 
 *그림 4.2-2 (논문 2306.16527, Fig. 1). 같은 웹 문서에서 추출한 결과 비교. 이미지-텍스트 쌍은 alt-text가 짧거나 문법에 맞지 않는 반면 OBELICS는 이미지가 끼어 있는 긴 글을 그대로 보존한다.*
 
+**이 그림을 보는 순서 (논문)**: 그림은 같은 웹 페이지를 두 가지 방식으로 뽑은 결과를 좌우로 비교한다. 왼쪽 "Image-Text Pairs"에는 회색 카드 두 장이 있다. 첫 카드는 Tottenham과 Chelsea 엠블럼 이미지와 "Tottenham vs Chelsea Live Streaming", 둘째 카드는 경기 장면 사진과 "Tottenham Spurs vs Chelsea Live Streaming"이다. 사진마다 짧은 한 줄 캡션만 붙은 독립된 쌍이다. 오른쪽 초록 상자 "Multimodal Document"는 같은 페이지를 문서 그대로 보존한다. 엠블럼 이미지 아래에 경기 시작 시각과 장소(16:30, Tottenham Hotspur Stadium, London)를 설명하는 문장, 그다음 경기 사진, 그 아래에 역대 전적(54번 경기, Chelsea 28승, Spurs 7승, 무승부 19)과 최근 5경기 이야기가 이어진다. 읽을 때 이미지와 긴 글이 번갈아 나오는 구조가 보존되어 있다는 점을 보자. 이런 문서로 학습하면 모델이 이미지 여러 장과 글을 섞어 읽는 few-shot 능력을 배운다.
+
 ![OBELICS: LAION 대 OBELICS 대 혼합](figures/10_paper_obelics_fig6.png)
 
 *그림 4.2-3 (논문 2306.16527, Fig. 6). LAION만, OBELICS만, 둘을 섞은 데이터로 학습한 모델의 4-shot 성능 변화. 이미지가 몇 장 들어 있는가는 시퀀스마다 다르지만 토큰 수는 같게 맞춰 비교했다. 섞인 문서가 few-shot 성능에 중요하다는 것을 보인다.*
+
+**이 그림을 보는 순서 (논문)**: 같은 모양의 선 그래프가 두 장 있다. 왼쪽은 가로축이 학습 토큰 수(10^8에서 10^10 이상), 오른쪽은 가로축이 학습 이미지 수(10^6에서 10^9)이고, 두 그래프 모두 세로축은 "Aggregated perf."(4-shot 평가를 합산한 성능, 대략 0.3에서 0.6)다. 범례가 세 선을 구분한다. 주황 LAION only(이미지-캡션 쌍만), 검정 OBELICS only(섞인 문서만), 연두 OBELICS + LAION(둘을 섞음)이다. 주황 선은 일찍 올랐다가 약 0.5에서 흔들리며 더 오르지 못하고 0.5 아래로 내려오고, 검정 선은 느리게 오르지만 꾸준히 올라 약 0.55에 이르며, 연두 선이 가장 위(약 0.58 안팎)에 놓인다. 캡션은 두 데이터가 이미지 수는 다르지만 토큰 수는 같게 맞춘 것이라고 설명한다. 읽을 때 쌍 데이터만으로는 few-shot 성능이 일찍 정체한다는 점, 섞인 문서가 이를 개선하고 둘을 섞을 때 가장 좋다는 점을 확인하자.
 
 MM1(논문 2403.09611)은 데이터 구성을 더 체계적으로 바꿔 가며 결과를 보고한다.
 
@@ -4125,9 +4169,13 @@ y_w는 선호되는(좋은) 응답, y_l은 비선호(나쁜) 응답, pi_ref는 �
 
 *그림 4.3-2 (논문 2309.14525, Fig. 1). SFT 단계의 LMM 학습(training)에서 환각(hallucination)이 생길 수 있는 방식과, **Factually Augmented RLHF**가 보상 모델의 용량 한계 문제를 완화하는 방식. 보상 모델이 SFT 모델에서 초기화되어 용량이 제한되므로, 이미지 캡션과 정답 선택지 같은 **사실 정보를 보상 모델에게 추가로 주어** 환각을 더 잘 가려내게 한다(논문 캡션과 방법 서술).*
 
+**이 그림을 보는 순서 (논문)**: 그림은 세 단(a), (b), (c)로 위에서 아래로 읽는다. (a) "Misaligned SFT Data contains Hallucination"에서는 메뉴판 사진에 사람이 쓴 캡션("This image shows the menu of a coffee chop called Roly's Café.")을 GPT-4에게 주어 질문-답을 만들게 하고, 그 답("Menu from Roly's Café, Chairs and Tables")의 "Tables"가 빨간색, 곧 사진에 없는 내용(환각)이다. (b) "Collect Human Preference Data for Reward Models"에서는 LMM-SFT가 같은 질문에 두 답(A, B)을 내고 사람이 "Output (A) is better with less hallucinations"를 고른다. 답 B의 빨간 부분("its front paws tucked under its chest")이 환각이다. (c) "Factually Augmented RLHF"에서는 간판 사진에 대한 모델 답("American Fast Food")을 보상 모델 LMM-RM이 이미지 캡션("Javier's Tacos - Mexican Fast Food")과 대조해 Reward Score 0.0을 주고 이 점수가 LMM-RLHF로 돌아간다. 읽을 때 (c)의 캡션이 보상 모델에게 추가로 주어지는 사실 정보라는 점을 보자.
+
 ![RLAIF-V 프레임워크](figures/10_paper_rlaifv_fig2.png)
 
 *그림 4.3-3 (논문 2405.17220, Fig. 2). RLAIF-V 개요. (1) 이미지와 프롬프트에 대해 여러 후보 응답을 만든다(deconfounded 전략). (2) 각 응답을 **원자적 주장(atomic claim)**으로 쪼개 오픈소스 MLLM이 주장별 신뢰도 점수를 매긴다. (3) 이 점수로 선호 쌍을 만들어 직접 선호 최적화로 학습한다. 사람 라벨이나 GPT-4 없이 **오픈소스 모델의 피드백**만 쓴다는 것이 핵심이다.*
+
+**이 그림을 보는 순서 (논문)**: 맨 왼쪽의 입력은 시계탑 사진과 프롬프트 "Please provide a detailed description of the image."다. 그림은 네 부분 (1)-(4)로 되어 있다. (1) Deconfounded Response Generation에서는 같은 입력에서 응답 R0("The clock reads around 11:20 ... several people scattered throughout the scene")과 R1("The clock reads about 15:26 ... orange and red flags")을 만든다. 아래의 (2) Divide-and-Conquer에서는 응답을 주장(C1: 시계가 11:20 가까이를 가리킴, C2: 여러 사람이 흩어져 있음)으로 쪼개고(Split to claims) 각 주장을 예/아니오 질문으로 바꿔(Convert to questions) 오픈소스 MLLM에게 묻는다. (3) Iterative Feedback Learning에서는 각 주장의 P_yes(R0는 0.3과 0.5로 평균 0.4, R1은 0.9와 0.7로 평균 0.8)를 점수로 삼아 더 높은 쪽(R1)을 선호 응답으로 삼는다. (4) Self-Feedback은 DPO로 정렬된 모델이 다시 피드백을 주는 단계다. 읽을 때 주장 단위로 나눠 채점하므로 응답 전체를 한 점수로 매기는 것보다 환각 위치를 정밀하게 가린다는 점을 보자.
 
 **DPO를 처음부터.** RLHF는 (a) 선호 쌍으로 보상 모델을 학습하고 (b) 강화학습(reinforcement learning)으로 정책(policy)을 그 보상에 맞춘다. DPO는 보상 모델을 따로 두지 않고 **선호 쌍의 로그 확률 차이를 직접 최적화**한다.
 
@@ -4198,6 +4246,8 @@ p25의 표는 일반적 레시피이고, 모델마다 "어디를 푸는가"가 �
 ![p25 표 확대](figures/10_p25_crop_a.png)
 
 *그림 4.4-1 (슬라이드 p25 확대). 4열 표(Stage, Vision encoder, Connector, LLM)와 세 행(1. Alignment: Frozen / Train / Frozen, 2. Instruction tuning: Frozen or tuned / Train / Train, 3. Preference: Frozen / Frozen or train / Train).*
+
+**이 그림을 보는 순서 (슬라이드 이미지)**: 가로 4열의 표다. 맨 위 줄이 열 이름 Stage, Vision encoder, Connector, LLM이고 그 아래 세 행이 단계다. 첫째 행 "1. Alignment"는 Vision encoder Frozen, Connector Train, LLM Frozen이다. 둘째 행 "2. Instruction tuning"은 Frozen or tuned, Train, Train이다. 셋째 행 "3. Preference"는 Frozen, Frozen or train, Train이다. 읽는 요령은 세로로 한 열씩 보는 것이다. Vision encoder 열은 거의 Frozen이고 둘째 행에서만 "or tuned"가 붙는다. Connector 열은 첫 두 단계에서 Train이고 마지막은 선택이다. LLM 열은 처음에 Frozen이다가 둘째 단계부터 Train이다. 즉 "작은 부품(connector)을 먼저 학습하고 큰 부품(LLM)은 나중에 푼다"는 순서가 한눈에 보인다. "Frozen or tuned"처럼 or가 붙은 칸은 모델마다 선택이 갈린다는 뜻이다.
 
 "Frozen or tuned"가 정말 선택 사항인지 실험이 있다. Prismatic VLMs는 보통 얼려 두는 비전 백본까지 **풀어서** 학습해 보았다.
 
@@ -4468,13 +4518,19 @@ A의 각 토큰이 고른 최선의 상대와 유사도는 a1→b1 (0.995), a2�
 
 *그림 5.3-1 (일: 직접 계산). (a) 2 x 2 평균 풀링 [[1,3,2,0],[1,1,4,4],[0,2,3,3],[2,2,1,1]] -> [[1.5, 2.5], [1.5, 2.0]]. (b) 6개 토큰에 ToMe: 유사도 행렬(행 A: t1, t3, t5, 열 B: t2, t4, t6)은 t1 = [0.976, 0.110, 0.995], t3 = [0.217, 0.994, 0.105], t5 = [-0.976, -0.110, -0.995]이고 최대 짝은 t1 -> t6, t3 -> t4, t5 -> t4(-0.110). 가장 높은 두 쌍을 크기 가중 평균으로 합쳐 토큰 4개가 남는다. t4 = (0.05, 0.95)(크기 2), t6 = (0.975, 0.05)(크기 2), t2와 t5는 그대로.*
 
+**이 그림을 보는 순서 (일)**: 그림은 좌우 두 부분이다. 왼쪽 (a) "2 x 2 평균 풀링: 4 x 4 -> 2 x 2 (토큰 16 -> 4)"은 숫자가 든 4 x 4 표 [[1,3,2,0],[1,1,4,4],[0,2,3,3],[2,2,1,1]]을 2 x 2 블록 네 개로 나눠 각각의 평균 [[1.5, 2.5], [1.5, 2.0]]을 만든다. 그림 안의 주석은 왼쪽 위 블록 [1, 3 / 1, 1]이 평균 1.5가 되면서 3이라는 튀는 값이 묻힌다는 점을 가리킨다. 오른쪽 (b) "ToMe: 토큰 6 -> 4"에서는 파란 토큰 A(t1, t3, t5)가 주황 토큰 B(t2, t4, t6) 중 가장 닮은 것을 고르고, 코사인 유사도 표에서 가장 높은 r = 2쌍(t1과 t6의 0.995, t3과 t4의 0.994)만 크기 가중 평균으로 합친다. 합친 토큰 t4 = (0.05, 0.95), t6 = (0.975, 0.05)는 크기가 2이고 t2, t5는 그대로여서 남은 토큰은 4개다. 읽을 때 풀링은 위치로 균일하게, ToMe는 닮은 것만 합쳐 튀는 값을 보존한다는 차이를 보자.
+
 ![ToMe 논문 Fig. 1](figures/10_paper_tome_fig1.png)
 
 *그림 5.3-2 (논문 2210.09461, Fig. 1). Token Merging. (a) ToMe는 각 Transformer 블록에서 비슷한 패치를 합친다(개의 털이 하나의 토큰으로 합쳐짐). (b) ToMe는 표준 Transformer 블록 안에 끼워 넣을 수 있는 단순한 연산이다.*
 
+**이 그림을 보는 순서 (논문)**: 그림은 세 부분 (a), (b), (c)다. (a) "Gradually merge tokens in each block"은 개 사진(Image)이 패치로 나뉜 뒤(Patchfied) 블록 11, 블록 22, 블록 32를 지나며 같은 색 테두리의 패치가 점점 큰 덩어리로 합쳐지는 모습이다. 개의 털이 하나의 큰 토큰이 된다. (b) "Transformer Block + Token Merging"은 한 블록의 안쪽으로, Attention 뒤에 ToMe 상자가 끼고 그 뒤에 MLP가 온다. 즉 표준 블록 안에 끼워 넣는 단순한 연산이다. 아래 (c) "Bipartite Soft Matching"은 5단계다. Step 1 토큰을 Set A와 Set B로 나누고, Step 2 A의 각 토큰에서 가장 닮은 B 토큰으로 선 하나를 긋고, Step 3 가장 닮은 r개의 선만 남기고, Step 4 연결된 토큰을 합치고, Step 5 두 집합을 다시 붙인다. 읽을 때 한 블록에서 합치는 수는 r개로 정해져 있어 토큰 수가 예측 가능하게 줄어든다는 점을 보자.
+
 ![ToMe 논문 Fig. 6: 영상 시각화](figures/10_paper_tome_fig6.png)
 
 *그림 5.3-3 (논문 2210.09461, Fig. 6). 영상 시각화. ViT-L MAE에 ToMe를 적용하면 여러 프레임에 걸쳐 같은 물체(농구공)가 하나의 토큰으로 합쳐지는 모습이 보인다(같은 색 테두리가 같은 토큰). 이것이 슬라이드 p29의 "Merge similar tokens across space and time"의 직관이다.*
+
+**이 그림을 보는 순서 (논문)**: 이 그림은 농구 영상의 네 프레임이다. 위 줄은 원본 프레임이고 아래 줄은 같은 프레임에 ViT-L(MAE)에 ToMe를 적용한 결과(캡션의 r65)다. 아래 줄에서는 같은 색 테두리로 묶인 영역이 한 토큰으로 합쳐진 부분이다. 배경(나무, 하늘)은 큰 덩어리로 합쳐졌고, 농구공이 있는 곳이 빨간색으로 칠해져 있다. 네 프레임에서 공의 위치는 조금씩 다르지만 빨간 영역이 같은 색으로 이어진다. 캡션이 설명하듯 ToMe는 여러 프레임에 걸쳐 같은 물체를 하나의 토큰으로 합친다. 읽을 때 두 가지를 보자. 배경처럼 변화가 없는 영역은 시공간에서 크게 합쳐져 토큰이 많이 줄고, 움직이는 물체는 작은 단위로 남는다. 이것이 슬라이드 p29의 "Merge similar tokens across space and time"의 직관이고, 영상 VLM이 토큰 예산을 줄이는 이유를 시각적으로 보여 준다.
 
 **LLaMA-VID를 블록별로.**
 
@@ -4496,6 +4552,8 @@ A의 각 토큰이 고른 최선의 상대와 유사도는 a1→b1 (0.995), a2�
 ![Chat-UniVi 논문 Fig. 3](figures/10_paper_chatunivi_fig3.png)
 
 *그림 5.3-5 (논문 2311.08046, Fig. 3). Chat-UniVi 개요. 이미지와 영상을 **동적 시각 토큰(visual token)**(DPC-KNN 클러스터링으로 비슷한 토큰을 묶은 것)의 모음으로 같은 방식으로 표현하고, 여러 해상도의 표현을 LLM에 준다. ToMe가 레이어 안에서 합치는 것과 달리 인코더 출력 토큰을 클러스터링하여 합친다.*
+
+**이 그림을 보는 순서 (논문)**: 맨 위 왼쪽 범례는 Fine-tune(불꽃), Frozen(눈송이), Concatenate(십자)를 구분한다. 그림은 왼쪽에서 오른쪽으로 읽는다. 왼쪽의 "Visual inputs"는 이미지(아이 사진)와 영상(불 위의 냄비)이다. 둘 다 동결된 Visual Encoder를 지나 "Original visual tokens"가 된다. 영상은 먼저 Temporal Merging으로 Event 1, Event 2 같은 사건 단위로 묶이고, 이미지와 영상 토큰 모두 Spatial Merging을 세 번(Step one, two, three) 거치며 점점 더 크고 적은 덩어리가 된다. 세 단계의 결과가 모두 "Projection W"(학습됨)를 지나 사전학습된 LLM(학습됨)으로 들어간다. 위쪽에는 User Query("What color is the boy's hair in the image and the pot used to cook the pasta in the video?")와 응답("The boy ... has blonde hair, and the pot ... is red.")이 있다. 읽을 때 한 단계가 아니라 세 해상도의 토큰을 모두 LLM에 준다는 점, 그래서 세부와 요약을 동시에 얻는다는 점을 보자.
 
 **압축 방법 한 장 비교 (일 + 논문).**
 
@@ -4690,6 +4748,8 @@ p32는 섹션 제목만 있는 구분 슬라이드다(슬라이드: "Unified Und
 
 **이 절의 질문 하나.** 이해용 VLM(3-5절)의 입력 줄에는 이미지 토큰이 연속 벡터로만 있었고 손실(loss)은 답 글에만 걸렸다(기초 6-6절). 이미지를 **출력**으로도 만들려면 (a) 이미지를 이산 정수로 바꿔 같은 방식(Chameleon), (b) 이미지 위치에 다른 손실을 추가(Transfusion, BAGEL), (c) 입출력 표현을 분리(Janus) 중 하나를 골라야 한다.
 
+**네 모델을 미리 한 줄씩 (일, 6.1-6.4절 예고)**: 같은 요리 질문("이걸로 뭘 구울 수 있나?")에 바나나 빵 그림을 내놓는 모델을 만든다고 하자. Chameleon은 512 x 512 이미지를 8192개 코드북의 1024개 정수 토큰으로 바꿔 글과 같은 어휘에 넣고 다음 토큰 예측 하나로 둘을 모두 처리한다. Transfusion은 이미지를 VAE의 연속 잠재 패치로 두고 글에는 다음 토큰 손실, 이미지에는 노이즈 제거 손실을 한 Transformer에서 함께 건다. Janus는 이해용 눈과 생성용 눈을 따로 두되 Transformer는 하나로 공유한다. BAGEL은 한 attention 안에서 모달리티별 전문가 가중치를 나누는 Mixture-of-Transformers를 쓴다. 네 모델의 차이는 "이미지를 어떤 형태로 받아서 어떤 손실로 가르치는가"로 요약되고, 각 절이 이 선택의 대가(디테일 손실, 학습 안정성, 파라미터 수 등)를 하나씩 풀어 준다.
+
 ### 6.1 Chameleon: early fusion (p33)
 
 ![p33 Chameleon: early fusion. 왼쪽 글: Image → VQ tokens / One autoregressive transformer over mixed text and image tokens / Cost: VQ loses detail / Training instability at scale. 오른쪽 그림: (a) Mixed-Modal Pre-Training: 텍스트 프롬프트 "What can I bake with this?"(초록)와 이미지 프롬프트(바나나, 빵 재료 사진) → Image Tokenizer → 파란 이미지 토큰(Start Image ... End Image) → Mixed-Modal Auto-Regressive LM, (b) Mixed-Modal Generation: ..."Here is a recipe for banana bread." + Image De-Tokenizer → 이미지 출력(바나나 브레드)](figures/10_p33.png)
@@ -4764,9 +4824,13 @@ p32는 섹션 제목만 있는 구분 슬라이드다(슬라이드: "Unified Und
 
 *그림 6.1-1 (슬라이드 p33 확대, 왼쪽 (a) Mixed-Modal Pre-Training). 아래 왼쪽 초록 TEXT PROMPT("What can I bake with this?")는 글 토큰(초록)이 되고, 오른쪽 IMAGE PROMPT(바나나와 빵 재료 사진)는 **Image Tokenizer**를 지나 `Start Image` 뒤에 이어지는 이산 이미지 토큰(파랑)이 된다. 둘 다 **하나의 Mixed-Modal Auto-Regressive LM**에 한 줄로 들어가고, 위쪽 출력은 다음 토큰들(글 초록, `Start Image`/`End Image` 포함 파랑)이다.*
 
+**이 그림을 보는 순서 (슬라이드 이미지)**: 아래에서 위로 읽는다. 맨 아래에 입력이 둘 있다. 왼쪽 초록 상자 "TEXT PROMPT"는 "What can I bake with this?"이고 굵은 화살표 세 개를 따라 초록 토큰 세 개가 된다. 오른쪽 파란 상자 "IMAGE PROMPT"는 바나나와 빵 재료 사진이며 "Image Tokenizer"를 지나 "Start Image" 토큰 뒤에 이어지는 파란 이미지 토큰 두 개가 된다. 두 묶음이 한 줄로 이어져 가운데의 넓은 상자 "Mixed-Modal Auto-Regressive LM"으로 들어가고, 위쪽의 출력 줄이 같은 모양(초록 토큰, Start Image, 파란 토큰, End Image)으로 나온다. 각 칸에서 위로 올라가는 화살표는 "그 위치에서 다음 토큰을 예측한다"는 뜻이다. 읽을 때 글 토큰과 이미지 토큰이 색만 다를 뿐 같은 한 줄이고 같은 모델이 둘 다 다음 토큰으로 예측한다는 점을 보자. 그림 아래의 "(a) Mixed-Modal Pre-Training"이 학습 단계를 가리킨다.
+
 ![p33 오른쪽 그림 (b) Mixed-Modal Generation](figures/10_p33_crop_b.png)
 
 *그림 6.1-2 (슬라이드 p33 확대, 오른쪽 (b) Mixed-Modal Generation). 같은 모델이 글 토큰을 생성해 TEXT OUTPUT("Here is a recipe for banana bread.")을 내고, `Start Image` 뒤에서 생성한 이미지 토큰들을 **Image De-Tokenizer**로 복원해 IMAGE OUTPUT(바나나 브레드 사진)을 낸다. 입력도 출력도 글과 이미지가 섞인다(mixed-modal).*
+
+**이 그림을 보는 순서 (슬라이드 이미지)**: 앞 그림이 학습(a)이었다면 이것은 생성(b)이다. 아래에서 위로 읽는다. 맨 아래 입력 줄에는 End Image, 초록 토큰 세 개, Start Image, 파란 토큰 두 개가 놓여 있다. 이것이 모델이 이미 만든(또는 받은) 앞부분이다. 중간의 "Mixed Modal Auto-Regressive LM"이 이 줄을 읽고 다음 칸을 하나씩 예측한다. 위쪽 출력 줄은 왼쪽의 초록 토큰들과 "Start Image", 오른쪽의 파란 이미지 토큰들과 "End Image"다. 초록 토큰들은 맨 위 왼쪽 "TEXT OUTPUT" 상자 "Here is a recipe for banana bread."가 된다. 파란 토큰들은 "Image De-Tokenizer"를 지나 "IMAGE OUTPUT"인 바나나 브레드 사진으로 복원된다. 읽을 때는 Start Image 토큰이 "여기서부터 이미지 토큰"이라는 신호이고, 같은 모델이 글과 그림을 번갈아 내놓는다는 점을 보자. 이 방식에서 이미지가 입력과 출력 양쪽에서 이산 토큰이므로 별도의 connector가 필요 없다.
 
 ![VQ 토큰의 토이](figures/10_diag_n_vq_toy.png)
 
@@ -4778,9 +4842,13 @@ p32는 섹션 제목만 있는 구분 슬라이드다(슬라이드: "Unified Und
 
 *그림 6.1-4 (논문 2405.09818, Fig. 5). (a) 출력 norm의 통제되지 않는 증가는 이후 학습(training) 발산의 강한 지표다. QK-norm과 dropout을 모두 쓰면(노랑) norm이 5 근처에서 안정되고, dropout 없이(주황)나 둘 다 없이(하늘) 쓰면 계속 커진다. (b) Chameleon-7B의 QK-Norm 유무에 따른 학습 손실(loss), (c) dropout 유무에 따른 학습 손실.*
 
+**이 그림을 보는 순서 (논문)**: 그림은 선 그래프 세 장 (a), (b), (c)다. (a)는 가로축이 학습 step(0에서 30k), 세로축이 Output Norm이고 세 선이 있다. 노랑 "w/ QK-norm and dropout"은 5 근처에서 평평하게 안정되고, 주황 "w/o dropout"은 서서히 오르다가 약 25k step 부근에서 급격히 치솟으며, 하늘색 "w/o QK-norm or dropout"은 처음부터 꾸준히 올라 30 이상이 된다. 캡션은 출력 norm의 통제되지 않는 증가가 이후 학습 발산의 강한 지표라고 말한다. (b)는 Chameleon-7B의 학습 손실로, QK-norm이 없는 검정 선(w/o QK-norm)이 150k step 근처에서 뾰족하게 튀는 구간이 있고 분홍(w/ QK-norm)은 더 부드럽다. (c)는 dropout 유무의 손실 곡선으로 두 선의 차이가 작다. 읽을 때 (a)의 norm 폭주가 먼저 나타나고 손실의 스파이크가 뒤따른다는 점과, QK-norm이 발산을 막는 핵심 장치라는 점을 보자.
+
 ![Chameleon 논문 Fig. 6](figures/10_paper_cham_fig6.png)
 
 *그림 6.1-5 (논문 2405.09818, Fig. 6). (a) Chameleon-7B와 34B의 600k step 학습(training) 곡선(혼합 모달 데이터). (b) 이미지 생성을 끈 7B는 불안정 문제 없이 손실(loss)이 내려간다. (c) 34B에서는 dropout이 발산을 해결하지 못하고, norm 재배치(light blue) 없이는 손실 스파이크가 나타난다.*
+
+**이 그림을 보는 순서 (논문)**: 선 그래프 세 장이다. (a)는 Chameleon-7B(노랑)와 34B(주황)의 600k step 학습 손실로, 34B가 더 낮은 곳에서(약 2.8) 부드럽게 내려가고 7B는 약 3.0 부근이다. 두 선 모두 큰 스파이크가 없다. (b)는 "7B w/o image generation"이다. 이미지 생성을 끄고 학습한 7B의 손실이 250k step까지 1.15에서 약 0.93으로 안정적으로 내려간다. 캡션이 말하듯 불안정 문제가 없다. (c)는 34B에서 norm 재배치(norm reordering) 유무를 비교한다. 검정 "w/o norm reordering"은 약 3.7k와 5.3k step에서 손실이 5 이상으로 치솟는 스파이크가 나타나고, 하늘색 "w/ norm reordering"은 매끄럽게 약 3.7에 수렴한다. 읽을 때 (b)와 (c)를 함께 보면 불안정의 한 원인이 이미지 토큰까지 생성하게 학습하는 데 있다는 점, 그리고 큰 모델에서는 dropout이 아니라 LayerNorm 배치의 변경이 필요했다는 점이 보인다.
 
 그림 6.1-5의 (b)는 흥미로운 단서다. 이미지 토큰을 생성하는 학습(training)을 끄면 불안정이 사라진다. 즉 **글과 이미지 토큰이 같은 softmax 위에서 경쟁할 때** 로짓 크기가 서로 벗어나는 것이 불안정의 한 원인이라는 논문의 설명(logit drift)과 일치한다(논문).
 
@@ -4882,19 +4950,27 @@ L_Transfusion = L_LM + lambda * L_DDPM
 
 *그림 6.2-1 (슬라이드 p34 확대, 논문 Transfusion의 그림). 아래 입력 줄은 `A cute cat . <BOI> [이미지 패치 4개] <EOI> What color is its nose` 이다. 글은 토큰, 이미지는 BOI와 EOI 사이의 **패치 4개**(잠재 패치, 노이즈가 낀 고양이 조각 그림)다. 가운데 하나의 **Transformer**가 전체를 처리한다. 위의 출력 줄은 글 위치에서는 다음 글 토큰(`cute cat . <BOI>` ...), 이미지 위치에서는 패치(노이즈 제거 결과)를 낸다. 빨간 상자가 이미지 패치 구간(양방향), 점선 상자는 BOI 직후 한 칸이다.*
 
+**이 그림을 보는 순서 (슬라이드 이미지)**: 아래 입력 줄은 "A cute cat . `<BOI>` [이미지 패치 4개] `<EOI>` What color is its nose"다. 글 토큰은 단어 그대로, 이미지는 BOI와 EOI 사이의 노이즈가 낀 고양이 조각 네 장(위에서 본 잠재 패치)이다. 가운데 회색 상자 하나가 "Transformer"이고 모든 토큰이 이 하나를 지난다. 위쪽 출력 줄에서 글 위치(파란 테두리 칸)는 다음 글 토큰(cute, cat, ., `<BOI>` 그리고 What, color, is, its, nose, ?)을 내고, 이미지 위치(빨간 테두리 상자 안의 네 칸)는 노이즈를 걷어 낸 깨끗한 패치를 낸다. 점선 칸이 하나 보이는데 이것은 `<BOI>` 위치에서 나오는 출력 자리로, 이미지가 시작되므로 글 예측이 비어 있다. 읽을 때 한 모델이 두 가지 손실을 쓴다는 점을 보자. 글에는 다음 토큰 예측(교차 엔트로피), 이미지에는 노이즈 제거(확산)다. 손실의 종류가 위치에 따라 달라진다는 것이 Transfusion의 핵심이다.
+
 ![Transfusion 논문 Fig. 3](figures/10_paper_transfusion_fig3.png)
 
 *그림 6.2-2 (논문 2408.11039, Fig. 3). 이미지를 사전학습(pretraining) **VAE**로 잠재 표현(latent representation)으로 바꾼 뒤 간단한 **선형 층** 또는 **U-Net down 블록**으로 패치 표현으로 바꾼다(생성 후 반대로 변환).*
 
+**이 그림을 보는 순서 (논문)**: 그림은 아래에서 위로 읽는 세로 흐름이다. 맨 아래 고양이 사진이 "VAE Encoder"(사전학습)를 지나 잠재 표현이 된다. 그다음 "Noising" 화살표에서 노이즈를 섞고, 그 위에서 "Linear" 또는 "U-Net Down" 중 하나로 패치 표현으로 바꿔 가운데 "Transformer"로 들어간다. 위쪽은 반대 과정이다. Transformer 출력이 "Linear" 또는 "U-Net Up"을 거쳐 "VAE Decoder"로 가고 맨 위의 복원된 고양이 사진이 나온다. 읽을 때 두 가지를 보자. 이미지는 픽셀이 아니라 VAE의 연속 잠재 공간에서 다뤄지고 이산화(코드북)가 없다는 점이다. 그리고 Linear와 U-Net 두 선택지가 있어, 패치로 바꾸는 입구와 되돌리는 출구를 단순한 선형 층으로 할지 U-Net 블록으로 할지 고를 수 있다는 점이다. 이 연속 표현 덕분에 Chameleon과 달리 코드북 반올림에 의한 디테일 손실이 없다.
+
 ![Transfusion 논문 Fig. 4](figures/10_paper_transfusion_fig4.png)
 
 *그림 6.2-3 (논문 2408.11039, Fig. 4). causal 마스크를 확장해 **같은 이미지의 패치들끼리는 서로 조건이 되게** 한다(양방향).*
+
+**이 그림을 보는 순서 (논문)**: 10 x 10 격자이고 행(보는 쪽)과 열(보이는 쪽)의 이름이 같은 열 개 토큰 A, cute, cat, `<BOI>`, 이미지 패치 네 장, `<EOI>`, What이다. 초록 칸이 볼 수 있는 곳이고 흰 칸이 막힌 곳이다. 글 행은 순수한 causal 모양(대각선 아래만 초록)이다. 그런데 이미지 패치 네 행은 앞의 글 토큰 네 개와 패치 네 개 모두를 보고(위쪽 삼각이 함께 초록이 되어 네 패치가 서로 보이는 사각형이 된다) 그 뒤의 `<EOI>`와 What은 보지 못한다. `<EOI>` 행은 패치를 포함한 앞의 모두를, What 행은 전부를 본다. 캡션이 말하듯 같은 이미지의 패치는 서로 조건이 된다. 읽을 때 패치 블록이 정사각형으로 채워진 모양을 확인하자. 이미지 안에서는 양방향이고 글과의 관계는 앞쪽만 본다. 이 확장이 다음의 직접 그린 토이에서 45칸이 48칸이 되는 이유다.
 
 글은 앞의 토큰만 보고(causal), 같은 이미지의 패치는 서로 본다. 작은 토이로 허용 칸을 세어 보자. 입력이 `A B <BOI> p1 p2 p3 <EOI> C D`(9칸)이면 순수 causal은 9 x 10 / 2 = 45칸이 허용이고, Transfusion은 패치끼리의 위쪽 삼각 3칸(p1이 p2, p3를, p2가 p3를 봄)이 추가되어 **48칸**이다(일).
 
 ![Transfusion의 어텐션 마스크 토이](figures/10_diag_n_transfusion_mask.png)
 
 *그림 6.2-4 (일: 직접 그린 도식). 왼쪽: 순수 causal(45칸). 오른쪽: Transfusion(48칸). 주황 칸이 이미지 내부 때문에 새로 열린 칸이다. 글 C, D는 이미지 패치를 볼 수 있고(아래 행의 녹색), 패치는 앞의 글 A, B, BOI를 본다.*
+
+**이 그림을 보는 순서 (일)**: 같은 토이 입력 A B `<BOI>` p1 p2 p3 `<EOI>` C D(9칸)를 두 마스크로 비교한다. 왼쪽 (a)는 순수 causal이다. 글처럼 이미지도 앞쪽만 보며 허용 칸은 9 x 10 / 2 = 45칸이다. 오른쪽 (b)는 Transfusion이다. 이미지 패치끼리 양방향이어서 패치 p1, p2, p3 사이 3 x 3 중 위쪽 삼각 3칸이 새로 열린다(주황). 그래서 48칸이다. 그림의 설명문은 행이 보는 쪽(질의), 열이 보이는 쪽(키)이고 주황이 causal에서는 막히지만 이미지 안이라서 열린 칸이라고 말한다. 읽을 때 이미지 뒤의 글 C, D 행이 패치를 볼 수 있다는 점(글이 그림을 읽음)과 패치 행이 앞의 글 A, B, `<BOI>`를 본다는 점(그림이 글에 조건화됨)을 보자. 반대로 앞의 글은 뒤의 패치를 못 본다. 새로 열린 칸이 3개뿐이라는 계산이 변화가 작아 보이지만 이미지 한 장이 수백 패치이면 이 삼각형이 이미지 품질을 좌우한다.
 
 ![Transfusion 논문 Fig. 5](figures/10_paper_transfusion_fig5.png)
 
@@ -4964,9 +5040,13 @@ L_Transfusion = L_LM + lambda * L_DDPM
 
 *그림 6.3-1 (슬라이드 p35 왼쪽 확대, Janus 논문 그림). 왼쪽 "Understanding": 이미지 X_v가 **Und. Encoder**를, 언어 지시 X_q가 **Text Tokenizer**를 거쳐 **Auto-Regressive Transformer**에 들어가고, 위의 **Text De-Tokenizer**가 언어 응답 X_a를 낸다. 오른쪽 "Image Generation": 언어 지시는 같은 Text Tokenizer, 이미지는 **Gen. Encoder**를 거쳐 같은 Transformer에 들어가고, 출력은 **Image Decoder**가 생성 이미지 X_v로 복원한다. 가운데 Transformer 하나를 둘이 **공유**하고 입력의 눈은 **둘로 나뉘어** 있다.*
 
+**이 그림을 보는 순서 (슬라이드 이미지)**: 그림은 큰 상자 하나가 둘로 나뉘어 있다. 왼쪽 파란 영역이 "Understanding"이고 오른쪽 노란 영역이 "Image Generation"이다. 가운데에는 두 영역이 공유하는 넓은 상자 "Auto-Regressive Transformer"가 있다. 아래에서 위로 읽는다. 왼쪽 이해 쪽은 이미지 X_v가 "Und. Encoder"(이해용 인코더)를, 언어 지시 X_q가 "Text Tokenizer"를 거쳐 Transformer에 들어가고, 위의 "Text De-Tokenizer"가 언어 응답 X_a를 낸다. 오른쪽 생성 쪽은 언어 지시가 같은 Text Tokenizer를, 이미지가 "Gen. Encoder"(생성용 인코더)를 거쳐 같은 Transformer에 들어가고 출력은 "Image Decoder"가 생성 이미지 X_v로 복원한다. 읽을 때 인코더는 이해용과 생성용이 따로이고 Transformer는 하나라는 점을 보자. 이해는 의미가 풍부한 특징이, 생성은 세부 복원이 쉬운 특징이 필요하다는 서로 다른 요구를 눈을 둘로 나눠 푼 것이다.
+
 ![Janus 논문 Fig. 3: 3단계 학습](figures/10_paper_janus_fig3.png)
 
 *그림 6.3-2 (논문 2410.13848, Fig. 3). 3단계 학습(training). 불꽃 = 학습, 눈송이 = 동결. 단계 I(어댑터와 이미지 헤드 학습): Und. Adaptor, Gen. Adaptor, Image Head만 학습하고 LLM, 두 인코더는 동결. 단계 II(통합 사전학습(pretraining)): LLM, Text Head, Image Head, 어댑터를 학습하고 두 인코더는 동결. 단계 III(지도 미세조정(supervised fine-tuning)): 이해 인코더까지 풀어서 학습하고 생성 인코더만 동결.*
+
+**이 그림을 보는 순서 (논문)**: 그림은 세 단 Stage I, II, III을 왼쪽에서 오른쪽으로 보여 준다. 각 단은 같은 구조다. 아래에 Und. Encoder와 Und. Adaptor(이해 쪽, 왼쪽), Gen. Encoder와 Gen. Adaptor(생성 쪽, 오른쪽), 가운데 LLM, 위에 Text Head(이해)와 Image Head(생성)가 있다. 색과 기호로 상태를 읽는다. 불꽃은 학습, 눈송이는 동결이다. Stage I "Training Adaptors and Image Head"에서는 어댑터 둘과 Image Head만 불꽃이고 LLM, 두 인코더, Text Head는 눈송이다. Stage II "Unified Pretraining"에서는 LLM, Text Head, Image Head, 어댑터가 불꽃이고 인코더 둘은 눈송이다. Stage III "Supervised Fine-tuning"에서는 이해 인코더(Und. Encoder)까지 불꽃이 되고 생성 인코더만 눈송이로 남는다. 읽을 때 단계가 갈수록 풀리는 부분이 늘어난다는 점, 곧 작은 부품에서 큰 부품으로 풀어 가는 앞 절의 레시피와 같은 논리라는 점을 보자.
 
 ![Janus 논문 Table 5: 분리의 효과](figures/10_paper_janus_tab5.png)
 
@@ -5051,15 +5131,21 @@ L_Transfusion = L_LM + lambda * L_DDPM
 
 *그림 6.4-2 (논문 2411.04996, Fig. 3). Mixture-of-Transformers 구조. (a) 토큰마다 **모달리티 전용 가중치(weights)**(FFN, attention 투영 행렬 W_QKV, LayerNorm)를 활성화하되(주황 = 글, 분홍 = 음성, 파랑 = 이미지), 가운데 초록 **Joint Attention in Shared Feature Space**에서는 모든 모달리티의 토큰이 한 attention 공간에서 서로를 본다. (b) 자기회귀 목적(이산 이미지 토큰), (c) 확산 목적(연속 이미지 토큰, 가우시안 노이즈에서 시작).*
 
+**이 그림을 보는 순서 (논문)**: 왼쪽 큰 그림 (a)는 아래에서 위로 읽는다. 맨 아래에는 글(T, 주황), 음성(S, 분홍), 이미지(I, 파랑) 토큰이 섞인 입력 줄이 있다. "Modality Indexing Logic"이 토큰을 모달리티별로 가르고, 모달리티마다 전용 가중치(Vocab 임베딩, W_Q/K/V/O, FFN, Add & LayerNorm)가 따로 있다(주황, 분홍, 파랑 세 열). 그 위의 초록 띠 "Joint Attention in Shared Feature Space"에서는 모든 토큰이 하나의 attention 공간에서 서로를 본다. 다시 모달리티별 FFN과 LayerNorm을 지나 "Sequence Re-Ordering Buffer"로 원래 순서가 복원되어 "Output Queue"로 나온다. 오른쪽 위 (b)는 자기회귀 목적(이산 이미지 토큰 I_1..I_1023으로 다음 토큰 I_1024 예측), 오른쪽 아래 (c)는 확산 목적(가우시안 노이즈 N(0, I)에서 시작해 연속 토큰의 다음 시간 단계를 예측)이다. 읽을 때 attention은 공유하고 나머지 가중치는 모달리티별로 분리된다는 점을 보자. 그 덕분에 이해와 생성의 요구가 서로 방해하지 않는다.
+
 BAGEL의 논문은 같은 데이터와 FLOPs로 Dense, MoE, MoT를 비교한다.
 
 ![BAGEL 논문 Fig. 3: Dense, MoE, MoT 학습 곡선](figures/10_paper_bagel_fig3.png)
 
 *그림 6.4-3 (논문 2505.14683, Fig. 3). 왼쪽: CE 손실(loss), 오른쪽: MSE 손실. CE는 세 구조가 거의 같지만(확대하면 MoT가 약간 낮음) MSE는 Dense(청록)가 눈에 띄게 높고(약 0.60) MoE(0.56)보다 MoT(약 0.55)가 가장 낮다. 즉 **생성 손실에서 모달리티 전문가 분리의 이득이 크다**.*
 
+**이 그림을 보는 순서 (논문)**: 그래프 두 장이다. 가로축은 둘 다 학습 step(0에서 10000)이다. 왼쪽은 CE Loss(글 토큰의 교차 엔트로피, 세로 0에서 약 11), 오른쪽은 MSE Loss(이미지 확산 손실, 세로 0.5에서 2.5)이고 선은 Dense(청록), MoE(파랑), MoT(빨강)다. 그래프 속 작은 확대 창(8000에서 10000 step)을 함께 읽어야 한다. 왼쪽 CE는 큰 그래프에서는 세 선이 완전히 겹치고 확대해도 차이가 약 1.04에서 1.07 사이로 매우 작다. 오른쪽 MSE는 확대 창에서 Dense가 약 0.60, MoE가 약 0.56, MoT가 약 0.55로 갈린다. 읽을 때 글 손실에서는 구조를 바꿔도 거의 차이가 없지만 이미지 생성 손실에서는 모달리티 전문가를 분리한 MoT가 가장 낮다는 점을 보자. 같은 데이터와 연산량 조건의 비교이므로 이득은 "이미지 쪽 전용 가중치" 덕분으로 해석할 수 있다. 차이의 크기 자체가 크지는 않다는 점도 함께 기억하자.
+
 ![BAGEL 논문 Fig. 7: 능력별 학습 곡선](figures/10_paper_bagel_fig7.png)
 
 *그림 6.4-4 (논문 2505.14683, Fig. 7). 학습(training) 토큰 수에 따른 점수. (a) 이해 점수는 약 0.18T 토큰에서 85% 점수에 도달해 완만히 오르고, (b) GenEval 생성 점수는 약 0.68T 토큰에서 85%에 도달하며 Rewriter(프롬프트 확장)를 쓰면 더 높고, (c) 고전적 이미지 편집(GEdit)은 약 2.64T, (d) **지능형 편집**(IntelligentBench)은 약 3.61T에 85%에 도달한다. 더 어려운 능력일수록 더 많은 학습 토큰 뒤에 나타나며(창발), 지능형 편집은 VAE만 쓸 때보다 VAE + ViT 특징을 함께 쓸 때 크게 높다.*
+
+**이 그림을 보는 순서 (논문)**: 2 x 2 그래프다. 모두 가로축이 학습 토큰 수(0T에서 5T 이상)이고 점선 세로선과 삼각형이 "85% score"(최종 점수의 85%에 도달한 시점)를 가리킨다. (a) Understanding은 평균 이해 점수가 43에서 53 정도로 완만히 오르고 0.18T에서 85%에 닿는다. (b) Generation은 GenEval 점수이고 두 선이 있다. 실선 "+ Rewriter"(프롬프트 확장)는 약 80, 점선 "Original"은 약 67까지 오르며 85% 시점은 0.68T다. (c) Image Editing은 GEdit 점수로 VAE+ViT(실선)와 VAE(점선)를 비교하고 85%는 2.64T다. (d) Intelligent Editing은 IntelligentBench 점수로 85%가 3.61T이며, VAE+ViT 실선은 약 44까지 오르는 반면 VAE만 쓴 점선은 약 25에서 정체한다. 약 3T 이후는 진한 음영으로 구분되는데 그 구분의 의미는 이 그림 자체에는 적혀 있지 않다. 읽을 때 쉬운 능력(이해)이 먼저, 어려운 능력(지능형 편집)이 훨씬 뒤에 나타난다는 점과, 이해용 ViT 특징을 함께 쓰는 쪽이 어려운 편집에서 크게 낫다는 점을 보자.
 
 ![BAGEL 논문 Fig. 14: 월드 내비게이션](figures/10_paper_bagel_fig14.png)
 
@@ -5074,6 +5160,8 @@ BAGEL의 논문은 같은 데이터와 FLOPs로 Dense, MoE, MoT를 비교한다.
 ![Mixture-of-Transformers 논문 Fig. 2](figures/10_paper_mot_fig2.png)
 
 *그림 6.4-7 (논문 2411.04996, Fig. 2). 멀티모달 기반 모델 구조와 특징 공간 분석. (a) 글(T)과 이미지(I) 토큰이 섞인 입력을 처리하는 전형적인 멀티모달 모델(예: Chameleon). 이미지 토큰은 사전학습된 VQGAN이 이미지를 1,024개 이산 토큰으로 바꾼 것이다. (b) Chameleon+Speech 7B Dense 모델의 층 1, 5, 17, 32에서 잠재 특징 공간의 주성분 분석. 모든 입력을 같은 이산 토큰으로 처리하는 구조인데도 **모달리티(글, 음성, 이미지)별로 뚜렷한 군집**이 관찰된다. 논문은 이것이 모달리티 사이의 본질적 차이를 보여 주며 모델이 이를 다르게 처리하고 있을 수 있다고 해석하고, 이것이 MoT가 모달리티별 가중치(weights)를 두는 동기가 된다.*
+
+**이 그림을 보는 순서 (논문)**: 위쪽의 화살표 "Sequence Dimension: Interleaved Multi-Modal Tokens Stream"은 입력이 글과 이미지 토큰이 섞인 한 줄임을 나타내는 (a)의 아래 부분이다. 그 아래에 PCA(주성분 분석) 산점도 네 장 (b)-(e)가 있다. 각각 Chameleon+Speech 7B Dense 모델의 Layer 1, Layer 5, Layer 17, Layer 32에서 잠재 특징을 2차원으로 줄인 것이고 파랑은 Text, 주황은 Image, 초록은 Speech다. Layer 1에서는 이미지 점들이 세로로 길게 늘어서고 음성 점들은 멀리 떨어진 한 덩어리로 뭉친다. Layer 5와 17에서는 세 모달리티가 부분적으로 겹치거나 갈라지고, Layer 32에서는 파랑, 초록, 주황이 서로 다른 영역으로 갈라진다. 읽을 때 모든 입력을 같은 이산 토큰으로 처리하는 구조인데도 층이 깊어질수록 모달리티별로 뚜렷하게 나뉜다는 점을 보자. 이것이 "모달리티마다 전용 가중치를 두면 이 분화를 모델이 억지로 학습하지 않아도 된다"는 MoT의 동기다.
 
 #### 스스로 점검 (6.4)
 
@@ -5130,7 +5218,7 @@ BAGEL의 논문은 같은 데이터와 FLOPs로 Dense, MoE, MoT를 비교한다.
 
 **Video-MME (arXiv 2405.21075, Fu 외, 2024)**: **900개 영상(총 254시간)**을 사람이 고르고 주석해 **2,700개 QA 쌍**을 만들었다. 6개 큰 시각 도메인과 30개 하위 분야에, 영상 길이는 **short(2분 미만), medium(4-15분), long(30-60분)**로 나뉘며 자막과 오디오도 제공한다. Gemini 1.5 Pro의 전체 정확도는 자막 없이 **75.0%**, 자막을 더하면 **81.3%**이고 GPT-4o는 71.9%(자막 없음)다. 길이별(자막 없음)로는 81.7 → 74.3 → 67.4로 길수록 낮다(5.5절). "비디오 이해"를 길이 축으로 나눠 보는 벤치마크다.
 
-**POPE (arXiv 2305.10355, Li 외, 2023)**: 제목 "Evaluating Object Hallucination in Large Vision-Language Models". "환각(hallucination) 평가를 **yes/no 이진 분류**로 바꾼다." 모델에 "Is there a <object> in the image?"(예: "Is there a car in the image?")를 묻는다. 질문할 **없는 물체**를 세 가지 방식으로 고른다.
+**POPE (arXiv 2305.10355, Li 외, 2023)**: 제목 "Evaluating Object Hallucination in Large Vision-Language Models". "환각(hallucination) 평가를 **yes/no 이진 분류**로 바꾼다." 모델에 "Is there a `<object>` in the image?"(예: "Is there a car in the image?")를 묻는다. 질문할 **없는 물체**를 세 가지 방식으로 고른다.
 
 | 샘플링 | 없는 물체를 고르는 방법 (논문 4.1절) |
 |---|---|
@@ -5160,25 +5248,37 @@ BAGEL의 논문은 같은 데이터와 FLOPs로 Dense, MoE, MoT를 비교한다.
 
 *그림 7.1-1 (슬라이드 p36 왼쪽 확대). "Benchmarks" 아래 세 줄: MMMU: college-level multimodal reasoning / Video-MME: video understanding / POPE: object hallucination probing.*
 
+**이 그림을 보는 순서 (슬라이드 이미지)**: 흰 바탕에 제목 "Benchmarks"와 그 아래 세 줄이 있다. 첫 줄 "MMMU: college-level multimodal reasoning"은 대학 수준의 멀티모달 추론이다. 둘째 줄 "Video-MME: video understanding"은 영상 이해다. 셋째 줄 "POPE: object hallucination probing"은 물체 환각을 찔러 보는 검사다. 이 세 줄은 서로 다른 능력을 잰다. MMMU는 전문 지식과 추론, Video-MME는 시간 축을 가진 영상의 이해, POPE는 이미지에 없는 것을 있다고 말하지 않는가다. 읽을 때는 세 벤치마크가 같은 점수 척도가 아니라는 점을 보자. 한 모델이 MMMU에서 높아도 POPE에서 환각을 많이 낼 수 있고, 반대도 가능하다. 그래서 모델을 하나의 숫자로 비교하지 말고 무엇을 재는 시험인지 먼저 확인해야 한다. 교수가 강조한 것은 이 중 POPE 계열이다.
+
 ![p36 오른쪽 확대: Caveats](figures/10_p36_crop_b.png)
 
 *그림 7.1-2 (슬라이드 p36 오른쪽 확대). "Caveats" 아래 세 줄: Benchmark contamination / LLM-as-judge bias / Text-only shortcuts. 앞의 세 줄은 "무엇을 재는가", 뒤의 세 줄은 "그 점수를 믿어도 되는가"를 가리킨다.*
+
+**이 그림을 보는 순서 (슬라이드 이미지)**: 흰 바탕에 제목 "Caveats"(주의점)와 그 아래 세 줄이 있다. "Benchmark contamination"은 시험 문제나 그 변형이 학습 데이터에 섞여 들어갔을 가능성이다. "LLM-as-judge bias"는 LLM이 심판으로 점수를 매길 때 생기는 편향이다. "Text-only shortcuts"는 이미지를 보지 않고 글만으로 맞힐 수 있는 문제다. 앞 그림의 세 벤치마크가 "무엇을 재는가"라면 이 세 줄은 "그 점수를 믿어도 되는가"다. 읽을 때 세 주의점이 각각 어떤 점수 부풀림으로 이어지는지를 짝지어 보자. 오염은 기억을 일반화로 착각하게 하고, judge 편향은 심판이 선호하는 문체나 길이에 점수가 쏠리게 하며, 텍스트 지름길은 시각 능력이 없어도 점수가 나오게 한다. 세 가지 모두 점수가 높아도 시각 이해가 좋다는 증거가 되지 못할 수 있다.
 
 ![MMMU 논문 Fig. 1](figures/10_paper_mmmu_fig1.png)
 
 *그림 7.1-3 (논문 2311.16502, Fig. 1). MMMU 개요. 캡션: MMMU는 네 가지 도전을 제시한다. (1) 포괄성: 6개 큰 분야, 30개 대학 과목에 걸친 11.5K개의 대학 수준 문제, (2) 매우 이질적인 이미지 유형, (3) 글과 이미지가 섞인 입력, (4) 깊은 교과 지식에 뿌리를 둔 전문가 수준의 지각과 추론(inference). 이 점에서 MMMU가 재는 것은 "그림을 얼마나 잘 읽는가"보다 "그림과 교과 지식을 함께 써서 추론하는가"에 가깝다(일).*
 
+**이 그림을 보는 순서 (논문)**: 이 이미지는 MMMU 논문 Figure 1의 일부이고 위쪽과 왼쪽 가장자리가 잘려 있다. 왼쪽 색 블록들이 전공 분야 분포다. 보이는 것은 Engineering(26%), Art & Design(11%), Business(14%), Science(23%), Humanities & Social Sci.(9%), Medicine(17%)이고 칸마다 분야를 상징하는 작은 아이콘이 있다. 가운데 분홍 칸은 이미지 유형으로 Diagrams, Tables, Plots and Charts, Photographs, Chemical Structures, Paintings, Medical Images, Sheet Music, Geometric, Pathology images, Microscopic Images, Comics 등이 나열된다. 오른쪽 위의 문제 예시는 유방 MRI 영상 세 장(image 1, 2, 3)을 주고 "왼쪽 유방의 병변의 원인은 무엇인가?"를 묻는다. 맨 오른쪽 노란 상자는 Perception, Knowledge, Reasoning 세 상자가 화살표로 이어진 그림이다. 읽을 때 문제가 이미지를 보는 일(Perception)과 전문 지식(Knowledge)과 추론(Reasoning)을 모두 요구한다는 점을 보자. 단순한 이미지 인식 문제가 아니다.
+
 ![MMMU 논문 Fig. 5: 오류 분포](figures/10_paper_mmmu_fig5.png)
 
 *그림 7.1-4 (논문 2311.16502, Fig. 5). 사람이 주석한 GPT-4V의 오류 150개의 분포. 같은 절의 서술에 따르면 모델이 글 정보를 시각 정보보다 우선하는 경향이 보이며(만화에서 "imperialism"을 글 지식으로만 해석한 사례), 이는 지각 오류와 지식 오류가 뒤섞여 있음을 보여 준다.*
+
+**이 그림을 보는 순서 (논문)**: 원그래프 하나로 GPT-4V가 틀린 150개 사례의 오류 유형을 보여 준다. 가장 큰 조각은 Perceptual Error 35%(이미지를 잘못 읽음)이다. 다음이 Lack of Knowledge 29%(지식 부족), Reasoning Error 26%(추론 실수)이다. 작은 조각으로 Textual Understanding 4%(문제 글을 잘못 이해), Reject to Answer 3%(답하기를 거부), Annotation Error 2%(정답 주석 자체의 오류), Answer Extraction Error 1%(답 추출 오류)가 있다. 읽을 때 두 가지를 보자. 가장 큰 원인이 지각 오류이므로 시각 쪽이 아직 병목이라는 점이다. 그리고 세 큰 조각(지각, 지식, 추론)이 합쳐 90%를 차지하므로 점수 하나가 한 가지 능력을 재는 것이 아니라 세 능력의 합을 잰다는 점이다. 그래서 점수가 낮을 때 원인이 눈, 지식, 추론 중 어디인지 이 그림 없이는 판단할 수 없다.
 
 ![Video-MME 논문 Fig. 2](figures/10_paper_videomme_fig2.png)
 
 *그림 7.1-5 (논문 2405.21075, Fig. 2). Video-MME 통계. 왼쪽: 6개 핵심 분야와 30개 하위 영상 유형. 오른쪽: 영상 길이와 질문 유형의 분포. 짧은, 중간, 긴 영상을 모두 포함하고 모델의 핵심 능력 여러 가지를 묻는다. 긴 영상 구간은 5장의 토큰 예산 문제가 가장 크게 드러나는 곳이다(일).*
 
+**이 그림을 보는 순서 (논문)**: 그림은 왼쪽의 원형 도표와 오른쪽의 막대그래프 두 개로 되어 있다. 왼쪽 안쪽 고리는 6개의 큰 분야(Knowledge, Film & Television, Sports Competition, Artistic Performance, Life Record, Multilingual)이고 바깥 고리는 30개 하위 유형(예: Knowledge 안의 Law, Technology, Geography, Astronomy, Finance & Commerce 등)이다. 오른쪽 위 "Video Length Distribution Across Categories"는 영상 길이(0에서 30초부터 55에서 60분)별 영상 수이고 Short(노랑 계열, 2분 미만), Medium(분홍 계열), Long(파랑 계열)로 색이 나뉜다. 오른쪽 아래 "Task Type Distribution Across Categories"는 질문 유형 열두 가지(Temporal Perception, OCR Problems, Counting Problems, Action Reasoning, Object Reasoning, Information Synopsis 등)별 질문 수이고, 막대 안 색은 Perception, Cognition, Synopsis와 Short, Medium, Long의 조합이다. 읽을 때 길이가 짧은 것부터 한 시간까지 고르게 있고 질문이 지각, 추론, 요약을 모두 포함한다는 점을 보자. 긴 영상은 5절의 토큰 예산 문제가 가장 심하게 드러나는 구간이다.
+
 ![POPE 논문 Fig. 3: 파이프라인](figures/10_paper_pope_fig3.png)
 
 *그림 7.1-6 (논문 2305.10355, Fig. 3). POPE 파이프라인. 입력 이미지에서 정답 물체를 사람 주석이나 자동 분할 도구(SEEM)로 뽑고, 없는 물체를 Random / Popular / Adversarial 세 가지 방식으로 골라 "Is there a {object} in the image?" 형태의 질문으로 만든다.*
+
+**이 그림을 보는 순서 (논문)**: 그림은 왼쪽 위의 해변 사진에서 시작한다. 사진 속에는 사람 몇 명, 의자, 초록색 파라솔, 모래, 바다가 있다. 사진에서 오른쪽으로 두 갈래의 화살표가 나와 "Ground-truth objects" 상자(person, chair, umbrella, sand, sea 등)로 간다. 위 화살표는 "Human annotation"(사람이 단 라벨), 아래 화살표는 "Automatic annotation"으로, 사진 아래의 SEEM 분할 도구가 만든 분할 결과(person, umbrella, chair, sand 등 영역 이름)가 이어진다. 오른쪽 위의 "Nonexistent objects" 상자는 "Negative sampling"으로 없는 물체를 고른 것이다. Random(dog, apple), Popular(table, knife), Adversarial(surfboard)이다. 맨 아래 "Polling questions"에서는 있는 물체가 "Is there a person in the image? A: Yes."로, 없는 물체가 "Is there a dog in the image? A: No."로 바뀐다. 읽을 때 없는 물체를 고르는 방식이 세 가지라는 점, 특히 Adversarial은 사진 속 물체와 자주 같이 나오는 것(해변이면 서핑보드)을 골라 환각을 더 쉽게 유도한다는 점을 보자.
 
 ![POPE 논문 Fig. 1: 환각 사례](figures/10_paper_pope_fig1.png)
 
@@ -5265,6 +5365,8 @@ MMStar는 이를 걸러 시각이 필수인 1,500개 샘플(6개 핵심 능력, 
 ![p37 요약 슬라이드 확대](figures/10_p37_crop_a.png)
 
 *그림 7.2-1 (슬라이드 p37 확대). 요약 네 줄: CLIP / SigLIP: shared image-text embedding space, Connector + LLM: vision as tokens, Video: the token budget is the main constraint, Unified models: one transformer for understanding and generation.*
+
+**이 그림을 보는 순서 (슬라이드 이미지)**: 흰 바탕에 요약 네 줄이 있다. 위에서 아래로 "CLIP / SigLIP: shared image-text embedding space", "Connector + LLM: vision as tokens", "Video: the token budget is the main constraint", "Unified models: one transformer for understanding and generation"이다. 각 줄은 콜론 앞의 이름과 콜론 뒤의 한 문장 원리로 이루어진다. 이 네 줄은 이 장의 순서와 같다. 이름 부분만 이어 읽으면 "대조 표현, connector와 LLM, 영상, 통합 모델"이라는 이 장의 목차가 된다. 콜론 뒤의 문장만 이어 읽으면 이 장 전체의 핵심 설계 원리가 된다. 같은 공간에 놓는다, 시각을 토큰으로 만든다, 토큰 예산이 제약이다, 하나의 Transformer가 이해와 생성을 맡는다. 읽을 때 각 줄이 한 절을 대표한다는 점을 보자. 바로 아래 표는 각 줄을 한 문장으로 풀고 이 장의 어느 절이 근거인지를 연결한다.
 
 | 요약 한 줄 | 한 문장으로 풀면 | 이 장의 근거 |
 |---|---|---|
