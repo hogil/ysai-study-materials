@@ -8,6 +8,8 @@ Fast-WAM(Yuan et al., Tsinghua/Galaxea AI, 2026, arXiv 2603.16666)의 제목은 
 
 (슬라이드 이미지) 부제는 `Fast-WAM (World Action Model) - Joint Training & Action only inference`. 왼쪽 `Joint Training` 그림만 나타나 있고 오른쪽 `Inference`는 제목만 있다(그림은 다음 쪽부터). 위 범례: 진한 상자 = GT(정답) 잠재 프레임/행동(action), 연한 상자 = 노이즈 낀 잠재 프레임/행동, 점선 `mask visibility` 상자 = **같은 점선 안의 토큰끼리 서로 본다**는 표시다. 그림은 **점선 영역이 두 개**다: 왼쪽 `Action conditioned on obs.`(행동 $a_{1..h}$와 $f_0$가 한 영역), 오른쪽 `Video Denoising`($f_{1..h}$가 한 영역). 가운데 `Action DiT`와 `Video DiT`가 겹쳐 있는 것은 두 상자가 attention을 **공유**함을 뜻한다. 아래 글: "Initial observation만 condition으로 가지고 joint training".
 
+🎓 강의 메모: 교수는 Fast-WAM을 이렇게 소개했다(CLOVA 32:48-34:03). initial observation으로 비디오를 생성하도록, 그리고 액션을 생성하도록 joint training을 하고, 추론 때는 video DiT로 비디오를 생성하지 않고 "그냥 싱글 포워드"만 태운 다음 그 KV cache를 가져다 액션을 생성하면 잘 된다는 것이다. 비디오 생성은 flow matching이라 원래 여러 번 forward해야 하는데 그렇게 하지 않는다. "이게 생성을 안 한다는 게 핵심이고요. 마지막 덩어리가 패스트잖아요. 빨리 하는 건 분명히 뭔가 생략하는 게 있을 텐데, 그 생략하는 대상이 생성하는 과정"이라고 했다.
+
 **학습(training) 입력(논문 3.2절)**: 토큰을 세 그룹으로 나눈다.
 1. **깨끗한 첫 프레임 잠재 $f_0$**: "공유 시각 앵커".
 2. **노이즈 낀 미래 영상 잠재 $f_{1..h}$**: **학습(training) 때만** 쓴다(영상 모델링 목표).
@@ -51,7 +53,7 @@ $$\mathcal L=\mathcal L_{act}+\lambda\,\mathcal L_{vid}$$
 
 ![p28 crop Fast-WAM 추론](figures/11_p28_crop_a.png)
 
-(슬라이드 이미지 확대) 행동(action)은 순수 노이즈($a_1..a_h$ 빗금)에서 시작해 Action DiT에서 **10번** denoise된다(논문 4.1절). 매 step마다 **같은 캐시**(첫 프레임의 K/V)를 읽는다. 캐시된 영상 토큰의 K/V는 행동 step마다 달라지지 않으므로 pi0의 KV cache와 같은 원리다. 교수도 "액션 DiT가 생성할 때 각 타임스텝에 맞는 비디오 DiT 피처가 필요할 것 같은데 그럴 필요가 없이 **캐시한 것 한 번만** 가져다 쓸 수 있다는 게 되게 중요하다"고 강조했다(🎓 강의 메모).
+(슬라이드 이미지 확대) 행동(action)은 순수 노이즈($a_1..a_h$ 빗금)에서 시작해 Action DiT에서 **10번** denoise된다(논문 4.1절). 매 step마다 **같은 캐시**(첫 프레임의 K/V)를 읽는다. 캐시된 영상 토큰의 K/V는 행동 step마다 달라지지 않으므로 pi0의 KV cache와 같은 원리다. 교수도 "액션 DiT가 생성할 때 각 타임스텝에 맞는 비디오 DiT 피처가 필요할 것 같은데 그럴 필요가 없이 **캐시한 것 한 번만** 가져다 쓸 수 있다는 게 되게 중요하다"고 강조했다(🎓 강의 메모, CLOVA 34:03-34:58: 학습 때는 액션도 비디오 DiT도 여러 번 forward해 iterative denoising을 하는데 추론에서는 이를 생략할 수 있다는 점).
 
 **추론(inference) 절차(요약)**: (1) 현재 카메라 이미지(여러 카메라를 하나로 이어 붙임)를 VAE로 인코딩 → $f_0$. (2) Video DiT에 $f_0$(+ T5 글 cross-attention)를 한 번 forward → K/V 캐시. (3) 행동(action) 노이즈에서 시작해 Action DiT를 10 step 돌린다(각 step이 캐시를 읽음). (4) 행동 chunk 32개를 낸다.
 
@@ -76,6 +78,8 @@ p28의 핵심은 "행동(action) 토큰이 캐시를 읽으며 노이즈에서 �
 ![p29 Fast-WAM 구조와 학습/추론 mask](figures/11_p29.png)
 
 (슬라이드 이미지) 슬라이드 설명: "Training 할 때, action들은 $f_0$ (initial observation)만 attend 하도록 한다. (inference 할 때 $f_1,\dots,f_h$가 없으므로)". 왼쪽이 모델 구조 (a), 오른쪽이 mask (b)다. 빨간 점선은 학습(training) mask의 `행동 행 x 미래 영상 열` 영역(비어 있음)을 강조한다.
+
+🎓 강의 메모: 교수는 "학습용과 추론용이 같이 그려져 있다"며 구조와 mask를 이렇게 읽었다(CLOVA 34:58-38:01). 학습 때 initial frame(f0)은 다른 프레임을 보지 않고, 미래 프레임(f1부터 fH)은 f0부터 fH까지 모두 볼 수 있다. 액션을 생성할 때 액션은 미래(생성될) 프레임을 보지 않도록 되어 있다. 교수는 36:02에 "모든 프레임"을 보지 않는다고 덧붙였으나 바로 뒤에서 "프레임이 0번밖에 없어도 된다"고 하므로 f0 이외의 모든 프레임을 뜻한 것으로 읽는다(필자 해석, 논문의 mask와 맞춤). 이렇게 비워 둔 덕분에 추론에서는 f0만 있으면 되고, video DiT는 생성을 안 하므로 노이즈도 주지 않고 initial frame에 대한 forward만 한다. 교수가 "앞장에서 깜빡 빠뜨렸다"며 보충한 점: 학습에서는 f1..fH까지 다 생성하지만 추론에서는 initial frame만 들어간다. 이것이 가능한 이유는 학습 때도 action DiT가 생성될 미래 프레임을 보지 않게 해 두었기 때문이며, 그 부분을 빼고 계산해도 학습 때 쓴 계산과 같다(37:46).
 
 ![p29 crop 구조 (a)](figures/11_p29_crop_b.png)
 
@@ -130,6 +134,8 @@ p28의 핵심은 "행동(action) 토큰이 캐시를 읽으며 노이즈에서 �
 
 (슬라이드 이미지) p29와 같은 그림이고 아래 문장만 바뀐다: "그냥 WAM(joint generation, IDM)보다 x4 정도 더 빠르다." 이 문장의 근거를 논문에서 찾았다.
 
+🎓 강의 메모: 교수는 이 구조로 "그냥 WAM(joint, IDM)보다 4배 정도 더 빠르다"고 짚었다(CLOVA 38:01). 슬라이드의 x4와 같은 말이며 정확한 계산은 이 절의 논문 Fig. 4 비교를 따른다.
+
 - 초록(abstract): "It runs in real time with **190 ms** latency, **over 4× faster than existing imagine-then-execute WAMs**."
 - 본문 4.3.3절과 Fig. 4: Fast-WAM **190 ms**, Fast-WAM-Joint **580 ms**, Fast-WAM-IDM **810 ms**(같은 GPU), 참고로 pi0.5는 180 ms다.
 
@@ -156,6 +162,8 @@ p30의 그림은 p29와 같고 바뀐 것은 아래의 한 문장이다. 이 문
 ![p31 Joint(co) training >> test-time imagination: LIBERO 표](figures/11_p31.png)
 
 (슬라이드 이미지) 제목 "Joint(co) training >> test-time imagination". 표는 논문 Table 2다. 열: 방법, Embodied PT(✓/✗), LIBERO의 네 묶음(Spatial, Object, Goal, Long)과 평균. 빨간 점선이 **Fast-WAM 변형 네 줄 중 위 세 줄**을 묶는다.
+
+🎓 강의 메모: 교수는 성능 표에서 "먼저 주목할 것은 아래쪽"이라며, Fast-WAM 구조, joint training, IDM 세 변형이 video co-training을 하지 않은 것(93.5)보다 "4에서 5 가까이" 높다는 점을 첫째로 짚었고, 여기서 주장하는 것은 WAM이 좋은 것은 video training을 해서라는 것이라고 했다(CLOVA 38:17-39:11). CLOVA의 93.5, 97.6, "98대"는 표의 값(93.5, 97.6, 98.0-98.5)과 맞는다. 이전 판이 의존한 Whisper v2는 "13.5", "7.6랑 90"으로 어긋나 있었다.
 
 ![p31 crop LIBERO 표](figures/11_p31_crop_a.png)
 
@@ -208,7 +216,7 @@ p32의 표는 p31과 같고 빨간 점선이 **Fast-WAM, Joint, IDM 세 줄**에
 
 **자주 헷갈리는 점.** "더 깊게 attend"는 attention 층 수가 많다는 뜻이 아니라 **영상 backbone의 중간 표현(여러 층의 K/V)을 직접 읽는다**는 뜻으로 읽힌다(필자 해석). VLA인 pi0는 VLM prefix의 K/V를 읽고, Fast-WAM은 비디오 DiT의 K/V를 읽는다. 읽는 방식은 같고 읽는 대상이 정지 이미지-글 모델에서 영상 모델로 바뀐 것이다. 그러므로 "깊은 attention"만으로는 pi0와 Fast-WAM의 차이를 설명하지 못하고, 결국 **무엇을 사전학습한 backbone인가**(영상 대 이미지-글)의 차이가 남는다(추정).
 
-🎓 강의 메모: 교수는 이 구간에서 Joint/IDM 변형과 Fast-WAM의 작은 차이를 놓고 "엄밀하지 않나요? 비디오랑 더 깊게 attend만 하면 이렇게 성능이 잘 나온다는 건 조금 약하다"는 취지의 의문을 제기했다. 전사에 숫자가 어긋난 곳이 있어 표의 값으로 대체했다.
+🎓 강의 메모: 교수는 Fast-WAM(97.6)과 Joint/IDM(98대) 사이의 작은 차이에 대해 "사실 별로 언급하고 싶지 않은데 엄밀하지는 않다"고 했다(CLOVA 39:11-40:06). 슬라이드 p32가 적은 설명, 즉 이 차이는 생성 단계가 아니라 video와 더 깊게 attend하기 때문이라는 논문의 주장에 대해 이를 직접 검증한 실험이 없으니(슬라이드: "추가 실험은 없습니다. 그냥 주장") 더 의문을 가져 보라는 취지로 읽힌다. 두 전사 모두 이 문장이 일부 깨져 있어 위 해석은 슬라이드 p32의 글과 맞춰 읽은 것이다.
 
 ### 6.9 결과 2: Embodied pretraining 없이도 충분하다 (p33)
 
@@ -236,13 +244,15 @@ p33은 한 개념의 정의에 비중을 둔다. 로봇 정책(policy)을 만드
 
 **"충분히 좋다"가 아닌 것.** 이 비교는 "PT가 필요 없다"를 증명하지 않는다. Fast-WAM에 PT를 더했을 때의 성능이 보고되지 않았기 때문에 PT가 더 높였을지는 알 수 없다. 교수의 표현대로 "더 잘하지는 않았다, 비슷한 정도는 했다"가 정확한 해석이다(🎓 강의 메모와 같은 취지).
 
-🎓 강의 메모: 교수는 "충분히 좋다는 건 더 잘하지는 않았다는 것, 비슷한 정도는 했다. 아무튼 프리트레인을 안 해도 되니까 이득"이라고 해석했고, pretrain을 쓴 경우와 안 쓴 경우의 격차가 큰 다른 모델들에 비해 그 격차를 거의 좁혔다는 점을 강조했다.
+🎓 강의 메모: 교수는 위쪽의 embodied pre-training(실제 로봇 데이터셋으로 비디오 백본을 다시 학습하는 것)을 쓴 모델과 비교해도 "우리는 그걸 안 썼는데도 충분히 좋다"고 하는데, "충분히 좋다는 건 더 잘하지는 않았다, 대충 비슷한 정도로 했다는 것이고 아무튼 pre-train을 안 해도 되니 이득"이라고 해석했다(CLOVA 40:06-41:00). 또 다른 모델들은 embodied PT를 쓴 것과 안 쓴 것의 격차가 매우 큰데 Fast-WAM은 안 쓰고도 그 쓴 것에 거의 가까이 갔다고 강조했고, Motus(전사의 "모터스"/"오터스")에 대해서는 PT를 쓴 것보다 자기네가 더 잘한다는 취지로 들리나 전사가 깨져 있어 확인 불가다(41:00-41:41).
 
 ### 6.10 결과 3: RoboTwin 표와 "Embodied PT O/X 비교" (p34)
 
 ![p34 Ours 2: Fast WAM도 Embodied PT O/X 비교가 있었으면 더 좋았을 듯](figures/11_p34.png)
 
 (슬라이드 이미지) 제목 "...충분히 좋다2". 표는 논문 Table 1(RoboTwin). 빨간 점선이 **Motus** 두 줄(`Motus`, `Motus from WAN2.2`)과 **LingBot-VA** 두 줄(`LingBot-VA`, `LingBot-VA from WAN2.2`)을 묶는다. 아래 한 줄: "Fast WAM도 Embodied PT O/X 비교가 있었으면 더 좋았을 듯".
+
+🎓 강의 메모: 교수는 이 표 뒤에 일반 주의를 길게 했다(CLOVA 41:41-43:02). VLA 계열에서는 아직 "이렇게 하면 잘 된다"는 정석이 정해지지 않았고, pre-training을 하는 설정과 안 하는 설정, 데이터셋을 쓰는 설정과 안 쓰는 설정 등 설정이 매우 많다. 그래서 논문을 읽을 때 이 설정을 먼저 읽고 나머지를 읽기를 추천한다고 했다. "뭐가 좋아요, 뭐가 좋아요" 하고 한참 써 놓고 나중에 보니 설정이 달라서 좋았던 것일 수 있기 때문이다. 가장 심각한 것은 성공/실패를 실제 로봇으로 쟀는가 시뮬레이션으로 쟀는가이며 "이것도 아주 큰 문제"라 비교할 때는 동등한 기준을 맞춰야 한다(종합 9.6절에 정리).
 
 ![p34 crop RoboTwin 표](figures/11_p34_crop_a.png)
 

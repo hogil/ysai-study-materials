@@ -83,14 +83,14 @@ Transformer 한 층은 (1) attention: $W_Q,W_K,W_V$로 Q/K/V를 만들고 섞은
 
 #### 7.3 왜 가중치(weights)를 따로 두는가
 
-1. **다른 종류의 "말".** VLM 토큰은 단어와 이미지 의미가 담긴 벡터, 행동(action) 토큰은 관절 각도의 노이즈 낀 연속값에서 온 벡터다. 같은 행렬로 둘을 모두 처리하면 서로 간섭한다. 교수의 말을 풀면 "VLM의 feature space는 '셔츠' 같은 의미를 담고, action 쪽은 전혀 다른 공간에 산다" (🎓 강의 메모).
+1. **다른 종류의 "말".** VLM 토큰은 단어와 이미지 의미가 담긴 벡터, 행동(action) 토큰은 관절 각도의 노이즈 낀 연속값에서 온 벡터다. 같은 행렬로 둘을 모두 처리하면 서로 간섭한다. 교수의 말을 풀면 "VLM의 feature space는 '셔츠' 같은 의미를 담고, action 쪽은 전혀 다른 공간에 산다" (🎓 강의 메모, CLOVA 20:30).
 2. **VLM이 새 입력 때문에 흐트러지는 것을 줄인다.** 행동(action) 토큰은 VLM이 사전학습(pretraining) 때 본 적 없는 입력이라, 같은 가중치(weights)로 섞으면 사전학습된 표현을 해칠 수 있다. 논문이 가중치 분리 자체에 대해 쓴 말은 "성능이 개선되었다"뿐이고(IV절), 이 설명은 필자의 추정이다. 다만 mask 설계에서는 같은 취지("사전학습 입력이 새 입력을 보지 못하게 해 분포 변화를 최소화")를 논문이 직접 든다 (논문 부록 B).
 3. **작게 만들 수 있다.** 행동(action) expert는 10번 반복해 돌려야 하므로 작을수록 빠르다. 폭이 절반(1024)이고 MLP가 1/4이라 FFN 파라미터(parameter)는 층당 대략 1/8 수준이다(일, FFN이 폭 x MLP 차원에 비례한다고 단순화). 두 전문가는 attention에서만 만나므로 폭과 MLP 차원이 달라도 된다(논문).
 4. **Transfusion과 같은 계열.** 한 transformer에서 연속 출력은 flow matching, 이산 출력은 cross-entropy로 학습하는 구조(Transfusion)에서 영감을 받았고, 거기에 "로봇 전용 토큰은 별도 가중치(weights)"를 더해 성능이 올랐다고 논문이 적는다(pi0 IV절).
 
 #### 7.4 cross-attention과의 관계
 
-교수는 한 질문에 이렇게 답했다. 두 네트워크를 encoder-decoder로 보기보다는 **오른쪽은 generator, 왼쪽 VLM은 그 generator의 조건**으로 이해하는 편이 좋고, 이 연결은 "이미지 생성 모델에서 글 조건을 cross-attention으로 주던 것"과 같은 역할이라고 했다(🎓 강의 메모). 정확히는 다음과 같다.
+한 학생이 질문했고(CLOVA 19:11, 19:47) 교수가 답했다(20:30-22:28). 학생의 질문은 "LLM은 원래 encoder-decoder에서 cross-attention을 하다가 decoder에서 self-attention만 하는 쪽이 더 잘 돼서 발전한 것 같은데, 왜 반대로 하는 쪽이 더 잘 되는가, 모달리티가 달라서인가"였다. 교수는 잘 이해하지 못한 부분을 되물었고, 학생이 다시 말했다: GPT처럼 토큰을 줄 세워 자기회귀(AR)로 계속 디코딩하는 쪽으로 발전했는데 여기서는 다시 cross-attention 같은 메커니즘으로 가는 것 같아 직관이 안 맞는다. 교수의 답은 세 단계였다. (1) 예전 encoder-decoder를 한 덩어리로 묶은 것은 입력과 출력의 modality가 같아서 괜찮았지만 여기서는 입력(이미지, 글)과 출력(행동)의 modality가 아주 다르고 토큰의 의미도 다르므로 둘을 나눈 것이 encoder-decoder처럼 보일 만하다. (2) 그러나 자기 생각에는 encoder-decoder로 보기보다 **오른쪽은 generator, 왼쪽 VLM은 그 generator의 조건**으로 이해하는 편이 좋다. 원래 generator에 글 조건을 cross-attention으로 주던 것을 똑같이 하려는 것이다. (3) "통으로 self-attention"이라고 했지만 정확히는 mask를 건 self-attention이라 화살표가 오른쪽으로만 가고, 오른쪽(action) 토큰이 Query, 왼쪽(VLM) 토큰이 Key/Value 역할을 하므로 결국 cross-attention과 같은 말이라고 했다(🎓 강의 메모). 정확히는 다음과 같다.
 
 | | cross-attention | pi0식 공동 self-attention + mask |
 |---|---|---|

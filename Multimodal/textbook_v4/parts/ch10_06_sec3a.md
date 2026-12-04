@@ -28,6 +28,8 @@
 
 *그림 3.1-1 (슬라이드 p13 오른쪽 위 확대). 논문(LLaVA)의 표 "Visual input example, Extreme Ironing"이다. 노란 택시(SUV) 뒤에서 다림질을 하는 남자의 사진, 그 아래 User의 질문 "What is unusual about this image?"와 LLaVA의 답("The unusual aspect of this image is a man ironing clothes on the back of a minivan or van. This is not a typical place to perform this activity, ...")이 이어진다.*
 
+**이 그림을 보는 순서 (슬라이드 이미지)**: 확대한 것은 LLaVA 논문의 "Extreme Ironing" 표다. 위쪽 사진에는 노란 택시 위(실제로는 차 뒤쪽)에서 다림판을 펴 놓고 다림질을 하는 남자가 있다. 사진 아래 줄은 User의 질문 "What is unusual about this image?"이고, 그 아래에 모델 답이 이어진다. 답은 "The unusual aspect of this image is a man ironing clothes on the back of a minivan or van"으로 시작해, 이것이 보통 이런 활동을 하는 장소가 아니라고 설명한다. 읽을 때는 질문이 이미지의 한 영역이 아니라 사진 전체의 맥락(택시, 다림판, 사람의 자세)을 엮어야 답할 수 있다는 점을 보자. CLIP처럼 이미지 전체를 벡터 하나로 요약하고 짧은 글과 비교하는 모델로는 이 문장을 만들 수 없고, 시각 토큰을 읽는 언어 모델이 있어야 한다. 이것이 p12의 "Need a language model that reads visual tokens"의 구체적인 사례다.
+
 ![p13 표 아래쪽 확대](figures/10_p13_crop_b.png)
 
 *그림 3.1-2 (슬라이드 p13 오른쪽 아래 확대). 같은 이미지에 대한 GPT-4("a man is ironing clothes on an ironing board attached to the roof of a moving taxi"), BLIP-2("a man is sitting on the back of a yellow cab"), OpenFlamingo("The man is drying his clothes on the hood of his car")의 답이다. 질문이 BLIP-2와 OpenFlamingo에서는 "Can you explain this meme in detail?"로 다른 점에 주의한다.*
@@ -114,6 +116,8 @@ attention 계산량은 줄 길이의 제곱에 비례한다(기초 3절). 576 x 
 ![질문이 시각 읽기에 끼어드는 지점 비교](figures/10_diag_g1_text_steers_vision.png)
 
 *그림 3.2-4 (일: 직접 그린 도식). Flamingo는 삽입된 모든 gated xattn 층에서 글 상태가 질의가 되어 64개 시각 토큰(visual token)을 층마다 다시 읽는다(3B 24곳, 9B 10곳, 80B 12곳). BLIP-2의 Q-Former는 2단계에서 글을 모르는 채 32개 요약을 고정한다. BLIP-2의 VQA 미세조정(fine-tuning)과 InstructBLIP은 질문을 Q-Former에도 넣어 요약 자체가 질문에 맞춰 달라진다. 입력 이어 붙이기는 요약 없이 원본 feature를 쓰므로 세부가 보존되지만 줄 길이가 이미지 크기에 비례한다.*
+
+**이 그림을 보는 순서 (일)**: 이 그림은 표 형태이고 다섯 열이 있다. 모델/설정, 글이 영향을 주는 지점, 무엇이 일어나는가, 강조, 희생/비용이다. 위에서 아래로 Flamingo, BLIP-2(사전학습/제로샷), BLIP-2의 VQA 미세조정과 InstructBLIP, 입력 이어 붙이기 방식이 한 행씩 나온다. 읽는 요령은 한 열씩 세로로 보는 것이다. "글이 영향을 주는 지점" 열을 보면 Flamingo는 삽입된 모든 gated xattn 층(3B 24곳, 9B 10곳, 80B 12곳), BLIP-2의 사전학습은 아예 없음, 미세조정과 InstructBLIP은 Q-Former 안, 이어 붙이기는 LLM의 모든 self-attention이다. "희생/비용" 열에서는 요약이 질문과 무관하게 고정되거나 새 층을 학습해야 하는 것처럼 각 선택이 치르는 대가가 보인다. 이 표 하나가 "누가 누구에게 영향을 주는가"라는 3.2-3.4절의 질문에 대한 요약이다.
 
 | 방식 | 글이 시각 읽기에 개입하는 곳 | 강조하는 것 | 희생하는 것 |
 |---|---|---|---|
@@ -219,6 +223,8 @@ LM을 풀어서 학습하면 오히려 나빠졌다(표 3 viii: 처음부터 학
 
 *그림 3.3-2 (논문 2204.14198, Fig. 3). Flamingo 구조 개요. 이미지/영상 특징과 글이 섞인 입력을 받아 자유 형식 글을 출력한다.*
 
+**이 그림을 보는 순서 (논문)**: 논문 Figure 3은 Flamingo 전체 구조다. 왼쪽 위의 범례가 먼저 중요하다. 파란색 눈송이 상자는 "Pretrained and frozen"(사전학습 후 동결), 연보라색 상자는 "Trained from scratch"(처음부터 학습)이다. 왼쪽 아래에는 강아지 사진과 고양이 사진이 각각 동결된 Vision Encoder와 Perceiver Resampler를 지난다. 오른쪽 아래 회색 상자 "Interleaved visual/text data"가 "This is a very cute dog. [고양이 사진] This is" 같은 섞인 입력이고, 그 위의 "Processed text"에서는 사진 자리에 <image> 태그가 들어간 문자열이 된다. 오른쪽 위의 파란 영역은 동결된 LM block(1st부터 n-th까지)이고 각 블록 아래에 새로 학습되는 GATED XATTN-DENSE가 붙어 있으며, 두 Resampler의 출력이 화살표로 이 층들에 연결된다. 맨 위 "Output: text"에서 "a very serious cat."이 나온다. 읽을 때는 시각 정보가 입력 줄에 붙지 않고 층 사이의 cross-attention 통로로만 들어간다는 점을 보자. 이것이 이후 LLaVA 계열과 가장 큰 차이다.
+
 한 번의 forward에서 텐서가 어떻게 바뀌는지 하나의 그림으로 따라가자(Flamingo-80B의 D, 이미지 1장 가정).
 
 ![Flamingo 한 번의 forward](figures/10_diag_g1_flamingo_blocks.png)
@@ -230,6 +236,8 @@ LM을 풀어서 학습하면 오히려 나빠졌다(표 3 viii: 처음부터 학
 ![Perceiver Resampler 토이 계산](figures/10_diag_g1_resampler_toy.png)
 
 *그림 3.3-4 (일: 직접 계산). 가운데 2 x 8 attention 가중치(weights) 행렬. l1은 f1, f2(0.183, 0.196)와 자기 자신 l1(0.218)에 주목하고, l2는 f3, f4(0.178, 0.191)와 l2(0.212)에 주목한다. 행 합은 1이고 시각 feature 쪽 가중치 합은 0.692와 0.700이다. 출력 o1 = (+0.4208, +0.4439), o2 = (-0.1155, +0.6044), 잔차를 더하면 l1' = (1.4208, 0.9439), l2' = (-0.6155, 1.6044). 입력이 6개든 100개든 출력은 항상 [2, 2](실제 [64, 1536])다.*
+
+**이 그림을 보는 순서 (일)**: 그림은 토이 크기(시각 feature 6개 f1..f6, latent 2개 l1, l2, 차원 d = 2)로 Perceiver Resampler의 한 번의 계산을 보여 준다. 왼쪽 입력은 K = V = [f1..f6 ; l1, l2](8개)와 Q = [l1, l2](2개)다. 가운데의 파란 히트맵이 2 x 8 attention 가중치로, 열 이름이 f1..f6, l1, l2이고 행 이름이 l1(query), l2(query)다. 오른쪽에는 행 합(1), "feature 쪽 가중치 합(0.692와 0.700)", 출력 o1, o2와 잔차를 더한 l1', l2'가 있다. 읽을 때 두 가지를 보자. 하나는 l1은 f1, f2에, l2는 f3, f4에 주목해 서로 다른 부분을 요약한다는 것이다. 다른 하나는 그림 한쪽의 문구대로 입력이 6개든 100개든 출력은 항상 2 x 2(실제는 64 x 1536)라는 것이다. 이 고정 길이 출력이 Resampler의 존재 이유다.
 
 **블록 2: GATED XATTN-DENSE.**
 
@@ -261,19 +269,27 @@ LM을 풀어서 학습하면 오히려 나빠졌다(표 3 viii: 처음부터 학
 
 *그림 3.3-9 (논문 2204.14198, Fig. 6). 학습(training) 중 층별 |tanh(gate)|의 변화(Flamingo-3B). 0에서 시작한 게이트가 층마다 다른 속도로 열리는 모습이다.*
 
+**이 그림을 보는 순서 (논문)**: 논문 Figure 6은 Flamingo-3B를 학습하는 동안 각 층의 게이트 값 tanh(gate)의 크기가 어떻게 변하는지를 그린 선 그래프 두 장이다. 왼쪽은 "Attention tanh gain"(cross-attention 뒤의 게이트), 오른쪽은 "FFW tanh gain"(피드포워드 뒤의 게이트)이고 세로축은 0에서 1.0까지, 범례의 선 색은 층 번호(layer 1, 2, 3, ...)다. 모든 선이 0 근처에서 출발한다. 게이트가 0이면 새로 끼워 넣은 층이 아무것도 더하지 않아 모델이 동결된 원래 언어 모델과 같게 동작하고, 학습이 진행되면서 게이트가 열린다. 오른쪽 FFW 게이트는 대부분의 층에서 빠르게 1.0 가까이 올라가고, 왼쪽 attention 게이트는 층마다 훨씬 느리고 제각각으로(대략 0.2에서 0.85) 올라간다. 읽을 때 "처음에는 LM을 건드리지 않고 시각 정보를 필요한 만큼 천천히 연다"는 설계 의도와, 층마다 열리는 속도가 다르다는 사실을 확인하자.
+
 #### 3.3 보강 2: 논문 그림 세 장
 
 ![Flamingo 논문 Fig. 4: GATED XATTN-DENSE 층](figures/10_paper_flamingo_fig4.png)
 
 *그림 3.3-10 (논문 2204.14198, Fig. 4). GATED XATTN-DENSE 층. 캡션: LM을 시각 입력에 조건화하려고 기존의 사전학습된 **동결 LM 층 사이에 새 cross-attention 층을 삽입**한다. 이 층의 키와 값은 시각 특징(visual features)에서 얻고 질의는 언어 입력에서 얻는다. 그림 3.3-5의 내부 구조와 같다.*
 
+**이 그림을 보는 순서 (논문)**: 그림은 왼쪽의 개요와 가운데의 확대도, 오른쪽의 코드로 이루어진다. 왼쪽 개요에서는 동결된 "LM layer" 바로 아래에 새 층 "GATED XATTN-DENSE"가 있고, 시각 입력 X가 옆에서 들어오며 언어 입력 Y가 아래에서 올라온다. 가운데 확대도는 이 층의 안쪽이며 아래에서 위로 읽는다. 맨 아래가 cross attention으로 K = V = [X](시각), Q = [Y](언어)이고 그 출력에 "tanh gating"을 곱해 더한다. 그 위에 tanh gating이 붙은 FFW가 있고, 그다음 위쪽에 눈송이 표시의 동결된 self attention과 FFW(원래 LM의 층)가 이어진다. 오른쪽 코드는 같은 일을 y = y + tanh(alpha_xattn) * attention(q=y, kv=x)와 y = y + tanh(alpha_dense) * ffw(y)로 쓰며, 주석이 "init at 0"이라고 밝힌다. 읽을 때는 새로 학습하는 부분이 연보라 상자(cross attention과 FFW와 두 게이트)뿐이고 원래 LM의 self attention과 FFW는 그대로 동결이라는 점을 확인하자.
+
 ![Flamingo 논문 Fig. 5: Perceiver Resampler](figures/10_paper_flamingo_fig5.png)
 
 *그림 3.3-11 (논문 2204.14198, Fig. 5). Perceiver Resampler 모듈. 캡션: 가변 크기의 시공간 시각 특징(visual features) 격자를 입력 이미지 해상도나 영상 프레임 수와 **무관한 고정 개수**의 출력 토큰(그림에서는 5개)으로 바꾼다. 학습되는 latent가 시각 특징과 이어 붙은 K, V에 cross-attention을 한다.*
 
+**이 그림을 보는 순서 (논문)**: 그림은 왼쪽 아래에서 시작해 위로 읽는다. 아래의 세 장의 프레임이 각각 Vision Encoder를 지나 패치 특징 격자가 되고, 프레임마다 시간 임베딩 t = 0, 1, 2가 더해진다(공간 위치 임베딩은 없고 시간만 더한다). 이 세 격자를 "flatten"으로 한 줄로 펴면 X_f가 된다. 오른쪽 아래의 "Learned latent queries"(그림에서는 5개의 연보라 칸)가 X다. 위쪽의 Perceiver Resampler 상자 안에서 Attention의 K = V = [X_f, X], Q = [X]로 latent가 시각 특징에 질문을 던지고, 그 위의 FFW가 이어지며 이 블록이 num_layers번 반복된다. 맨 위 화살표가 출력으로 latent 개수와 같은 5개(실제 모델은 64개)다. 오른쪽 코드는 x_f = x_f + time_embeddings, flatten, attention(q=x, kv=concat([x_f, x])), ffw 순서로 같은 일을 적는다. 읽을 때 입력 길이(프레임 수 x 패치 수)가 달라져도 출력은 latent 개수로 고정된다는 점과, 이 모듈이 질문 글을 전혀 보지 않는다는 점을 확인하자.
+
 ![Flamingo 논문 Fig. 7: interleaved 입력 처리](figures/10_paper_flamingo_fig7.png)
 
 *그림 3.3-12 (논문 2204.14198, Fig. 7). 이미지와 글이 섞인 입력의 처리. 웹 문서처럼 글 사이에 이미지가 끼어 있으면 먼저 이미지 위치에 `<image>` 태그를, 구간 끝에 `<EOC>` 같은 특수 토큰을 넣어 글을 처리하고, 이미지는 별도로 인코딩해 각 글 토큰이 마스크로 직전 이미지만 보게 한다. 그림 3.3-7의 마스크가 이것이다.*
+
+**이 그림을 보는 순서 (논문)**: 그림은 왼쪽에서 오른쪽으로, 아래에서 위로 읽는다. 왼쪽 "Input webpage"는 "Cute pics of my pets!", 강아지 사진과 "My puppy sitting in the grass.", 고양이 사진과 "My cat looking very dignified."로 된 웹 문서다. 아래쪽에서 이 문서가 <BOS> ... <image> ... <EOC>가 들어간 "Processed text"로 바뀌고 tokenization을 거쳐 글 토큰 줄이 된다. 오른쪽에서는 Image 1과 Image 2가 각각 Vision Encoder와 Perceiver Resampler를 지나 시각 토큰이 된다(K = V = [X]). 글 토큰 줄 바로 위의 숫자 0, 1, 2는 각 글 토큰이 보는 이미지 번호(직전 이미지)다. 맨 위의 "Masked cross attention" 격자에서 진한 파란 영역이 허용된 칸으로, 0번 토큰은 이미지를 보지 못하고 1번 토큰은 이미지 1만, 2번 토큰은 이미지 2만 본다. 읽을 때 이 마스크가 여러 장의 이미지가 섞인 입력에서도 각 글이 자기 직전 이미지에만 조건화되게 한다는 점을 확인하자.
 
 #### 스스로 점검 (3.3)
 
@@ -377,6 +393,8 @@ ITC는 query와 글이 따로 계산되므로 **둘 사이의 정보 누설이 �
 
 *그림 3.4-2 (논문 2301.12597, Fig. 2). 1단계의 Q-Former 구조와 세 가지 목적(ITC, ITM, ITG). 왼쪽이 구조, 오른쪽이 각 목적에 맞는 self-attention 마스크다.*
 
+**이 그림을 보는 순서 (논문)**: 그림은 두 부분이다. 왼쪽은 Q-Former의 구조다. 동결된 Image Encoder의 출력이 오른쪽(화살표 "for every other block")으로 들어와 왼쪽 하위 모듈의 Cross Attention에 연결된다. 왼쪽 하위 모듈은 아래에서 위로 Self Attention, Cross Attention, Feed Forward 순서이고 아래에 Learned Queries가 입력된다. 오른쪽 하위 모듈은 Self Attention과 Feed Forward이며 아래에 Input Text("a cat wearing sunglasses")가 들어간다. 두 Self Attention은 서로 층을 공유하고, 그 사이의 "Attention Masking" 화살표 위에 bidirectional, multimodal causal, uni-modal이라는 세 가지 마스크 이름이 있다. 위쪽 상자 Image-Text Matching, Image-Text Contrastive Learning, Image-Grounded Text Generation이 세 학습 목적이다. 오른쪽에는 Q(query 위치)와 T(글 위치)로 이루어진 4 x 4 격자 세 개가 있고 회색이 masked, 흰색이 unmasked이다. 읽을 때 같은 모듈이 마스크만 바꿔 세 가지 일을 한다는 점을 보자. 바로 아래의 직접 그린 5 x 5 토이가 같은 마스크를 숫자로 보여 준다.
+
 **블록 구조와 모양.**
 
 ![Q-Former 구조와 한 번의 계산](figures/10_diag_g1_qformer_blocks.png)
@@ -389,23 +407,33 @@ ITC는 query와 글이 따로 계산되므로 **둘 사이의 정보 누설이 �
 
 *그림 3.4-4 (일: 직접 그린 도식). query 2개 + 글 3토큰의 토이(5 x 5). ITC(uni-modal mask)는 query끼리, 글끼리만 보고 서로는 못 본다(허용 13/25): 둘이 서로를 보면 정답을 훔쳐볼 수 있기 때문이다. ITM(bi-directional)은 전부 본다(25/25): 짝 판정에는 모든 상호작용이 필요하다. ITG(multimodal causal)는 query는 query만, 글은 모든 query와 자기 앞의 글만 본다(16/25): 글을 만들 때 이미지 정보는 query를 통해서만 전달된다.*
 
+**이 그림을 보는 순서 (일)**: 5 x 5 격자 세 개가 나란히 있다. 행과 열의 이름은 Q1, Q2(query), T1, T2, T3(글 토큰)이고 행은 보는 쪽, 열은 보이는 쪽, 초록 칸은 허용(1)이다. 왼쪽 ITC는 query끼리, 글끼리만 보고 서로를 못 본다(허용 13칸). 가운데 ITM은 25칸 전부 허용이다. 오른쪽 ITG는 query는 query만 보고, 글은 모든 query와 자기 앞의 글만 본다(16칸). 각 격자 아래에 "허용 칸 / 25" 표기가 있다. 읽을 때 한 가지 질문을 던지면 된다. 왜 각 목적에서 이 마스크가 필요한가. ITC에서는 둘이 서로를 보면 정답을 훔쳐볼 수 있고, ITM은 짝 판정에 모든 상호작용이 필요하며, ITG에서는 글을 만들 때 이미지 정보가 query를 통해서만 전달되어야 한다.
+
 **2단계: LLM에 붙이기.**
 
 ![BLIP-2 2단계 입력 줄](figures/10_diag_g1_blip2_stage2.png)
 
 *그림 3.4-5 (일: 직접 그린 도식). (a) 디코더형 LLM(OPT): Q-Former 출력 Z [32, 768]을 FC(768 -> d_LLM, OPT-2.7B는 2560, OPT-6.7B는 4096)로 바꿔 soft prompt p1..p32로 글 앞에 붙인다. 손실(loss)은 정답 글 토큰에만 있다. 각 칸은 앞쪽 칸만 보므로 글은 soft prompt를 볼 수 있지만 soft prompt는 질문을 못 본다. (b) 인코더-디코더형 LLM(FlanT5): soft prompt와 prefix text를 인코더(양방향)에 넣고 suffix text를 디코더로 만든다(prefix 언어 모델링 손실). FC 출력 차원이 달라질 뿐 ViT, Q-Former, FC는 둘 다 같다.*
 
+**이 그림을 보는 순서 (일)**: 그림은 위아래 두 부분이다. 위 (a)는 디코더형 LLM(OPT)이다. Q-Former 출력 Z [32, 768]을 선형 층 FC(768 -> d_LLM, OPT-2.7B는 2560, OPT-6.7B는 4096)로 바꾸어 32개의 soft prompt로 글 앞에 붙인다. 입력 줄은 [32 + 프롬프트 + 정답, d_LLM]이고 soft prompt와 프롬프트 칸에는 손실이 없고 정답 글 칸에만 다음 토큰 손실이 걸린다. 각 칸이 앞쪽만 본다는 설명도 적혀 있다. 아래 (b)는 인코더-디코더형(FlanT5)으로, soft prompt와 prefix text가 양방향 인코더로 들어가고 디코더가 suffix text를 만든다(prefix 언어 모델링 손실). 읽을 때 두 점을 보자. LLM은 두 경우 모두 동결이다. 그리고 soft prompt는 질문을 못 보므로 32개 요약은 질문과 무관하게 같다.
+
 ![BLIP-2 논문 Fig. 3](figures/10_paper_blip2_fig3.png)
 
 *그림 3.4-6 (논문 2301.12597, Fig. 3). 2단계 생성 사전학습(pretraining). 위: 디코더형(OPT), 아래: 인코더-디코더형(FlanT5). 완전한 그림은 FC가 Q-Former 출력을 LLM 입력 차원에 맞추는 것을 보여 준다.*
 
-![BLIP-2 논문 Fig. 5: 표현 학습의 효과](figures/10_paper_blip2_fig5.png)
+**이 그림을 보는 순서 (논문)**: 논문 Figure 3은 2단계 생성 사전학습의 구조를 위아래 두 줄로 보여 준다. 위 줄은 "Bootstrapping from a Decoder-based Large Language Model (e.g. OPT)"이다. 왼쪽의 안경 쓴 고양이 사진이 눈송이 표시의 Image Encoder를 지나 Q-Former로 들어가고(아래에서 Learned Queries가 함께 들어간다), Q-Former 출력(색 칸 묶음)이 Fully Connected를 지나 LLM Decoder의 입력으로 붙는다. LLM Decoder도 눈송이(동결)이며 출력 글은 "a cat wearing sunglasses"다. 아래 줄은 "Encoder-Decoder-based LLM"이다. 같은 구성에서 LLM Encoder와 LLM Decoder가 둘 다 동결이고 출력 글이 앞부분을 제외한 "Suffix Text: wearing sunglasses"다. 읽을 때는 Image Encoder와 LLM이 얼어 있고 Q-Former와 Fully Connected만 학습한다는 점, 그리고 FC가 Q-Former 출력의 차원을 LLM 입력 차원에 맞춘다는 점을 보자. 앞의 직접 그린 도식이 같은 내용을 텐서 모양으로 쓴 것이므로 대응시켜 읽자.
+
+![BLIP-2 논문 Fig. 5: 표현 학습의 효과](figures/10_paper_blip2_fig5_fix.png)
 
 *그림 3.4-7 (논문 2301.12597, Fig. 5). 1단계 표현 학습(training)의 효과. 1단계를 생략하면 Q-Former가 모달리티 간극을 메우지 못해 제로샷 VQA 성능이 크게 낮아진다. 두 단계를 나눈 이유를 보여 주는 ablation이다.*
+
+**이 그림을 보는 순서 (논문)**: 이 이미지는 논문 Figure 5로 다시 잘라 낸 것이다(처음 잘라 둔 그림은 인접한 표 Table 3 부분이 들어가 있어 이 그림으로 바꾸었다). 같은 모양의 선 그래프가 두 장 있다. 왼쪽은 BLIP-2 ViT-G OPT6.7B, 오른쪽은 BLIP-2 ViT-G FlanT5-XL이고, 가로축은 2단계 학습의 반복 횟수(16k에서 80k iterations), 세로축은 제로샷 VQAv2 정확도다. 빨간 선은 "w/ representation learning"(1단계 표현 학습을 한 경우), 파란 선은 "w/o representation learning"(1단계를 생략한 경우)이다. 왼쪽 OPT에서는 빨간 선이 약 52에서 54로 오르는 반면 파란 선은 약 29에서 15 근처로 오히려 떨어진다. 오른쪽 FlanT5에서도 빨간 선이 약 59에서 63, 파란 선이 약 39에서 44로 격차가 20포인트 안팎으로 유지된다. 읽을 때 두 모델 모두에서 두 선이 만나지 않는다는 점, 즉 학습을 더 오래 해도 1단계 생략의 손해가 메워지지 않는다는 점을 보자. 이것이 BLIP-2가 두 단계로 나눈 이유다.
 
 ![BLIP-2 논문 Fig. 7: VQA 미세조정](figures/10_paper_blip2_fig7.png)
 
 *그림 3.4-8 (논문 2301.12597, Fig. 7). VQA 미세조정(fine-tuning) 구조: LLM이 Q-Former 출력과 질문을 입력으로 받아 답을 내고, **질문을 Q-Former에도 조건으로 준다**. 그래서 추출되는 이미지 특징이 질문과 더 관련 있게 된다. 사전학습(pretraining)/제로샷 설정과 다른 점이다.*
+
+**이 그림을 보는 순서 (논문)**: 그림은 위에서 아래로 읽는다. 왼쪽 "Input Image"(안경을 쓴 고양이)가 눈송이 표시의 동결된 Image Encoder를 지난다. 오른쪽 위에는 두 입력이 나란히 있다. "Queries"(색 칸들, 학습되는 query)와 "Question"("What is the cat wearing?")이다. 둘 모두 Q-Former로 들어간다. Q-Former의 출력은 Fully Connected 층을 지나 다시 색 칸들(시각 토큰)이 되고, 같은 질문이 한 번 더 아래쪽에서 동결된 LLM의 입력으로 들어가 답 "sunglasses"를 낸다. 이 그림의 요점은 질문이 두 곳, 곧 Q-Former와 LLM에 모두 들어간다는 점이다. 사전학습과 제로샷에서는 Q-Former가 이미지만 보고 32개 요약을 만들지만, 여기서는 질문도 함께 보고 이미지에서 질문과 관련된 특징을 뽑는다. 읽을 때 Fig. 3과 비교해 Q-Former에 글이 추가된 것이 유일한 차이임을 확인하자.
 
 ![InstructBLIP 논문 Fig. 3](figures/10_paper_instructblip_fig3.png)
 
@@ -430,6 +458,8 @@ ITC는 query와 글이 따로 계산되므로 **둘 사이의 정보 누설이 �
 ![BLIP-2 논문 Fig. 4: 지시 기반 제로샷 예시](figures/10_paper_blip2_fig4.png)
 
 *그림 3.4-10 (논문 2301.12597, Fig. 4). ViT-g와 FlanT5-XXL을 쓴 BLIP-2로 한 **지시 기반 제로샷** 이미지-글 생성의 선택된 예시. 캡션은 시각 대화, 시각 상식 추론(inference), 이야기 쓰기 등 폭넓은 능력을 보인다고 설명한다. 훈련 때 본 적 없는 지시를 LLM의 능력으로 따라 한다는 점이 BLIP-2의 매력이다. "선택된(selected) 예시"이므로 평균 성능이 아니라 가능한 능력의 사례다(일).*
+
+**이 그림을 보는 순서 (논문)**: Figure 4는 3 x 3으로 배치된 아홉 장의 대화 카드다. 카드마다 위에 사진, 그 아래에 사람(파랑 말풍선)의 질문이나 지시와 BLIP-2(주황 말풍선)의 답이 있다. 예를 들어 자동차 사진에는 "이 제품의 장점을 설명하라", 만리장성에는 "이 장소의 역사를 말해 달라", 거꾸로 선 집에는 "이 사진은 특이한가?"와 "집에서 어떻게 나가나?"(답: 옆면에 미끄럼틀이 있다), 닭에 놀란 남자 사진에는 감정과 이유, 피자 사진에는 재료와 첫 단계, 싱가포르 사진에는 도시와 이유가 이어진다. 캡션은 ViT-g와 FlanT5-XXL을 쓴 BLIP-2의 "선택된 예시"라고 밝힌다. 읽을 때는 시각 대화, 상식 추론, 이야기 쓰기 같은 지시를 따라 한다는 점과, 이것이 동결된 LLM의 능력이 이미지와 연결된 결과라는 점을 보자. 단 선택된 예시이므로 평균 성능이 아니라 가능한 능력의 사례이며, 틀린 답은 논문의 별도 그림에 있다(Fig. 6).
 
 #### 스스로 점검 (3.4)
 

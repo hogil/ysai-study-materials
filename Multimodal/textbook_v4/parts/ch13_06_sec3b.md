@@ -2,6 +2,8 @@
 
 **이 슬라이드가 말하는 것.** 제목 "Explicit memory"는 그대로이고 부제는 논문 제목 **"Latent Spatial Memory for Video World Models"**(LSM-World 논문, arXiv 2606.09828, 2026-06)다. 슬라이드는 이 논문의 **Figure 2 한 장**을 통째로 붙였다. 앞쪽(p9)에서 본 "명시적 메모리의 기본 흐름"을 **위쪽 그림**으로 다시 보여 주고, **아래쪽 그림**은 같은 일을 **latent 공간에서** 하는 개선판이다. 이 쪽의 요점은 **"명시적 메모리도 3D를 RGB 점으로 둘 필요는 없고, VAE latent를 3D 위치에 걸어 둘 수 있다"** 는 것이다. 슬라이드 11은 명시적 계열의 **최신 개선**을 보여 주는 쪽이다. (슬라이드 이미지)
 
+**이름에 대한 보충 (논문 초록, 이번 갱신).** 이 논문의 초록은 방법 이름을 **Mirage**라고 부른다("a latent-space spatial memory framework"). 본문이 LSM-World라고 적은 방법과 같은 논문이므로, p9 슬라이드의 "Mirage"는 다른 논문이 아니다. (논문 초록)
+
 ![p11 슬라이드 안의 그림(PDF에서 그대로 뽑음): 위 Spatial Memory for Video World Models, 아래 Latent Spatial Memory for Video World Models (Ours), 캡션](figures/13_p11_img_1.png)
 
 **그림 읽기 (위쪽, 기존 방식).** 건물 사진 -> **Encode** -> latent 격자(파랑). 위쪽 **3D Reconstruction**(빨강) 화살표가 사진을 **Spatial Memory**(RGB 점 구름)로 만든다. 메모리에서 **Render**(빨강) 해 **픽셀 해상도의 영상**(구멍이 뚫린 건물)을 만들고, 이것을 다시 **Encode**(빨강)해서 latent로 바꾼 뒤 **Decode**해 새 프레임을 얻는다. **Autoregressive Update**(점선)는 새 프레임을 메모리에 더한다. **아래쪽(제안, Ours):** 사진 -> **Encode** -> latent 격자 -> **Construct**(초록, 3D 위치에 latent를 걸어 만든다) -> **Latent Spatial Memory**(색이 입혀진 3D 점, 각 점이 RGB가 아니라 **latent 특징**을 들고 있음) -> **Readout**(초록, 목표 카메라 격자에 **latent 해상도로 바로 투영**) -> latent 격자(회색) -> **Decode** -> 새 프레임. 위쪽과 달리 **"Render -> Encode" 두 단계가 사라졌다.** 캡션 설명: "**위**: 기존 시스템은 메모리를 색 있는 점으로 저장하고 조건을 줄 때마다 래스터화-인코딩의 왕복 비용을 낸다. **아래**: latent 공간 메모리는 world-space 위치에 latent 특징을 저장하고 **단 한 번의 latent 해상도 투영**으로 읽어, 매 단계의 픽셀 공간 우회를 없애며 **캐시 크기를 VAE 압축률의 제곱만큼 줄인다**." (슬라이드 이미지, 논문)
@@ -27,6 +29,8 @@
 **이 슬라이드가 말하는 것.** 이 슬라이드도 논문 그림 두 장(왼쪽 큰 사례 그림, 오른쪽 시스템 전체 그림)이 전부다. 부제 **LiveWorld: Simulating Out-of-Sight Dynamics in Generative Video World Models**(arXiv 2603.07145)가 이 쪽의 핵심을 말한다. **시야 밖(out-of-sight)에서 일어나는 변화**를 시뮬레이션한다는 것이다. 슬라이드 10쪽의 명시적 메모리의 단점(움직이는 물체)을 **명시적 계열 안에서 푼 시도**다. 교수도 이 쪽을 "한계를 조금 해소하려 한 explicit 하나 더"라고 소개했고, 결과 영상은 보지 못했다고 밝혔다. 이 쪽은 슬라이드의 그림이 아주 빽빽해서 아래에서 **확대 네 장**으로 나누어 읽는다. (슬라이드 이미지, 강의)
 
 **먼저 LiveWorld가 푸는 문제를 말로.** 기존 비디오 세계 모델은 **세계가 관찰자 시야 안에서만 변한다**고 암묵적으로 가정한다. 물체가 시야를 벗어나면 그 상태는 메모리에 **"얼어붙은" 채** 남는다. 그래서 나중에 그 장소로 돌아가면 **그 사이에 일어났어야 할 일**이 반영되지 않는다. 예를 들어 소파 옆에서 강아지가 걷고 있었는데 카메라를 돌렸다가 돌아왔을 때 강아지가 그 자리 그 자세로 멈춰 있다. LiveWorld는 이것을 **out-of-sight dynamics** 문제로 이름 붙이고 풀려 한다. (논문)
+
+> 🎓 강의 메모: 교수는 이 쪽을 "익스플리시트 하나 더"라고 소개하며 오른쪽의 Dynamic Entity Evolution을 가리켰다. "SLAM을 쓴다고 되어 있는데, 비디오를 생성하고 있는 와중에 이 장면을 동시에 reconstruct해서 움직이는 애들도 이 메모리 상에서 움직이게 하고, 3D Dynamic Entity로 뽑아 따로 관리해서 앞서 들은 단점(움직이는 물체)을 조금 해소하려 한 것"이라고 했다. 이어 "이 결과는 제가 비디오를 보지 못했는데 궁금하신 분들은 한번 보시라"고 덧붙였다. 교수의 요약에는 이 논문의 핵심 표현인 시야 밖(out-of-sight) 진화가 나오지 않으므로 그 부분은 아래 논문 설명을 따른다. (강의, CLOVA 17:42-18:46)
 
 ![p12 슬라이드 안의 그림(PDF에서 그대로 뽑음), 오른쪽 시스템 전체 그림: 위에 입력/목표 프레임, 가운데 Dynamic Entities Evolution, Static Environment Accumulation, 오른쪽 State Adapter와 Video Diffusion Transformer](figures/13_p12_img_1.png)
 

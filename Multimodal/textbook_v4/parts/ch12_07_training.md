@@ -23,7 +23,7 @@ p26, p27, p28은 같은 레이아웃에 요소를 더하는 build다. **Stage 1*
 
 **무엇이 잘못될 수 있나** (일, 추정). 학습 데이터가 시연뿐이므로 RL token은 **시연이 지나간 장면**에서의 VLA 임베딩을 복원하도록 배운다. RL이 시작되면 actor가 만드는 행동 때문에 시연에서 보지 못한 장면(예: 시연보다 정렬이 더 어긋난 상태)이 나올 수 있다. 그런 장면에서도 RL token이 정보를 충분히 담는지는 논문에서 따로 확인하지 않았다(확인 불가). RL 중에는 RL token을 갱신하지 않으므로, 이 문제는 Stage 1에 쓴 시연의 범위에 달려 있다.
 
-> 🎓 강의 메모: 교수는 학습을 이렇게 설명했다. "이 밑에 있는 VLA 부분은 잠시 멈춰 놓고(녹취 표현), RL token을 만드는 encoder, decoder 부분을 학습한다." (슬라이드 p26의 불꽃은 encoder-decoder 상자에 붙어 있고 VLA 본체에는 아이콘이 없다. 여기서 말하는 '멈춤'은 VLA를 L_ro에 대해 고정한다는 뜻이다.)
+> 🎓 강의 메모 (CLOVA 42:56-43:46): 교수는 "구조 설명은 다 드렸고 이제 학습을 할 건데요"라며 이렇게 설명했다. "이 밑에 있는 VLA 부분은 잠시 멈춰 놓고", 학습 표시가 있는 encoder-decoder 쪽, 곧 RL token을 만드는 부분을 학습한다. 목표는 RL token이 재구성을 잘하면서도 차원을 엄청 낮추는, 즉 "압축을 잘했다가 decode를 잘하게 만드는" 것이다. (CLOVA는 이 대목을 "눈꽃송이를 있는 그에 있어서는"으로 적었다. 슬라이드 p26의 학습 표시는 불꽃이고 눈꽃송이(얼림)는 p28 Stage 2의 encoder-decoder에 있으므로 "불꽃이 있는 곳에서는"의 오인식으로 읽는다. 추정.) 슬라이드 p26의 불꽃은 encoder-decoder 상자에 붙어 있고 VLA 본체에는 아이콘이 없다. 여기서 말하는 '멈춤'은 VLA를 L_ro에 대해 고정한다는 뜻이다(논문은 Stage 1에서 VLA를 시연으로 선택적으로 미세조정하는 것도 허용한다. 12.2절). 이어서 "스테이지 2는 이 크리틱이랑 액터를 학습한다"고 했다.
 
 ### 7.2 Stage 2: Critic과 RL Policy를 학습한다 (p27)
 
@@ -63,7 +63,7 @@ p26, p27, p28은 같은 레이아웃에 요소를 더하는 build다. **Stage 1*
 3. **Critic Q_psi(불꽃)**: x와 Actor가 낸 **a_{1:C}** 를 받아 Q 값을 낸다. (Actor에서 Critic으로 향하는 화살표)
 4. 제목 **"Alternating training 'Critic' and 'RL Policy'"**: 두 네트워크를 **번갈아** 학습한다.
 
-> 🎓 강의 메모: 교수는 이 그림이 "약간 애매하게 되어 있다"고 하면서, 한때 VLA의 action chunk 쪽이 통째로 actor 역할을 하는 것처럼 설명했다. 이어서 "이 VLA 부분은 여기를 쓰는 게 아니고 RL token을 입력으로 받아서, **별도 네트워크**였죠. VLA가 뱉은 액션을 입력으로 받고... 처음 VLA가 뱉은 액션은 별로 안 좋은 액션이니 그걸 좀 고치도록 actor의 역할을 봤다"고 바로잡았다. **정리하면 actor는 VLA가 아니라 별도의 작은 네트워크이고, VLA의 행동을 입력으로 받아 고친다.**
+> 🎓 강의 메모 (CLOVA 43:46-44:32): 교수는 Stage 2를 설명하며 "이 policy는 이 action chunk가 바로 policy입니다. 이 그림이 약간 애매하게 돼 있는데 얘가 통째로 actor 역할을 하는 거예요"라고 한때 VLA의 action chunk 쪽이 actor인 것처럼 말했다. 그러나 곧이어 "그런데 이 VLA 부분을 쓰는 게 아니고 RL token을 입력으로 받아서 ... **네, 별도 네트워크입니다**. VLA가 뱉은 action sequence를 입력으로 받고 RL token을 입력으로 받아서, 처음 VLA가 뱉은 액션은 별로 안 좋은 액션이니까 그걸 좀 고치도록 actor의 역할을 맡겨 두고"라고 바로잡았다. 그리고 critic은 "state는 RL token에서 받고, action은 actor가 낸 것을 받아" 출력을 낸다고 했다. **정리하면 actor는 VLA가 아니라 별도의 작은 네트워크이고, VLA의 행동을 입력으로 받아 고친다.**
 
 **주황 형광펜으로 강조된 논문 문장** (슬라이드 이미지, 논문 IV-B절): "Notably, **rather than generating actions from scratch**, the RL actor pi_theta(. | x, a~_{1:C}) is trained to **refine action sequences a~_{1:C}** (referred to as action chunks) **proposed by the VLA**." 즉 actor는 **처음부터 행동을 만들지 않고** VLA가 제안한 행동 chunk를 **다듬는다**. 이 한 문장이 이 방법의 핵심이다.
 
@@ -133,7 +133,7 @@ actor의 손실은 두 항이다(식 (5)).
 
 슬라이드의 표기 "BC regularizer (Behavior cloning)"는 이름 때문에 **시연 데이터로의 모방**처럼 읽히지만, 정규화의 목표는 **VLA가 샘플한 참조 ã**다(식의 ã ~ pi_vla). 다만 **사람 개입 구간**에서는 참조가 **사람의 행동**으로 바뀌어 저장되므로(알고리즘 1의 11행) 그 전이에서는 사람의 행동 쪽으로 당긴다.
 
-> 🎓 강의 메모: 교수는 "이 RL만 붙여서는 actor의 refinement가 너무 딴짓을 하게 될까 봐 밑에 Behavior Cloning objective를 넣어 놨다"고 하고, 이 behavior cloning은 다른 말로 imitation learning이며 "actor가 낸 액션과 action chunk(VLA)가 낸 액션의 차이를 재서 **너무 많이 달라지지 마라**"고 거는 것이라고 설명했다.
+> 🎓 강의 메모 (CLOVA 46:39): 교수는 "이 RL만 붙여서는 actor의 refinement가 너무 딴짓을 하게 될까 봐 밑에 Behavior Cloning objective를 넣어 놨다"고 하고, 이 behavior cloning은 다른 말로 imitation learning이며 "actor가 낸 액션과 action chunk(VLA)가 낸 액션의 차이를 재서 **너무 많이 달라지지 마라**"고 거는 것이라고 설명했다.
 
 **이 선택이 의미하는 것** (일). beta는 **sample-efficiency와 최종 성능**을 맞바꾼다. beta가 크면 학습이 안전하고 빠르게 시작하지만 VLA 근처를 벗어나지 못해 **최종 성능의 상한**이 낮다. beta가 작으면 상한은 높지만 critic이 아직 부정확한 초기에 **엉뚱한 행동**으로 이탈할 위험이 크다. 논문은 "정규화 + 참조 입력 + (뒤에 볼) 참조 dropout"으로 이 둘을 동시에 잡으려 한다. 이 장의 결과(Ethernet에서 사람보다 빠른 정책)는 beta가 "개선 여지를 완전히 막지는 않는다"는 증거이기도 하다. 정확한 beta 값은 논문에 없다.
 
@@ -149,7 +149,7 @@ actor가 ã를 입력으로도 받고 정규화로도 따르면 그냥 **ã를 �
 
 #### 7.3.6 번갈아 학습(alternating)
 
-> 🎓 강의 메모: 교수는 "이 critic과 actor가 joint 학습이 되는 게 아니라 **alternating**으로, critic 한 번 actor 한 번... 엄밀하게는 critic이 두 번인가 여러 번이고 actor를 한 번씩"이라고 했다. GAN에서 discriminator를 여러 번, generator를 한 번 학습하던 방식에 비유했고, "critic이 점수를 잘 매겨야 actor가 학습할 수 있으니 **critic을 먼저 어느 정도 학습**해 놓고 그걸로 actor를 학습한다"고 했다.
+> 🎓 강의 메모 (CLOVA 44:32-46:39): 교수는 "이 critic과 actor가 joint 학습이 되는 게 아니라 **alternating**으로, critic 한 번 actor 한 번... 엄밀하게는 critic이 두 번인가 여러 번이고 actor를 한 번씩"이라고 했다. GAN에서 discriminator를 여러 번, generator를 한 번 학습하던 방식에 비유했고, "critic이 점수를 잘 매겨야 actor가 학습할 수 있으니 **critic을 먼저 어느 정도 학습**해 놓고 그걸로 actor를 학습한다"고 했다.
 
 **논문의 확인** (논문 V절): "실제로는 **critic을 2번 갱신할 때 actor를 1번** 갱신하고, 워밍업 직후에 곧 학습을 시작한다." 교수의 "critic이 두 번인가"가 맞았다. TD3의 **지연된 정책 갱신**(기초 2.3)과 같은 계열이다. 교수의 직관은 "채점자(critic)가 어느 정도 믿을 만해야 선수(actor)에게 쓸모 있는 피드백을 준다"는 것이다.
 
