@@ -70,6 +70,10 @@ E||Z_0 - Z_1|| = Length( (c~d) 평행한 새 쌍들 )  <=(*)  Length( (b) 재배
 
 ![p40 크롭 b: 비교용 작은 그림 (a)와 (b)](figures/02_p40_crop_b.png)
 
+두 패널 모두에서 보라색은 소스 군집, 빨강은 타겟 군집이다. 선의 색(파랑, 초록)만 구분하고 군집의 위치는 그림 전체에서 동일하다. 그러므로 두 패널의 차이는 오직 **선들이 어떻게 이어졌는가**(짝짓기)이다.
+
+크롭 b에서 왼쪽(a)은 `X_0`와 `X_1`을 직접 잇는 선들로 교차하고, 오른쪽(b)은 같은 끝점을 학습된 flow로 이은 것으로 교차가 없다. 증명 스케치 `Length(c~d) <= Length(b) = Length(a)`에서 (a)와 (b)가 같은 길이임을 `Just rewiring`이, (b)에서 (c~d)로 가며 줄어듦을 `Triangle inequality`가 설명한다. 각 라벨이 어느 부등호에 대응하는지 짝지어 읽자.
+
 오른쪽 위의 작은 그림은 증명 스케치 속 두 패널을 크게 다시 보여 준 것이다. (a) `X_0, X_1`(보라/빨강 군집)과 교차하는 선들, (b) `Z_0, Z_1`과 재배선된 모양. 이 그림은 슬라이드 p37의 두 패널과 같다. 증명 속 `(*)`와 `(**)`가 어느 패널에서 어느 패널로 가는 단계인지 짝을 짓는 용도로 쓰인다.
 
 ![p41 Property - Straightness: k-rectified flow Z^1, Z^2, Z^3로 갈수록 직선, (d) transport cost와 straightness 그래프](figures/02_p41.png)
@@ -79,6 +83,10 @@ E||Z_0 - Z_1|| = Length( (c~d) 평행한 새 쌍들 )  <=(*)  Length( (b) 재배
 슬라이드 p41의 제목은 "Property - Straightness"이다. 위 문장(논문): **"Reflow, straightening, fast simulation. As shown in Figure 3, when we recursively apply the procedure `Z^{k+1} = RectFlow((Z_0^k, Z_1^k))`, the paths of the k-rectified flow `Z^k` are increasingly straight, and hence easier to simulate numerically, as k increases. This straightening tendency can be guaranteed theoretically."** 그림 네 개가 있다. (a) The 1st rectified flow `Z^1` = RectFlow((X_0, X_1)): 별 모양으로 엉킨 곡선, (b) Reflow `Z^2` = RectFlow((Z_0^1, Z_1^1)), (c) Reflow `Z^3` = RectFlow((Z_0^2, Z_1^2)), (d) Transport cost, Straightness 그래프. 아래에 "curved <-> straight" 화살표가 있다. (슬라이드)
 
 ![슬라이드 p41의 원본 그림: Z^1, Z^2, Z^3의 경로와 transport cost/straightness 곡선](figures/02_raw41_1.png)
+
+이 원본 그림의 (d)는 슬라이드에서는 따로 크롭하여 보여 준다(바로 아래). 먼저 (a)-(c)의 점들이 모두 같은 소스와 타겟을 쓴다는 점을 확인하자. 달라지는 것은 오직 reflow 횟수다.
+
+그림 (a)-(c)에서 파란 선은 소스에서 타겟 쪽으로 가는 선, 초록 선은 반대 방향이다. (a)에서는 두 색의 선이 휘고 엉켜 있으나 (c)에서는 거의 직선의 방사형 배치가 된다. 휘어진 정도가 눈에 띄게 줄어드는 것이 reflow 반복의 효과이며, 그 정량화가 오른쪽 그래프 (d)이다.
 
 **(슬라이드 안의 원본 이미지)** (a)-(c)는 육각형 모양으로 배치된 군집들(보라색 소스 6개, 빨간 타겟 6개 정도)을 잇는 경로다. (a) `Z^1`에서는 경로들이 중앙에서 복잡하게 엉켜 휘어 있고, (b) `Z^2`에서는 휘어짐이 크게 줄어 직선에 가까운 선들이 되며, (c) `Z^3`에서는 거의 곧은 선들이다. 빨간 점은 경로 위의 중간 점이다. (d) 그래프는 가로축이 reflow step(0-20), 세로축이 0-1이고 두 곡선이 있다. 크롭으로 자세히 보자.
 

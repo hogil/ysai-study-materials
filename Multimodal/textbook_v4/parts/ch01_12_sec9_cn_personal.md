@@ -32,9 +32,14 @@
 
 슬라이드 왼쪽 "Input images"는 주황색 배경 앞에서 찍은 같은 코기 강아지 사진 4장이다. 오른쪽은 이 강아지가 "in the Acropolis"(아크로폴리스에서), "swimming"(수영하며), "sleeping"(자며), "in a doghouse"(개집 안에서), "in a bucket"(양동이 안에서), "getting a haircut"(이발을 받으며)인 장면의 이미지들이다. 윗줄에 "우리집 강아지가 ..."(우리 집 강아지가 ...)이라고 적혀 있고, 출처는 "Ruiz+, DreamBooth: Fine Tuning Text-to-Image Diffusion Models for Subject-Driven Generation"이다. 결과 이미지 속의 강아지는 모두 입력 사진과 같은 얼굴 무늬(흰 주둥이, 주황과 흰 털)를 가진 같은 강아지로 보이고, 장면(그리스 신전, 물속, 이발소)은 입력에 없던 새로운 것이다.
 
+<!--adds:p47-->
+**DreamBooth의 비용과 평가를 알아 두자**(일: 일반 지식, 논문 본문 세부는 이번 판에서 읽지 않았다). 이 방식은 대상마다 모델을 미세 조정하므로 대상이 100명이면 모델 사본(또는 어댑터)이 100개 필요하다. 그래서 후속 연구들이 이를 가볍게(LoRA 같은 소형 어댑터) 하거나, 미세 조정 없이 한 번에 대상을 반영하는 방법으로 발전했다. 식별자로는 사전학습 모델이 다른 뜻으로 거의 쓰지 않는 드문 토큰을 쓴다고 알려져 있다. 이미 의미가 붙은 단어를 쓰면 그 단어의 기존 의미와 섞이기 때문이다.
+
+평가는 두 질문으로 나뉜다고 알려져 있다. "결과 속의 대상이 입력과 같은 대상인가"(대상 충실도)와 "프롬프트의 장면과 맞는가"(텍스트 정합)다. 둘은 서로 줄다리기를 한다. 대상에 너무 맞추면 새 장면을 못 그리고, 장면에 너무 맞추면 대상이 달라진다. p.47의 장면들(아크로폴리스, 개집, 이발)은 대상 충실도를 유지하면서 장면을 크게 바꾼 예이므로 두 요구가 동시에 잘 충족된 것을 보여 준다.
+
 **DreamBooth의 방법**(논문 초록과 Fig. 3). 대상의 사진 3~5장(논문 Fig. 1 캡션: "typically 3-5 images")으로 사전학습된 텍스트-이미지 모델을 **미세 조정**하여, **고유한 식별자(unique identifier)를 그 대상에 연결(bind)**한다. 예를 들어 "A [V] dog"라는 문장에서 [V]가 식별자다. 미세 조정이 끝나면 "A [V] dog in the Acropolis"처럼 [V]를 프롬프트에 넣어 그 대상을 새 장면에 그릴 수 있다. 이 때문에 파라미터 안에 "이 대상"이 저장된다. 또 **class-specific prior preservation loss**(클래스 특정 사전 보존 손실)를 함께 쓴다. 모델이 이미 가진 "강아지 일반"에 대한 지식을 미세 조정 중에도 보존하여, 모델이 모든 강아지를 이 한 마리로만 그리는 문제를 막는다.
 
-![DreamBooth 논문 Fig. 3: 입력 이미지 3~5장과 "A [V] dog"로 미세 조정(빨강 잠금: 원래 모델, 노랑: 미세 조정 중인 모델), 재구성 손실과 클래스 보존 손실](figures/01_paper_db_fig3.png)
+![DreamBooth 논문 Fig. 3: 입력 이미지 3~5장과 A V dog 프롬프트로 미세 조정(빨강 잠금: 원래 모델, 노랑: 미세 조정 중인 모델), 재구성 손실과 클래스 보존 손실](figures/01_paper_db_fig3.png)
 
 **(논문 Ruiz 외, Fig. 3)** 왼쪽 위 사각형이 입력 사진 3장(털이 긴 초우초우 계열 개)이다. 오른쪽 위 노란 모래시계 모양이 미세 조정되는 "Text -> Image" 모델이고, 프롬프트는 "A [V] dog"다. 노이즈 이미지가 들어가 출력이 입력 사진과 비슷해지도록 **Reconstruction Loss**(위쪽 점선 화살표)를 준다. 아래의 노란 모델은 "Shared Weights"(가중치 공유)로 연결되어, 프롬프트 "A dog"(식별자 없이 클래스 이름만)로 만든 일반 강아지 이미지가 **원래 모델(빨간 잠금 모델)이 같은 프롬프트로 만든 이미지와 같게 유지**되도록 **Class-Specific Prior Preservation Loss**(아래 점선)를 준다. 읽을 점: 위쪽이 "이 대상을 외워라", 아래쪽이 "일반 개념은 잊지 마라"다. 두 손실의 균형이 DreamBooth의 설계다.
 
@@ -42,9 +47,17 @@
 
 왼쪽 "Reference"는 회색 고양이 한 장이다. 오른쪽 8장은 같은 고양이로 보이는 회색 고양이가 장면마다 바뀐 것이다. 위 줄은 "A photo of cat as a medieval scribe, writing a manuscript in a candlelit room"(촛불 방의 중세 필경사), "A photo of cat dressed as a pirate, searching for treasure on a tropical island"(열대 섬의 해적), "A photo of cat in a bright circus costume, performing acrobatics under a big top"(서커스 의상), "A photo of cat in a racing suit, driving a Formula 1 car on a track"(F1 카 운전)이고, 아랫줄은 "A cat reading books in an educational institution logo style"(로고 스타일), "A cat in a dramatic action scene in retro comic book style"(복고 만화풍), "A cat on an epic quest in pixel art style"(픽셀 아트풍), "A cat fragmented into digital pixels in digital glitch art style"(글리치 아트풍)이다. 출처는 "Lee+, Direct Consistency Optimization for Compositional Text-to-Image Personalization"이다. 여기서 눈에 띄는 점은 **실사 장면뿐 아니라 화풍(로고, 만화, 픽셀 아트)까지** 한 장의 참조 고양이로 변주한다는 것이다.
 
+<!--adds:p48b-->
+이 쪽의 장면들은 고양이의 자세가 장면마다 크게 다르다는 점도 볼 만하다. 필경사는 앉아 글을 쓰고, F1 카 안에서는 핸들을 잡고, 서커스에서는 허공을 날며, 만화에서는 달린다. 외모(회색 털, 얼굴)는 유지되는데 자세와 복장은 장면에 맞게 자유롭게 바뀐다. 개인화가 요구하는 것은 **정체성은 고정하고 나머지는 자유롭게**라는 것이고, 이것이 7절의 "한 단어만 바꾸기"의 반대 방향이다. 거기서는 구도는 고정하고 내용을 바꿨다면, 여기서는 대상은 고정하고 구도와 장면을 바꾼다.
+
+<!--adds:p48-->
+**"절충의 전선(Pareto frontier)"이라는 말.** DCO 논문의 초록은 이 방법이 대상(또는 스타일) 일관성과 이미지-텍스트 정합 사이의 "더 우수한 파레토 전선"에 위치한다고 말한다(논문 초록). 숫자 예(일: 필자의 토이)로 보자. 방법 A는 (일관성 0.80, 정합 0.60), 방법 B는 (일관성 0.75, 정합 0.70)이라고 하자. A는 일관성이 높고 B는 정합이 높아 어느 한쪽이 모든 면에서 낫지 않다. 둘 다 전선 위의 점이다. 방법 C가 (0.82, 0.72)라면 A와 B를 모두 앞서므로 C가 전선을 앞으로 민 것이다. "더 우수한 전선"이란 이런 C 같은 점들이 많다는 뜻이다. 한 숫자로 우열이 가려지지 않고 두 목표를 모두 보아야 한다는 점이 이 말의 요지다.
+
+또 하나 눈여겨볼 점은 **합치기(merge)** 능력이다. 논문은 따로 미세 조정한 "대상 모델"과 "스타일 모델"을 간섭 없이 합칠 수 있다고 주장한다(초록). 그러면 "내 고양이(대상) + 픽셀 아트 스타일"을 새로 학습하지 않고 만들 수 있다. 슬라이드 아랫줄의 로고풍, 복고 만화풍, 픽셀 아트풍, 글리치 아트풍 장면이 이런 조합의 예로 읽힌다(해석).
+
 이 논문(DCO)이 풀려는 문제는 논문 초록에 따르면 이렇다. 몇 장의 개인 사진으로 미세 조정된 텍스트-이미지 모델은 높은 일관성을 보이지만 **견고하지 않다.** 사전학습 모델의 다른 개념이나 다른 미세 조정 모델과 잘 조합되지 않는다. 그래서 **미세 조정된 모델이 사전학습 모델에서 벗어나는 정도를 제어하는** 새 손실(Direct Consistency Optimization)을 제안한다. 그러면 사전학습의 지식이 유지되어, 대상 일관성과 텍스트 정합 사이의 절충에서 더 좋은 지점에 놓인다. 또 따로 미세 조정한 "대상 모델"과 "스타일 모델"을 간섭 없이 **합칠** 수 있다(논문 초록). 위 슬라이드의 여덟 장면이 그 조합 능력의 시연으로 읽힌다(해석).
 
-![p49 Personalization / Customization (Multi-subject): 두 참조 [V1], [V2]를 함께 넣은 네 장면](figures/01_p49.png)
+![p49 Personalization / Customization (Multi-subject): 두 참조 V1, V2를 함께 넣은 네 장면](figures/01_p49.png)
 
 부제는 "Multi-subject"(다중 대상)다. 왼쪽 "References"는 [V1](선글라스와 꽃무늬 셔츠를 입은 갈색 토끼 비슷한 캐릭터)과 [V2](푸른 털의 둥근 눈을 한 너구리/고슴도치 비슷한 캐릭터)다. 오른쪽 네 장은 두 캐릭터가 함께 나오는 장면이고 아래 프롬프트는 순서대로 "[V1] and, [V2] wearing sunglasses, lying on sunbed"(선글라스를 쓰고 일광욕 의자에 누워), "[V1] and [V2] as astronaut, floating on the moon"(우주인으로 달에서 떠다니며), "[V1] and, [V2] riding on sleigh, snowy mountain"(눈 덮인 산에서 썰매를 타며), "[V1] and [V2] taking a selfie in front of Gyeongbokgung"(경복궁 앞에서 셀카)이다. 출처는 "Jang+, MuDI: Identity Decoupling for Multi-Subject Personalization of Text-to-Image Models"다.
 
