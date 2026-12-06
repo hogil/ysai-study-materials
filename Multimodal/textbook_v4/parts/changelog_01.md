@@ -23,3 +23,9 @@ Attendance rule "자동 F(학칙)" -> transcript word is a recognition error, re
 2. p.5: whether all 12 images are generated is inferred from their reuse in p.15-17; p.12 right-hand axis meaning is inferred; p.36 "Consistent" row (FLUX itself vs a method) and its source paper unknown; p.37 identity consistency not judgeable from the thumbnail.
 3. Not found or only abstract-level: Kwon+ (p.50) arXiv id, Flux paper, Mochi details, StyleAlign/IP-Adapter/DB-LoRA/StyleDrop (one-line descriptions are general knowledge); REPA, SDXL, SD3, DCO, MuDI, Pyramidal Flow, MeshFormer, DreamGaussian4D were read at abstract level only. Gender readings in p.56-58 are the author's visual impression of small images, separated from the lecturer's words.
 4. The arXiv API was rate-limited during the work; PDFs were fetched directly instead.
+
+## 보강 이력 (round D)
+- `## 시험 대비 총정리`(A. 개념 / B. 계산 10문항 / C. 서술형 뼈대 6문항 / D. 흔한 함정) 유지. 추가(part: ch01_15_summary_exam_end.md): `### 한 쪽 요약`, `### 꼭 구분할 것`(표 4개: 규칙/판별/생성, score/노이즈/속도, diffusion/flow matching, 조종 기법별 학습/고정과 득실), `### 예상 질문과 모범 답안`(8문항: 계산/추적, 비교, 한계; 기존 C의 뼈대와 겹치지 않는 유형), `### 자주 틀리는 포인트`(12항목, 기존 D에 없는 `자주 헷갈리는 점` 항목만).
+- `### 직접 풀어 보기`는 기존 `B. 손으로 풀 수 있는 계산`(10문항)이 같은 역할이라 추가하지 않음. Part B 그림 없음.
+- 새 사실/숫자 없이 장 안의 값만 사용. 크기 366 KB -> 384 KB. 슬라이드 감사: thin 0, stacked 0, thin extra 0.
+- 백업: parts/backup_round_d/01_01_intro.md, 01_ch01_15_summary_exam_end.md.

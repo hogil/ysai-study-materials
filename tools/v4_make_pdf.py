@@ -25,7 +25,7 @@ body { font-family: 'Malgun Gothic','Noto Sans KR','Segoe UI','Segoe UI Emoji','
   font-size: 10pt; line-height: 1.6; color: #1d1d1f; margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
 h1,h2,h3,h4,h5 { font-weight: 700; line-height: 1.3; page-break-after: avoid; break-after: avoid; }
 h2 { font-size: 17pt; color: #0b3d6e; border-bottom: 2px solid #0b3d6e; padding-bottom: 3pt;
-  margin: 0 0 10pt; page-break-before: always; break-before: page; }
+  margin: 20pt 0 10pt; page-break-before: auto; break-before: auto; }
 h3 { font-size: 13.5pt; color: #174f86; margin: 18pt 0 6pt; border-left: 4px solid #4a90c8; padding-left: 7pt; }
 h4 { font-size: 11.5pt; color: #222; margin: 14pt 0 4pt; }
 h5 { font-size: 10.5pt; margin: 10pt 0 3pt; }
@@ -34,7 +34,7 @@ ul,ol { margin: 0 0 7pt; padding-left: 1.5em; }
 li { margin: 1.5pt 0; }
 a { color: #0b5cad; text-decoration: none; }
 hr { border: 0; border-top: 1px solid #ccc; margin: 12pt 0; }
-img { display: block; max-width: 100%; max-height: 235mm; width: auto; height: auto; margin: 6pt auto;
+img { display: block; max-width: 90%; max-height: 140mm; width: auto; height: auto; margin: 6pt auto;
   page-break-inside: avoid; break-inside: avoid; }
 p > img:only-child { margin: 8pt auto; }
 td img, th img { margin: 2pt auto; }
@@ -62,7 +62,7 @@ math[display="block"] { display: block math; margin: 8pt 0; text-align: center; 
 #cover h1 { font-size: 25pt; color: #0b3d6e; margin: 6pt 0 10pt; line-height: 1.3; }
 #cover .sub { color: #555; font-size: 10.5pt; margin-bottom: 18pt; }
 #toc-wrap h2 { page-break-before: auto; break-before: auto; font-size: 13pt; margin-top: 0; }
-nav#TOC { page-break-before: always; break-before: page; }
+nav#TOC { page-break-before: always; break-before: page; page-break-after: always; break-after: page; }
 nav#TOC > h2 { page-break-before: auto; font-size: 15pt; }
 nav#TOC > h2 { margin-bottom: 6pt; }
 nav#TOC ul { list-style: none; padding-left: 0; margin: 0; font-size: 9pt; line-height: 1.35; }

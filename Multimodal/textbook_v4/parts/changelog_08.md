@@ -37,3 +37,9 @@ p1 (title), p37 ("Next week: Quiz 2, audio-video models", one line of scheduling
 2. Not stated in the papers: UniPi inverse-dynamics input (one frame or two), conv channel counts, how text enters the U-Net; PhysWorld real-robot model, how object poses are obtained at deployment, dimension of d_pre, accuracy of VLM mass estimates.
 3. Slide p14 photo is not from the UniPi paper (CLEVR-like, source unknown); p24 citation text is low-resolution (authors' spelling unconfirmed); p16 bar vs Table 1 (41 vs 46.1).
 4. PPO, Imagen-Video cascade remarks and the sim-to-real error chain are supplements/inference (tagged 일/추정).
+
+## 보강 이력 (round D)
+- `## 시험 대비 총정리` 유지(A-E 그대로). 추가한 소절 4개(part: ch08_15_end.md): `### 한 쪽 요약`(요약표 + 한 줄 이유 + 식 3개 + 열린 문제), `### 꼭 구분할 것`(표 4개: UniPi 3층, 70/82/77.1 지표 구분, PhysWorld 재구성 용어, 모델 종류/개방-폐루프), `### 예상 질문과 모범 답안`(10문항, 기존 B의 7문항과 겹치지 않는 유형: 정의, 비교, 이유, 그림 읽기, 한계), `### 자주 틀리는 포인트`(12 항목, 15개 `자주 헷갈리는 점` 상자와 부록 B 정정에서).
+- `### 직접 풀어 보기`는 기존 `C. 계산 문제와 해답`(10문항)이 같은 역할이라 추가하지 않음. Part B 그림 없음.
+- 새 숫자/식/출처는 없고 모두 장 안의 값을 옮김. 크기 301 KB -> 318 KB. 슬라이드 감사: thin 0, stacked 0, thin extra 0.
+- 백업: parts/backup_round_d/08_08_physical_ai.md, 08_ch08_15_end.md.

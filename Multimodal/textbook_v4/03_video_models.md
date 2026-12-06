@@ -1439,6 +1439,66 @@ p47은 p25의 표를 **채운 최종판**입니다. 표를 칸별로 읽으면 �
 
 > 이 절은 **필자가 만든 학습 가이드**이며 교수가 공지한 출제 범위가 아닙니다. 전사에는 교수가 이 주제의 시험 범위를 직접 말한 구간이 **없습니다**(퀴즈가 다음 주에 있다는 일정 안내뿐). 전사는 자동 인식이라 틀렸을 수 있습니다. 아래는 교수가 반복해서 강조한 것과 슬라이드 구조상 중심인 것에 대한 필자의 판단입니다.
 
+### 한 쪽 요약
+
+**큰 줄기.** 비디오는 이미지에 시간 축이 더해진 데이터라 연산량과 데이터가 폭증합니다. 첫 해법은 이미지 모델을 얼리고 시간 층만 끼워 넣는 **inflation**(AnimateDiff, Video LDM, HARIVO)이었고, 그 한계 세 가지(프레임별 2D VAE는 시간 중복을 못 줄임, factorized attention은 대각선을 직접 못 봄, 얼린 prior는 움직임 크기를 제한)를 푸는 것이 **video-native 설계**입니다. 네 축은 Latent(3D causal VAE, 8x 공간, 4x 시간, 16채널), Architecture(patchify + full 3D attention DiT, Flash attention 덕, "not because it is cheap"), Conditioning(cross-attention 대 in-context), Data(VLM recaption + 움직임/미관/오버레이 필터)입니다. 조건은 **무엇(content, appearance, structure, viewpoint, motion, dynamics) x 언제(한 번 / 프레임별 open loop / 프레임별 closed loop)**로 정리하고, closed loop(action이 프레임 뒤에 도착)가 월드 모델로 가는 다리입니다.
+
+| 모델/방법 | 핵심 장치 | 한 줄 이유 |
+|---|---|---|
+| HARIVO(ECCV 2024, 교수 연구실) | Mapping network, `L_reg`, TRS loss, decoupled contrastive loss, frame-wise token(`K=3`), MG sampling(`α=40`) | 이웃 프레임 노이즈가 무상관이라 mapping이 필요하고, 능력 보존(`L_reg`)/구조 연속성(TRS)/의미 일관성(DC)을 보조 loss가 지킨다. 교수: 아키텍처보다 loss가 중요 |
+| Video-native(CogVideoX, HunyuanVideo, LTX-Video, Wan) | 3D causal VAE, patchify + DiT, v-prediction 또는 flow matching, VLM recaption | 시간 압축(토큰 3.9배 감소, attention 15배 감소)과 직접 학습으로 세 한계를 푼다 |
+| 텍스트 + prompt rewriter | 짧은 사용자 문장을 긴 학습 캡션 문체로 | 학습은 긴 VLM 캡션, 추론은 짧은 문장이라 분포 불일치 |
+| 첫 프레임(I2V), FLF | 첫 프레임(+0 채움)을 VAE로 인코딩해 잡음 latent와 채널 concat | 데이터가 거의 공짜, 대신 시작 장면 고정 |
+| ControlNet식(pose, depth, flow) | 프레임별 control map, 복제 branch + zero conv | 구조 전달이 정확, 모델 2배 |
+| Motion Prompting(CVPR 2025 Oral) | 궤적별 무작위 임베딩을 `(T,H,W)`에 래스터화 + ControlNet | 임의 개수 궤적, 모델 2배, 외형 정보 없음 |
+| Wan-Move(NeurIPS 2025) | 첫 프레임 feature를 궤적 따라 복제 + 채널 concat, DiT 파인튜닝(Wan-I2V-14B) | 보조 모델 없이 작고 효율적, 외형 포함 |
+| 카메라 | 절대(Plücker `(d, o×d)`) 대 상대(PRoPE, Relative Ray) | 상대 표현이 좌표계에 덜 종속(일반화), 구현은 복잡 |
+
+**숫자.** 121프레임 720p 비디오는 334,540,800 값, latent는 `1+(F−1)/4`로 31프레임, `[31, 90, 160, 16]` = 7,142,400(46.8배 압축). 패치 2x2 후 111,600 토큰. full 3D 대 factorized 비용 30.7배(`S=3600, T=31`), 2D VAE 대 3D VAE의 full attention 15.2배. in-context 추가 비용은 텍스트 512일 때 영상 self-attention 대비 +0.92%. HARIVO ablation FVD 1934.72 -> 1099.33 -> 1001.41 -> 922.67 -> 787.87. Wan-Move 격자 131,040칸 중 210칸(0.16%)이 궤적 10개의 최대 점유.
+
+**평가.** FVD(낮을수록 좋음, I3D feature의 Fréchet 거리), CLIPSIM(높을수록 좋음, 프레임 단위라 움직임을 못 봄), VBench 16차원, Wan-Bench 14차원(차원마다 승자가 다름), 사람 평가, 조건 제어에는 EPE(궤적 끝점 오차, 픽셀)와 PSNR. 한 지표에 의존하지 말고, 벤치마크 제작자가 자기 모델을 평가하는 문제와 서로 다른 벤치마크의 숫자를 직접 비교하지 못하는 점을 조심합니다.
+
+### 꼭 구분할 것
+
+**① 조건의 시점: open loop 대 closed loop (그리고 dense와 action이 어디에 속하는가)**
+
+| 항목 | open loop | closed loop |
+|---|---|---|
+| 조건 도착 시점 | 생성 전에 전부 | 모델이 프레임을 낸 뒤 |
+| 생성 단위 | 전체 프레임 한 번에 | 프레임(또는 chunk)별 순차 |
+| 모델 호출(5프레임 x 4스텝) | 4번(각 호출이 5프레임) | 20번(각 호출이 한 프레임) |
+| 속하는 것 | text, image, pose(dense), 궤적, camera, drag | action(GameNGen, Genie 2, DIAMOND, Cosmos 3) |
+| 흔한 오해 | pose를 모든 프레임에 미리 줘도 open loop이고, action도 미리 다 주면 open loop | 핵심은 "조건이 프레임 생성 뒤에 도착하고 그 프레임에 의존한다"는 점 |
+
+**② Inflation과 video-native를 네 축으로**
+
+| 축 | Inflation | Video-native |
+|---|---|---|
+| Latent | 프레임별 2D VAE(시간 압축 없음) | 3D causal VAE(8x, 4x, 16채널) |
+| Architecture | U-Net + temporal layer, factorized attention `O(TS²+ST²)` | patchify + DiT, full 3D attention `O((TS)²)` + Flash attention |
+| 이미지 prior | 얼림(움직임 크기 제한) | 비디오 데이터로 직접 학습 |
+| 실패하는 곳 | 시간 중복 미압축, 대각선 직접 못 봄, 움직임 작음 | 비용 큼(싸지 않음), 데이터 정제와 recaption에 의존, open-closed 격차는 데이터에 있음 |
+
+**③ 텍스트 조건 주입: cross-attention 대 in-context**
+
+| 항목 | cross-attention | in-context(토큰 이어 붙임) |
+|---|---|---|
+| 마스크 | 단방향(영상이 텍스트를 봄) | 전체 양방향(하나의 self-attention) |
+| 비용 | 텍스트가 짧아 차이 작음 | 영상 self-attention 대비 +0.92%(텍스트 512) |
+| 확장성 | modality 추가가 번거로움 | 새 modality를 토큰으로 덧붙이면 됨 |
+| 예 | Wan | CogVideoX(이어 붙임 + expert AdaLN), HunyuanVideo(dual -> single stream), MMDiT |
+| 주의 | | 항상 우월하다는 근거는 없고 few-shot 프롬프팅이 아님. 교수: 아직 정착되지 않음 |
+
+**④ 궤적 조건: Motion Prompting 대 Wan-Move**
+
+| 항목 | Motion Prompting | Wan-Move |
+|---|---|---|
+| Encode | 궤적별 무작위 고유 임베딩을 `(t,x,y)`에 래스터화 | 첫 프레임 latent feature를 궤적 위치에 복제 |
+| Inject | ControlNet(복제 branch + zero conv) | 채널 concat, 보조 모델 없음 |
+| 학습 대상 | ControlNet 복사본(기반 Lumiere는 고정) | DiT 블록 파인튜닝(VAE는 고정) |
+| 약점 | 모델/메모리/계산 2배(교수), 궤적에 외형 정보 없음 | 기반 I2V의 조건 latent에 의존, 기반 모델이 바뀜(필자의 추정) |
+| 평가 | DAVIS: N=512에서 PSNR 18.97, EPE 4.06 | MoveBench: FID 12.2, EPE 2.6 (서로 다른 벤치마크라 직접 비교 불가) |
+
 ### 꼭 말할 수 있어야 하는 개념 (우선순위)
 
 1. **Inflation의 세 요소와 한계 세 가지.** 얼린 T2I + 시간 층만 학습 + 공개 데이터. 한계: 프레임별 2D VAE(시간 중복 미압축), factorized attention(대각선), frozen prior(움직임 제한). 각 한계가 왜 생기는지 한 문장씩.
@@ -1494,6 +1554,51 @@ p47은 p25의 표를 **채운 최종판**입니다. 표를 칸별로 읽으면 �
 - 궤적 데모는 open loop(실시간 상호작용이 아님).
 - p38의 uncond/cond는 CFG 분기가 아니다.
 - recaption은 영어 실력이 아니라 캡션 분포를 배운다.
+
+### 예상 질문과 모범 답안
+
+> 위 `서술형 연습`의 5문항 중 Q4와 Q5는 표를 가리키기만 하므로 Q5, Q6에서 완성된 답안을 주고, 나머지는 다른 유형(계산/추적, 그림 읽기, 이유, 한계)으로 보충합니다. 모두 (필자 예상)이며 출제 범위가 아닙니다.
+
+**Q1. (계산/추적, 필자 예상)** 5초, 24fps, 1280x720 비디오(121프레임)가 3D causal VAE와 패치화를 거쳐 DiT에 들어갈 때 모양과 토큰 수를 추적하고, full 3D attention이 factorized보다 얼마나 비싼지 쓰시오.
+**모범 답안.** 픽셀 값은 $121\times720\times1280\times3=334{,}540{,}800$개입니다. VAE는 공간 8배, 시간 4배, 16채널이므로 latent 프레임은 $1+120/4=31$, 모양은 $[31,90,160,16]$, 개수는 7,142,400이고 압축비는 46.8배입니다(이상값 48보다 첫 프레임 때문에 조금 작음). 패치 $2\times2$를 하면 프레임당 $45\times80=3{,}600$, 총 $31\times3600=111{,}600$토큰으로 슬라이드의 $N\approx10^5$와 맞습니다. 비용은 factorized가 $TS^2+ST^2$이고 full 3D가 $(TS)^2$이므로 $S=3600,\,T=31$에서 30.7배입니다. 2D VAE였다면 latent 프레임이 121개여서 full attention이 15.2배 더 듭니다. (→ 5.2-5.3절, 슬라이드 p19-p20)
+
+**Q2. (그림 읽기/비교, 필자 예상)** HARIVO의 `L_reg`, TRS loss, decoupled contrastive loss, MG sampling은 각각 무엇을 지키거나 고치는가? ablation의 FVD는 어떻게 움직이는가?
+**모범 답안.** `L_reg`$=\lambda_t\|f(\theta,\phi)-f(\phi)\|^2$($\lambda_t=1-t/T$)는 정답이 아니라 이미지 경로 출력과 비교해 이미지 모델 능력의 보존을 지킵니다. TRS는 디코더 self-attention map의 이웃 프레임 차이를 줄여 구조적 연속성을, decoupled contrastive loss는 U-Net 병목 feature의 유사도($\tau=0.1$, 큐 사용)로 같은 비디오의 의미 일관성을 지킵니다(픽셀 차이를 줄이는 것이 아님). MG sampling은 추론 때 인공물이 나타났다 사라지는 문제를 이웃 프레임 유사도의 gradient 보정($\alpha=40$)으로 줄입니다. FVD는 1934.72 -> 1099.33(TRS와 DC를 더한 단계, 가장 큰 하락) -> 1001.41 -> 922.67 -> 787.87(MG sampling 단계 922.67 -> 787.87)로 단계마다 내려갑니다. 교수가 말한 대로 아키텍처보다 loss가 핵심입니다. (→ 2.2-2.6절, 슬라이드 p10-p13)
+
+**Q3. (이유, 필자 예상)** 3D VAE는 왜 첫 프레임을 1장만 따로 두고 이후 4프레임씩 묶는가? causal이란 무슨 뜻인가?
+**모범 답안.** 비디오 생성에서는 첫 프레임을 이미지로 조건으로 주는 경우가 많습니다. VAE가 항상 4프레임 묶음만 받으면 이미지 한 장을 4프레임으로 부풀려야 하지만, 첫 latent를 1프레임 전용으로 두면 이미지 한 장이 latent 한 칸에 정확히 대응하고 이미지와 비디오를 같은 모델로 학습할 수 있습니다. 그래서 latent 프레임 수가 $F/4$가 아니라 $1+(F-1)/4$입니다(81, 121 같은 $1+4k$ 꼴). causal은 과거를 못 쓴다는 뜻이 아니라 미래를 안 본다는 뜻으로, 시간 합성곱의 패딩을 앞쪽에만 두어 출력 $f_t$가 $f_t$ 이전 프레임으로만 계산되게 합니다. 덕분에 앞 프레임부터 이어 붙이는 스트리밍이 가능합니다. 교수는 압축만 보면 한 번에 하는 것이 좋지만 스트리밍을 위해 나눈다고 설명했습니다. (→ 5.2절, 슬라이드 p19)
+
+**Q4. (이유, 필자 예상)** 왜 모든 비디오 모델이 prompt rewriter를 함께 내놓는가? 이 설계가 강조하는 것과 희생하는 것은?
+**모범 답안.** 학습 때는 VLM이 쓴 길고 자세한 캡션(주체, 장면, 조명, 카메라 등)과 영상의 대응을 배우는데, 추론 때 사용자는 "고양이가 소파에 있어요"처럼 짧게 칩니다. 학습 분포에서 먼 입력이므로 품질이 떨어지고, rewriter(LLM/VLM)가 짧은 문장을 학습 캡션의 문체로 확장해 분포를 맞춥니다. 슬라이드의 표현으로는 모델에게 지시하는 것이 아니라 학습 영상에 붙었을 법한 캡션을 찾는 일입니다. 강조점은 사용자가 자세히 쓰지 않아도 되는 편의와 분포 맞춤이고, 희생은 rewriter가 사용자의 의도를 바꾸거나 원치 않는 요소를 덧붙일 수 있다는 점입니다(HunyuanVideo는 Hunyuan-Large를 훈련 없이 rewriter로 사용). 카메라나 조명을 정확히 통제하려면 학습 캡션의 문체로 직접 쓰는 것이 효과적입니다(필자의 해석). (→ 7.3절, 슬라이드 p27)
+
+**Q5. (비교, 필자 예상)** Motion Prompting과 Wan-Move를 encode/inject 틀로 비교하고 장단점을 쓰시오. 두 논문의 성능 숫자를 직접 비교해도 되는가?
+**모범 답안.** Motion Prompting은 궤적별 무작위 고유 임베딩을 $(t,x,y)$ 위치에 래스터화해 $c\in\mathbb R^{T\times H\times W\times C}$를 만들고 ControlNet(복제 branch + zero conv)으로 주입합니다. 임의의 궤적을 이름표로 구별해 표현하고 기반 모델(Lumiere)을 그대로 보존하지만 모델, 메모리, 계산이 2배이고 궤적에 외형 정보가 없습니다. Wan-Move는 첫 프레임 latent feature를 궤적 위치에 복제하고 채널 concat으로 넣으며 보조 모델 없이 DiT 블록만 파인튜닝합니다(VAE는 고정, 학습 중 5%는 궤적을 빼서 I2V 능력 보존). 작고 효율적이고 외형 정보를 포함하지만 기반 모델이 바뀝니다. 숫자는 DAVIS(PSNR 18.97, EPE 4.06, N=512)와 MoveBench(FID 12.2, EPE 2.6)로 평가 데이터와 기반 모델이 달라 직접 비교하지 못합니다. (→ 9.2-9.6절, 슬라이드 p35-p39)
+
+**Q6. (그림 읽기/이유, 필자 예상)** p46의 두 줄 도식을 설명하고, 왜 closed loop가 월드 모델로 이어지는지 쓰시오. 5프레임 x 4스텝의 모델 호출 수는?
+**모범 답안.** 위 줄(open loop)은 prompt, pose, camera, reference를 모델에 미리 한꺼번에 주고 빈 프레임 5개를 "all frames at once"로 냅니다. 아래 줄(closed loop)은 model이 frame $t$를 내면 사용자가 반응해 action $a_t$를 주고, 그것이 다음 프레임의 조건이 되는 되먹임 루프입니다(조건이 모델이 말한 뒤에 도착). 호출 수는 open loop가 4번(각 호출이 5프레임), closed loop가 $5\times4=20$번(각 호출이 한 프레임)입니다. closed loop는 프레임 단위로 사용자나 에이전트의 action에 반응하므로 월드 모델과 같은 구조여서 Part 3로 이어집니다. 주의할 점은 pose를 모든 프레임에 미리 줘도(dense) action을 미리 다 줘도 open loop이고, 궤적 데모에서 마우스를 움직이는 것도 미리 정한 궤적을 시연한 open loop라는 것입니다. 교수가 "속으시면 안 돼요"라고 반복한 구분입니다. (→ 12.2절, 슬라이드 p46)
+
+**Q7. (계산, 필자 예상)** (a) 진짜가 $N(0,1^2)$, 생성이 $N(0.5,1.5^2)$일 때 1차원 Fréchet 거리, (b) $\text{MSE}=0.01$, $\text{MAX}=1$의 PSNR, (c) 지정한 끝점 $(100,50)$과 생성 영상의 점 $(103,54)$의 EPE를 구하시오.
+**모범 답안.** (a) 평균 항 $(0-0.5)^2=0.25$, 분산 항 $1+2.25-2\cdot1\cdot1.5=0.25$이므로 거리는 0.5입니다(평균이 같아도 퍼짐이 다르면 거리가 생기고 완전히 같으면 0). (b) $10\log_{10}(1/0.01)=20$ dB입니다(클수록 좋음). (c) $\sqrt{3^2+4^2}=5$픽셀입니다(낮을수록 지정을 잘 따름). FVD와 EPE는 같은 "낮을수록 좋음"이지만 전자는 분포 품질, 후자는 제어 정확도입니다. (→ 13.1, 13.4절)
+
+**Q8. (한계/그림 읽기, 필자 예상)** Wan-Bench 표에서 Wan 14B의 가중 점수가 0.724로 가장 높다. 이것만 보고 "Wan 14B가 모든 면에서 최고"라고 해도 되는가?
+**모범 답안.** 안 됩니다. 차원마다 승자가 다릅니다. Large Motion Generation은 Sora(0.482)가 Wan 14B(0.415)보다 높고, Camera Control은 Mochi(0.605)가 Wan 14B(0.527)보다 높으며, Wan 14B는 Physical Plausibility(0.939)와 Spatial Position Accuracy(0.590)에서 앞섭니다. 가중 점수의 가중치는 모델 점수와 사람이 매긴 점수의 피어슨 상관에서 도출했지만 벤치마크가 논문 저자가 설계한 것이라 자기 모델에 유리할 수 있어 외부 리더보드(VBench, Wan 14B 총점 86.22%)를 병행해야 합니다. 또 기반 모델, 데이터, 해상도, 길이가 다르면 숫자를 비교할 수 없습니다. (→ 13.3, 13.5절)
+
+### 자주 틀리는 포인트
+
+> 위 `시험에서 틀리기 쉬운 포인트`에 없는 항목만 보충합니다(본문 `자주 헷갈리는 점` 상자에서).
+
+- **"latent"를 한 가지 뜻으로 읽기.** 시작 노이즈 $z_T$, 확산 중간 $z_t$, VAE의 압축 표현 세 가지가 있고 문장마다 어느 뜻인지 확인합니다. p19는 세 번째입니다.
+- **mapping network = 프레임을 잇는 temporal layer?** 아닙니다. 노이즈를 손보는 앞단입니다. frame-wise token도 프레임마다 완전히 다른 프롬프트가 아니라 공유 토큰 $M$개에 프레임별 $K$개를 더하는 것입니다.
+- **contrastive loss = 픽셀 차이 줄이기?** 아닙니다. 병목 feature의 유사도를 다룹니다.
+- **FVD가 낮으면 시각 품질이 좋다?** 항상 그렇지는 않습니다. HARIVO의 FVD 787.87이 Make-A-Video의 367.23보다 높지만 저자들은 시각 품질을 우선했다고 주장하고, 논문 스스로 FVD의 불안정성을 지적합니다(독립 증거 필요).
+- **"inflation"은 모두가 쓰는 용어, 슬라이드 한 줄 요약은 논문의 모든 기여?** 교수가 고른 표현이며 한 줄 요약은 "이 강의가 기억하길 바라는 하나"입니다(SVD는 전체 파인튜닝도 했음).
+- **factorized는 나쁜 설계, full 3D는 더 싼 설계?** 둘 다 아닙니다. factorized는 비용 대비 효율이 좋고, full 3D는 더 비싸지만 압축과 효율 구현 덕에 가능해졌습니다. factorized의 한계도 "불가능"이 아니라 "한 층에서 직접 불가능"입니다.
+- **DiT 블록 = attention 하나, 모델 출력 = 노이즈?** 블록은 [attention, (텍스트 attention), MLP]의 묶음이고 이 모델의 출력은 노이즈가 아니라 속도입니다. AdaLN으로 $t$를 넣는 것과 텍스트를 넣는 방식은 별개의 문제입니다.
+- **open weights = 데이터와 코드까지 공개, 필터링은 많이 할수록 좋다?** 가중치만 공개될 수 있고 데이터 수집은 비공개일 수 있어 격차의 대부분이 데이터에 있다고 한 것입니다. 필터링은 필수 단계지만 과하면 다양성을 잃습니다(필자의 주의).
+- **"image 조건" = 첫 프레임만?** reference(appearance), 즉 정체성을 알려 주는 참조 이미지도 포함합니다. 첫 프레임 조건은 시작 장면을 고정하고 참조 이미지는 외형 정체성을 알려 주는 다른 문제입니다(필자의 구분).
+- **Motion Prompting의 track embedding은 외형 정보, Wan-Move는 보조 모델이 없으니 학습이 필요 없다?** track embedding은 외형이 아니라 이름표이고, Wan-Move도 DiT를 파인튜닝합니다. 슬라이드 p38의 `uncond/cond`는 CFG의 두 분기가 아닙니다.
+- **카메라 이동 = 물체 이동?** 궤적은 화면 속 점의 움직임, 카메라는 관측 기하를 지정합니다. 전역 움직임은 둘 다로 표현될 수 있습니다.
+- **PSNR을 자유 생성(T2V)에도 쓴다?** 정답 영상이 있는 설정(조건 제어, VAE 재구성)에서만 의미가 큽니다. PSNR은 클수록, FVD와 EPE는 낮을수록 좋습니다.
 
 ---
 

@@ -44,3 +44,9 @@ Rebuilt from scratch in the v4 style. Base text: study\multimodal\textbook_v2\04
 4. Slide p15 "(w/ specialized heads)", learnable-token attention mask, full vs partial fine-tuning, loss weights: not stated (확인 불가).
 5. Some Veo figure numbers (Veo 2 segmentation values, white/green split) are read from figure labels (approximate). Cosmos 3 not verifiable from the sources.
 6. Executable bit: the new tools\v4_ch04_*.py have shebangs, but per the task rule (no git add) they were not staged, so `git update-index --chmod=+x` still has to be run when they are committed.
+
+## 보강 이력 (round D)
+- `## 시험 대비 총정리`(A-E) 유지. 추가(part: ch04_10_end.md): `### 한 쪽 요약`(출발점, 세 모델 비교표, 논문 1/GenCeption 핵심 숫자, 사전학습 근거와 한계, joint training, 토론), `### 꼭 구분할 것`(표 4개: 논문 1 vs GenCeption, dense vs sparse, 사전학습 세 실험의 한계, 성공률 지표/프레임 선택; 기존 B의 용어 쌍과 다른 관점), `### 예상 질문과 모범 답안`(8문항, 기존 D의 6문항 요지와 다른 유형), `### 자주 틀리는 포인트`(8항목, 기존 E에 없는 항목만).
+- `### 직접 풀어 보기`는 기존 `C. 계산 연습`(12문항)이 같은 역할이라 추가하지 않음. Part B 그림 없음.
+- 새 사실/숫자 없이 장 안의 값만 사용(pass@k는 장 기초 3의 값 재사용). 크기 252 KB -> 268 KB. 슬라이드 감사: thin 0, stacked 0, thin extra 0.
+- 백업: parts/backup_round_d/04_04_genception.md, 04_ch04_10_end.md.

@@ -56,6 +56,7 @@ RAW_CROPS = {
 PAPER_CROPS = {
     "06_paper_ha_fig3.png": (2, (55, 170, 290, 295)),
     "06_paper_ha_fig5_vae.png": (3, (55, 70, 290, 148)),
+    "06_paper_ha_fig5_vae_full.png": (3, (55, 62, 290, 157)),  # round D: same figure with the top labels and the caption kept
     "06_paper_ha_fig7_sketchrnn.png": (3, (307, 70, 543, 184)),
     "06_paper_ha_fig10_vaerecon.png": (5, (55, 228, 289, 348)),
     "06_paper_ha_fig11_vonly.png": (5, (307, 246, 541, 415)),

@@ -39,3 +39,9 @@ p1 표지, p2 강의 계획, p5 HARIVO 표지(p6에 소속이 있어 p6만 임�
 - 이번 라운드에서 만든 모든 `tools/v4_ch03_*.py`는 shebang이 있는 실행 파일이며, 커밋할 때 `git update-index --chmod=+x`로 100755를 확인해야 함(이번 작업에서는 git add/commit을 하지 않음).
 - 이미지 alt 텍스트의 대괄호가 마크다운 이미지 정규식을 깨뜨려 소괄호로 바꿨음.
 - 임시 파일(논문 PDF, 텍스트 추출)은 scratchpad에만 있음.
+
+## 보강 이력 (round D)
+- `## 시험 대비 총정리`(꼭 말할 수 있어야 하는 개념 / 계산 연습 / 서술형 연습 / 시험에서 틀리기 쉬운 포인트) 유지. 추가(part: ch03_05_summary_exam_glossary_appendix.md): `### 한 쪽 요약`(큰 줄기, 방법별 표, 숫자, 평가), `### 꼭 구분할 것`(표 4개: open/closed loop, inflation/video-native 네 축, cross-attention/in-context, Motion Prompting/Wan-Move), `### 예상 질문과 모범 답안`(8문항: 계산/추적, 그림 읽기, 이유, 비교, 한계; 기존 서술형 Q4, Q5의 완성 답안 포함), `### 자주 틀리는 포인트`(12항목, 기존 목록에 없는 `자주 헷갈리는 점` 항목만).
+- `### 직접 풀어 보기`는 기존 `계산 연습 (정답 포함)`(10문항)이 같은 역할이라 추가하지 않음. Part B 그림 없음.
+- 새 사실/숫자 없이 장 안의 값만 사용. 크기 279 KB -> 297 KB. 슬라이드 감사: thin 0, stacked 0, thin extra 0.
+- 백업: parts/backup_round_d/03_03_video_models.md, 03_ch03_05_summary_exam_glossary_appendix.md.
