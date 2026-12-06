@@ -1,0 +1,55 @@
+# 멀티모달 및 비디오 교재 v4 (1~13장)
+
+강의자료(슬라이드)와 원 논문을 바탕으로 처음부터 다시 쓴 교재입니다. 아무것도 모르는 초보가 읽는 것을 기준으로, 모든 슬라이드를 이미지로 넣고 그림·표·수식을 잘라낸 확대본, 논문 그림, 직접 그린 구조 도식을 함께 실었습니다. 강의 녹음(전사)은 "교수가 이렇게 설명했다" 수준의 짧은 `🎓 강의 메모`로만 사용했습니다.
+
+## 단원 목록
+
+| 장 | 강의 | 주제 | 본문 (Markdown) | PDF (`pdf\`) |
+|---|---|---|---|---|
+| 01 | Week 2 | 강의 소개와 생성 모델 기초 | `01_intro.md` | `01_intro.pdf` (131쪽) |
+| 02 | Week 3 | Flow Matching / Rectified Flow | `02_flowmatching.md` | `02_flowmatching.pdf` (143쪽) |
+| 03 | Week 4 | Video Models | `03_video_models.md` | `03_video_models.pdf` (122쪽) |
+| 04 | Week 4 슬라이드 + Week 5 발표 | GenCeption (비디오 모델은 zero-shot 학습자·추론자) | `04_genception.md` | `04_genception.pdf` (111쪽) |
+| 05 | Week 7 (앞부분) | World Models | `05_world_models.md` | `05_world_models.pdf` (111쪽) |
+| 06 | Week 7 (뒷부분) | World Models for RL | `06_world_models_RL.md` | `06_world_models_RL.pdf` (108쪽) |
+| 07 | Week 8 | Teacher / Diffusion / Self Forcing | `07_forcing.md` | `07_forcing.pdf` (102쪽) |
+| 08 | Week 9 | Physical AI (비디오 모델을 정책으로) | `08_physical_ai.md` | `08_physical_ai.pdf` (127쪽) |
+| 09 | Week 10 | Audio-Video 모델 | `09_audio_video.md` | `09_audio_video.pdf` (149쪽) |
+| 10 | Week 11 | Vision-Language Models | `10_vlm.md` | `10_vlm.pdf` (307쪽) |
+| 11 | Week 12 | Vision-Language-Action 모델 | `11_vla.md` | `11_vla.pdf` (162쪽) |
+| 12 | Week 13 | RL Token (VLA 위의 온라인 강화학습) | `12_rltoken.md` | `12_rltoken.pdf` (135쪽) |
+| 13 | Week 14 | 월드 모델의 메모리 | `13_memory.md` | `13_memory.pdf` (133쪽) |
+
+쪽수는 PDF를 직접 열어 센 값입니다(2026-12-04 기준).
+
+## 각 장의 구성
+
+맨 앞의 짧은 `이 장의 목표와 읽는 법` → `기초 다지기`(그 장에 필요한 바닥 설명) → 강의 주제를 슬라이드 순서대로 → `한 장 요약` → `시험 대비 총정리`(필자가 만든 학습 안내이며 교수가 공지한 범위가 아님) → `용어집` → `더 읽을 거리` → `부록: 읽기 안내`(출처 태그, 전사 교정 표, 해소·미해소 불확실성).
+
+출처 태그: (슬라이드) (슬라이드 이미지) (논문) (강의) (일: 필자의 계산 예시) (추정). `확인 불가`는 슬라이드와 논문 어디서도 확인하지 못한 것입니다. 슬라이드에 없는 보충(예: 1장의 VAE·GAN, 2장의 DDPM)은 본문에 그렇게 표시했습니다.
+
+## 폴더
+
+- `figures\` : 모든 이미지(슬라이드 `NN_pXX.png`, 확대본 `*_crop_*`, 슬라이드 내장 그림 `*_img_*`·`*_raw_*`, 논문 그림 `NN_paper_*`, 직접 그린 도식 `NN_diag_*`). 각 장은 이 폴더만 참조하므로 `textbook_v4`만 옮겨도 깨지지 않습니다.
+- `parts\` : 각 장의 본문 조각(`chNN_*.md`), 변경 기록(`changelog_NN.md`), 작업 지침(`SPEC_*.md`, `REVISE_*.md`), 수정 전 백업(`backup_round_*`).
+- `pdf\` : PDF 13개와 수정 전 백업(`backup_round_*`).
+
+## 다시 만드는 방법
+
+- 본문 조립: 각 장의 `tools\v4_chNN_build.py`가 `parts\chNN_*.md`를 합쳐 `NN_*.md`를 만듭니다.
+- PDF: `python -P tools\v4_make_pdf.py 01 02 ... 13` (pandoc과 Chrome이 필요, 장당 10~15초). 수식은 MathML로 인터넷 없이 렌더됩니다.
+- 설명 분량 점검: `python -P tools\v4_audit_slides.py textbook_v4\NN_*.md --thin 1500` (설명이 얇은 슬라이드, 설명 없이 붙은 이미지, 설명이 짧은 이미지를 찾습니다).
+- 슬라이드 렌더링: `tools\render_slides.py`, 녹음 전사: `tools\transcribe_audio_v2.py`, `v3.py`.
+- `python -I`는 matplotlib 때문에 이 환경에서 안 됩니다. `python -P`를 쓰세요.
+
+## 전사본(강의 녹음)
+
+- 1~5장(Week 2~5), 6장(Week 7)·7장(Week 8)·8장(Week 9)·9장(Week 10)·10장(Week 11): CLOVA 자동 전사(`Multimodal\WeekN\weekN_lecture_transcript.md`).
+- 11~13장(Week 12~14): 2026-12-03에 추가된 CLOVA 전사(`weekNN_lecture_transcript.md`)를 기준으로 갱신했습니다. 이전에 Whisper로 만든 전사(`*_v1.md`, `*_v2.md`)는 교차 확인용으로 남아 있습니다.
+- 전사는 모두 기계가 만든 것이라 틀릴 수 있고, 기술적 주장의 근거로는 쓰지 않았습니다.
+
+## 알아 둘 점
+
+- 시험·퀴즈 범위: 전사본에서 확인된 것은 Week 13의 "다음 주 퀴즈, 못 보면 그다음 주 수업 후"뿐이고, 범위·형식은 어느 전사에도 없습니다. 각 장의 `시험 대비 총정리`는 필자가 만든 것입니다.
+- `(논문)` 태그 내용 일부는 논문을 읽은 하위 에이전트가 뽑은 인용과 수치를 옮긴 것입니다. 중요한 수치는 시험 준비에 쓰기 전에 논문과 직접 대조하세요.
+- 이 폴더의 `09~12_슬라이드별_새교재.md`는 이 교재 작업과 별개로 만들어진 다른 형식의 파일입니다(이 README의 단원 목록에 포함하지 않았습니다).

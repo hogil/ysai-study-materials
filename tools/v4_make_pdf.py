@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """textbook_v4 chapter Markdown -> A4 PDF (pandoc + MathML -> Chrome print via Playwright).
 
-Usage:  python -P tools/v4_make_pdf.py 09 10 11 [12] [--out <dir>] [--work <dir>]
+Usage:  python -P tools/v4_make_pdf.py 09 10 11 [12] [--out <dir>] [--work <dir>]   (00 = the two overview files 00_*.md)
 
 Reads  Multimodal/textbook_v4/<NN>_*.md  (never modified; only ASCII-named chapter files are used),
 writes <out>/<same basename>.pdf  (default Multimodal/textbook_v4/pdf).
@@ -38,6 +38,7 @@ img { display: block; max-width: 90%; max-height: 140mm; width: auto; height: au
   page-break-inside: avoid; break-inside: avoid; }
 p > img:only-child { margin: 8pt auto; }
 td img, th img { margin: 2pt auto; }
+img[src$="00_diag_course_map.png"] { max-width: 100%; max-height: 215mm; } /* round E: full-page course map */
 table { border-collapse: collapse; width: 100%; table-layout: auto; font-size: 8.5pt; line-height: 1.45;
   margin: 8pt 0 10pt; }
 th, td { border: 1px solid #b9c2cc; padding: 2.5pt 4pt; vertical-align: top; overflow-wrap: break-word; word-break: keep-all; }
@@ -104,6 +105,17 @@ def find_chapter(src: Path, num: str) -> Path:
     if not c:
         sys.exit(f"chapter {n}: no ASCII-named {n}_*.md in {src}")
     return c[0]
+
+
+def find_chapters(src: Path, num: str) -> list:
+    """Chapters 01-13 -> their single ASCII-named file. `00` (round E) -> the two Korean-named overview files
+    00_*.md (00_전체_지도.md, 00_통합_용어집_색인.md), built one PDF each."""
+    if int(num) == 0:
+        c = sorted(src.glob("00_*.md"))
+        if not c:
+            sys.exit(f"chapter 00: no 00_*.md in {src}")
+        return c
+    return [find_chapter(src, num)]
 
 
 _PROTECT = re.compile(r"(`+[^`\n]*?`+|\$\$.*?\$\$|\$(?=\S)[^$\n]*?(?<=\S)\$)")
@@ -200,9 +212,9 @@ def main():
     ap.add_argument("--work", type=Path, default=Path(tempfile.gettempdir()) / "v4_make_pdf")
     a = ap.parse_args()
     out = a.out or a.src / "pdf"
-    for num in a.chapters:
+    mds = [md for num in a.chapters for md in find_chapters(a.src, num)]
+    for md in mds:
         t0 = time.time()
-        md = find_chapter(a.src, num)
         html, title = md_to_html(md, a.work)
         t1 = time.time()
         pdf = out / (md.stem + ".pdf")
