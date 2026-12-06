@@ -1100,7 +1100,7 @@ OpenVLA(Kim et al. 2024, arXiv 2406.09246) 이전에도 VLM으로 로봇을 움�
 
 ![openvla_fig3 BridgeData V2 WidowX 평가 결과 (논문 Fig. 3)](figures/11_paper_openvla_fig3.png)
 
-(논문: OpenVLA, Fig. 3) 평가 과제는 시각/움직임/물리/의미 일반화와 언어 접지 5개 범주다. 평균 성공률(success rate)은 BridgeData V2(WidowX)에서 RT-1-X 18.5%, Octo 20.0%, RT-2-X 50.6%, **OpenVLA 70.6%**다. Google 로봇 평가에서는 RT-1-X 33.3%, Octo 26.7%, RT-2-X 78.3%, **OpenVLA 85.0%**이다(논문 5.1절; 60번 시도 평균). 모델 크기는 OpenVLA 7B, RT-2-X 55B이다.
+(논문: OpenVLA, Fig. 3) 평가 과제는 시각/움직임/물리/의미 일반화와 언어 접지 5개 범주다. 평균 성공률(success rate)은 BridgeData V2(WidowX)에서 RT-1-X 18.5%, Octo 20.0%, RT-2-X 50.6%, **OpenVLA 70.6%**다. Google 로봇 평가에서는 RT-1-X 33.3%, Octo 26.7%, RT-2-X 78.3%, **OpenVLA 85.0%**이다(논문 5.1절). 시도 횟수는 평가마다 다르다: Google 로봇 평가는 60번(12과제 x 5회, 부록 B.2.1)이고, BridgeData V2 평가는 과제당 10회씩이다(부록 B.1.3). 모델 크기는 OpenVLA 7B, RT-2-X 55B이다.
 
 주의할 점:
 - **의미 일반화(semantic generalization)**에서는 오히려 RT-2-X가 더 높았다. 논문은 RT-2-X가 더 큰 인터넷 데이터를 쓰고 **로봇 데이터와 웹 데이터를 함께 학습(co-fine-tuning)**해 사전학습(pretraining) 지식을 더 잘 보존하기 때문이라고 해석한다. OpenVLA는 **로봇 데이터로만** fine-tuning한다.

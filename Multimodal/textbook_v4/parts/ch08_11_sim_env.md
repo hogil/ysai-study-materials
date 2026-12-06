@@ -44,7 +44,7 @@ $$\mathbf R_{\text{grav}}=\exp\bigl([\mathbf u]_\times\theta\bigr),\quad \theta=
 
 재구성된 메시는 노이즈와 정렬 오차 때문에 **물체가 배경에 파고든 채** 시작할 수 있다. 시뮬레이터는 겹친 물체를 만나면 **갑자기 튕겨내는** 비현실적 힘을 쓰므로 학습이 망가진다. 그래서 각 물체를 **위로 조금 올려** 침투를 없앤다. 방법은 이렇다. 배경 메시를 **부호 있는 거리장(SDF)** $\phi_{bg}$로 바꾼다. SDF는 공간의 한 점이 표면에서 얼마나 떨어져 있는지를 부호 있게 준다. 표면 **밖**이면 양수, **안**이면 음수다. 물체 $o$의 정점 $v_{o,i}$를 중력 반대 방향($\mathbf e_z$)으로 $\tau_o$만큼 올릴 때
 
-$$\min_{\{\tau_o\}}\sum_o\frac1{N_o}\sum_{i=1}^{N_o}\Bigl[\max\bigl(0,\ -\phi_{bg}(v_{o,i}+\tau_o\mathbf e_z)\bigr)\Bigr]^2\qquad(3)$$
+$$\min_{\{\tau_o\}}\sum_o\frac1{N_o}\sum_{i=1}^{N_o}\left[\max\bigl(0,\ -\phi_{bg}(v_{o,i}+\tau_o\mathbf e_z)\bigr)\right]^2\qquad(3)$$
 
 을 푼다. 괄호 안 $-\phi_{bg}$는 **침투 깊이**(배경 안에 얼마나 들어갔는가)이고 $\max(0,\cdot)$이 침투가 있는 정점만 벌한다. 침투가 없으면 항이 0이다. 최소화는 **Adam과 기울기 clip, 조기 종료**로 경사하강한다. 결과는 "모든 물체가 배경 대비 **최소한의 여유(clearance)** 를 유지해 초기 충돌이 없다"이다. (논문)
 

@@ -56,7 +56,7 @@ Stage 1의 의미는 논문 표현으로 "**동결된 LLM을 위한 호환되는
 
 **projector의 크기 감각 (일)**: 선형 W는 1024 x 4096 = 4.19M개의 숫자, LLaVA-1.5의 2층 MLP(1024 → 4096 → 4096)는 약 20.97M개다(편향 제외, Vicuna-7B 은닉 4096 가정). 약 67억 개의 LLM 대비 각각 약 0.06%와 0.3%다. 그래서 Stage 1은 매우 적은 계산으로 끝난다.
 
-**LLaVA-1.5: 무엇이 바뀌었나 (논문, arXiv 2310.03744, Liu 외, 2023)**: 슬라이드의 "LLaVA-1.5: 2-layer MLP projector" 한 줄을 풀어 쓰면 이렇다. 논문 제목은 "Improved Baselines with Visual Instruction Tuning"이고 abstract는 "CLIP-ViT-L-336px에 MLP projection을 쓰고, 학술 과제용 VQA 데이터에 응답 형식 프롬프트를 더해서 **11개 벤치마크에서 SOTA** 기준선을 세웠다"고 한다. 13B 체크포인트는 공개된 **120만 개** 데이터만 쓰고 **8 x A100 한 노드로 약 1일**에 학습(training)이 끝난다.
+**LLaVA-1.5: 무엇이 바뀌었나 (논문, arXiv 2310.03744, Liu 외, 2023)**: 슬라이드의 "LLaVA-1.5: 2-layer MLP projector" 한 줄을 풀어 쓰면 이렇다. 논문 제목은 "Improved Baselines with Visual Instruction Tuning"이고 abstract는 "CLIP-ViT-L-336px에 MLP projection을 쓰고, 학술 과제용 VQA 데이터에 응답 형식 프롬프트를 더해서 **11개 벤치마크에서 SOTA** 기준선을 세웠다"고 한다(같은 논문 본문 4.1~4.2절은 "12개 벤치마크"라고 적어 논문 안에서 숫자가 다르다). 13B 체크포인트는 공개된 **120만 개** 데이터만 쓰고 **8 x A100 한 노드로 약 1일**에 학습(training)이 끝난다.
 
 | 변경 | 내용 | 효과(논문) |
 |---|---|---|

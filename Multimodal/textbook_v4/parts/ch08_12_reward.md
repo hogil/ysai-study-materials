@@ -20,7 +20,7 @@ $$r^{\text{trk}}_t=w_{\text{pos}}\,e^{-k_{\text{pos}}\|\mathbf p^{\text{obj}}_t-
 
 식 (9)는 **파지 보상**이다.
 
-$$r^{\text{grasp}}_t=-w_{\text{grasp}}\ \mathbf 1\Bigl[\|\mathbf p^{ee}_t-\mathbf p^{obj}_t\|_2>\tau\Bigr]\qquad(9)$$
+$$r^{\text{grasp}}_t=-w_{\text{grasp}}\ \mathbf 1\left[\|\mathbf p^{ee}_t-\mathbf p^{obj}_t\|_2>\tau\right]\qquad(9)$$
 
 $\mathbf p^{ee}_t$는 **로봇 끝단(end-effector, 그리퍼)의 위치**, $\mathbf p^{obj}_t$는 시뮬레이터 안 물체의 위치, $\tau$는 **거리 임계값**이다. $\mathbf 1[\cdot]$는 **지시 함수**(괄호 안 조건이 참이면 1, 거짓이면 0)이므로 식 전체는 "끝단과 물체가 $\tau$보다 **멀리 떨어져 있으면** $-w_{\text{grasp}}$의 **벌점**, 가까우면 0"이다. 논문은 이를 "물체를 **잡고 들고 이동하는 동안** 끝단과 물체 사이 거리가 과도하면 벌점을 주어 **안정적인 파지**를 보장한다"고 설명한다. 교수가 말했듯 식이 loss처럼 보이지만 앞에 음수를 붙여서 **reward**로 쓴 것이다(벌점 = 음의 보상). 파지 보상이 없으면 로봇은 물체를 한 번 치고 지나가 "우연히 목표 위치에 굴러가게" 하는 편법을 찾을 수 있다. 이 항이 **"물체를 쥐고 있어야 한다"** 는 제약을 준다. (논문, 강의, 일)
 

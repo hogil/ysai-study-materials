@@ -1625,7 +1625,7 @@ CLIP 비전 인코더(ViT-L/14, 336 해상도)로 입력 모양부터 출력 모
 
 **이 그림을 보는 순서 (논문)**: 논문 Figure 1은 가로로 세 칸이다. 왼쪽 (1) "Contrastive pre-training"에서는 Text Encoder가 T_1..T_N을, Image Encoder가 I_1..I_N을 내고, 가운데의 N x N 표에서 I_i · T_j를 계산한다. 파랗게 칠한 대각선이 정답 짝이다. 가운데 (2) "Create dataset classifier from label text"는 클래스 이름("plane, car, dog, bird")을 "A photo of a {object}." 문장에 끼워 넣고 텍스트 인코더로 벡터 T_1..T_N을 만드는 단계다. 오른쪽 (3) "Use for zero-shot prediction"은 새 이미지의 벡터 I_1과 이 문장 벡터들의 내적 중 가장 큰 것을 예측으로 고른다. 정리하면 (1)에서 같은 공간을 학습하고 (2)와 (3)에서 그 공간을 분류기로 재사용한다. 뒤의 5-4부터 5-9는 이 세 칸을 숫자로 하나씩 푼다.
 
-논문이 알려 주는 구현 숫자는 다음과 같다(논문). 학습(training) 데이터 4억 쌍, 배치 크기 **32,768**, 텍스트 인코더(text encoder)는 12층 폭 512(약 63M 파라미터(parameter), causal mask 사용), 문장 최대 길이 76 토큰, 이미지 인코더(image encoder)는 ResNet 또는 ViT(가장 좋은 것은 ViT-L/14를 336 px로 한 번 더 학습한 모델). 가장 큰 ViT-L/14는 256개의 V100으로 12일이 걸렸다.
+논문이 알려 주는 구현 숫자는 다음과 같다(논문). 학습(training) 데이터 4억 쌍, 배치 크기 **32,768**, 텍스트 인코더(text encoder)는 12층 폭 512(base 크기 기준, 약 63M 파라미터(parameter), causal mask 사용. 가장 큰 ViT-L/14 모델의 텍스트 폭은 논문 표 20에서 768), 문장 최대 길이 76 토큰, 이미지 인코더(image encoder)는 ResNet 또는 ViT(가장 좋은 것은 ViT-L/14를 336 px로 한 번 더 학습한 모델). 가장 큰 ViT-L/14는 256개의 V100으로 12일이 걸렸다.
 
 #### 5-4. N x N 유사도 행렬: 한 배치가 N지선다 N문제가 된다
 
@@ -2524,7 +2524,7 @@ L = -1/(2|B|) * Σ_i [ log( exp(t x_i·y_i) / Σ_j exp(t x_i·y_j) )  +  log( ex
 | 배치 크기 | 32,768 ("very large minibatch size") | 2.5절, 표 18 |
 | 학습(training) epoch | 32 | 표 18 |
 | 이미지 인코더(image encoder) | ResNet 5종(RN50 ... RN50x64), ViT 3종(B/32, B/16, L/14) | 2.4절 |
-| 텍스트 인코더(text encoder) | 63M 파라미터(parameter), 12층, 폭 512, head 8개의 Transformer, 소문자 BPE, 최대 길이 76. 문장을 [SOS]와 [EOS]로 감싸고 **[EOS] 위치의 최상위 층 활성**을 글 feature로 쓴다. **masked(causal) self-attention** 사용 | 2.4절 |
+| 텍스트 인코더(text encoder) | 63M 파라미터(parameter), 12층, 폭 512, head 8개의 Transformer(논문 2.4절의 base 크기 기준이며, 최상위 모델 ViT-L/14 행은 논문 표 20에서 텍스트 폭 768, head 12), 소문자 BPE, 최대 길이 76. 문장을 [SOS]와 [EOS]로 감싸고 **[EOS] 위치의 최상위 층 활성**을 글 feature로 쓴다. **masked(causal) self-attention** 사용 | 2.4절 |
 | 투영 | 표현 공간과 임베딩(embedding) 공간 사이에 비선형 투영을 쓰지 않음(선형만) | 2.3절 |
 | 온도 | log-parameterized 곱셈 스칼라를 **학습(training)**. 초기값은 0.07에 해당, 로짓을 100배 넘게 키우지 않도록 clip | 2.3, 2.5절 |
 | 계산 비용 | 가장 큰 ViT(ViT-L/14)가 256개의 V100으로 12일 | 2.5절 |
@@ -3362,7 +3362,7 @@ Stage 1의 의미는 논문 표현으로 "**동결된 LLM을 위한 호환되는
 
 **projector의 크기 감각 (일)**: 선형 W는 1024 x 4096 = 4.19M개의 숫자, LLaVA-1.5의 2층 MLP(1024 → 4096 → 4096)는 약 20.97M개다(편향 제외, Vicuna-7B 은닉 4096 가정). 약 67억 개의 LLM 대비 각각 약 0.06%와 0.3%다. 그래서 Stage 1은 매우 적은 계산으로 끝난다.
 
-**LLaVA-1.5: 무엇이 바뀌었나 (논문, arXiv 2310.03744, Liu 외, 2023)**: 슬라이드의 "LLaVA-1.5: 2-layer MLP projector" 한 줄을 풀어 쓰면 이렇다. 논문 제목은 "Improved Baselines with Visual Instruction Tuning"이고 abstract는 "CLIP-ViT-L-336px에 MLP projection을 쓰고, 학술 과제용 VQA 데이터에 응답 형식 프롬프트를 더해서 **11개 벤치마크에서 SOTA** 기준선을 세웠다"고 한다. 13B 체크포인트는 공개된 **120만 개** 데이터만 쓰고 **8 x A100 한 노드로 약 1일**에 학습(training)이 끝난다.
+**LLaVA-1.5: 무엇이 바뀌었나 (논문, arXiv 2310.03744, Liu 외, 2023)**: 슬라이드의 "LLaVA-1.5: 2-layer MLP projector" 한 줄을 풀어 쓰면 이렇다. 논문 제목은 "Improved Baselines with Visual Instruction Tuning"이고 abstract는 "CLIP-ViT-L-336px에 MLP projection을 쓰고, 학술 과제용 VQA 데이터에 응답 형식 프롬프트를 더해서 **11개 벤치마크에서 SOTA** 기준선을 세웠다"고 한다(같은 논문 본문 4.1~4.2절은 "12개 벤치마크"라고 적어 논문 안에서 숫자가 다르다). 13B 체크포인트는 공개된 **120만 개** 데이터만 쓰고 **8 x A100 한 노드로 약 1일**에 학습(training)이 끝난다.
 
 | 변경 | 내용 | 효과(논문) |
 |---|---|---|

@@ -56,7 +56,7 @@
 
 **이 그림을 보는 순서 (논문)**: 논문 Figure 1은 가로로 세 칸이다. 왼쪽 (1) "Contrastive pre-training"에서는 Text Encoder가 T_1..T_N을, Image Encoder가 I_1..I_N을 내고, 가운데의 N x N 표에서 I_i · T_j를 계산한다. 파랗게 칠한 대각선이 정답 짝이다. 가운데 (2) "Create dataset classifier from label text"는 클래스 이름("plane, car, dog, bird")을 "A photo of a {object}." 문장에 끼워 넣고 텍스트 인코더로 벡터 T_1..T_N을 만드는 단계다. 오른쪽 (3) "Use for zero-shot prediction"은 새 이미지의 벡터 I_1과 이 문장 벡터들의 내적 중 가장 큰 것을 예측으로 고른다. 정리하면 (1)에서 같은 공간을 학습하고 (2)와 (3)에서 그 공간을 분류기로 재사용한다. 뒤의 5-4부터 5-9는 이 세 칸을 숫자로 하나씩 푼다.
 
-논문이 알려 주는 구현 숫자는 다음과 같다(논문). 학습(training) 데이터 4억 쌍, 배치 크기 **32,768**, 텍스트 인코더(text encoder)는 12층 폭 512(약 63M 파라미터(parameter), causal mask 사용), 문장 최대 길이 76 토큰, 이미지 인코더(image encoder)는 ResNet 또는 ViT(가장 좋은 것은 ViT-L/14를 336 px로 한 번 더 학습한 모델). 가장 큰 ViT-L/14는 256개의 V100으로 12일이 걸렸다.
+논문이 알려 주는 구현 숫자는 다음과 같다(논문). 학습(training) 데이터 4억 쌍, 배치 크기 **32,768**, 텍스트 인코더(text encoder)는 12층 폭 512(base 크기 기준, 약 63M 파라미터(parameter), causal mask 사용. 가장 큰 ViT-L/14 모델의 텍스트 폭은 논문 표 20에서 768), 문장 최대 길이 76 토큰, 이미지 인코더(image encoder)는 ResNet 또는 ViT(가장 좋은 것은 ViT-L/14를 336 px로 한 번 더 학습한 모델). 가장 큰 ViT-L/14는 256개의 V100으로 12일이 걸렸다.
 
 #### 5-4. N x N 유사도 행렬: 한 배치가 N지선다 N문제가 된다
 
