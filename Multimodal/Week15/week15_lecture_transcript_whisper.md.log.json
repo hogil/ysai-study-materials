@@ -1,0 +1,45 @@
+{
+ "prompt": "멀티모달 및 비디오 복습 강의diffusion, flow matching, rectified flow, ControlNet, Stable Diffusion, VLM, VLA, world model, Self Forcing, CLIP, LLaVA, pi0, RL token, memory, autoregressive, transformer, attention, WAM, Action, Image, Video, Robot, Model, Fast, Text, World, Ground, Generated, RL, AI, Stable, Causal, Grean, Flow, Models, Visual, x1, x0, Training, Straight, Frozen, T2I, Temporal, Contrastive, HunyuanVideo, Wan, First, Genie, NeurIPS, Bidirectional, Forcing, Self-Forcing, Red, Exposure, Decision, Process, Conclusion, Need, Matching, General 같은 용어가 나옵니다.",
+ "vad": {
+  "threshold": 0.3,
+  "min_silence_duration_ms": 700,
+  "speech_pad_ms": 300,
+  "min_speech_duration_ms": 250
+ },
+ "dropped": [
+  {
+   "type": "gap-rescan hallucination",
+   "t": "32:58",
+   "text": "감사합니다."
+  }
+ ],
+ "gaps": [
+  {
+   "span": "31:40-32:58",
+   "start": 1900.99,
+   "end": 1978.79,
+   "rms_dbfs": -28.8,
+   "rescan_segments": 3,
+   "inserted": 2,
+   "rescan_text": "잠시 이거 제가 까먹었는데... / 잠깐만 다시 한번 해볼게요. / 감사합니다."
+  },
+  {
+   "span": "42:29-43:01",
+   "start": 2549.23,
+   "end": 2581.11,
+   "rms_dbfs": -28.7,
+   "rescan_segments": 3,
+   "inserted": 1,
+   "rescan_text": "이들이 발전하는 과정을 설명드렸습니다. / 이렇게 발전하는 와중에 / 이미지와 인스트럭션을 받아서 무언가 대답을 하는 계열들은 이것만으로도 대답을 할 수 있습니다."
+  }
+ ],
+ "elapsed_main_s": 219.58821368217468,
+ "speech_vad_s": 2515.1559999999977,
+ "transcript_cover_s": 3015.0099999999998,
+ "segments": 312,
+ "chars": 16647,
+ "residual_gaps_gt30s": [
+  "32:04-32:58"
+ ],
+ "elapsed_total_s": 226.36406016349792
+}
