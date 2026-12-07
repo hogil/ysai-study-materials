@@ -1,0 +1,5 @@
+05_world_models.md:1411 [B. 계산 문제 (직접 풀어 보기)] Cosmos 3 forward dynamics 숫자: DROID PSNR(Ctrl-World 22.99, Nano 25.52, Super 26.04 dB).
+07_forcing.md:1448 [C. 한 번에 정리하는 비교 질문 (서술형 연습)] TF, DF, SF가 각각 "무엇을 연습시키는가"를 표로 쓰고, 각 방식에서 추론 때 만나는 입력이 학습 때 연습한 입력과 어떻게 다른지 설명하라.
+07_forcing.md:1449 [C. 한 번에 정리하는 비교 질문 (서술형 연습)] 슬라이드 7-8의 목표("DiT의 화질 + AR의 스트리밍")를 이루기 위해 Self Forcing이 바꾸는 것 네 가지(조건, loss, attention 계산 방식, 캐시)를 쓰고 각각의 대가를 한 줄씩 쓰라.
+07_forcing.md:1450 [C. 한 번에 정리하는 비교 질문 (서술형 연습)] 17 FPS인데 지연이 0.69초이고 frame-wise는 8.9 FPS인데 지연이 0.45초인 이유를 설명하라.
+07_forcing.md:1451 [C. 한 번에 정리하는 비교 질문 (서술형 연습)] Rolling KV cache가 해결한 문제와 남긴 문제를 쓰고, 남긴 문제를 다루는 후속 연구 방향을 쓰라.

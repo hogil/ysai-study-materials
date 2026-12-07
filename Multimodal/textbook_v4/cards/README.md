@@ -1,6 +1,7 @@
 # textbook_v4 flashcards
 
-Question/answer pairs exported from the self-check and exam-style Q&A blocks of chapters 01-13
+Question/answer pairs exported from the self-check and exam-style Q&A blocks of chapters 01-14
+(1,511 cards in total; chapter 14 = Week 15 review, 85 cards, `cards_14_review.csv`)
 (`스스로 점검`, `자기 점검`, `자주 묻는 질문`, `종합 확인 문제`, `예상 질문과 모범 답안`, `서술형 연습`, `계산 문제`, O/X, ...).
 
 Regenerate after the chapter text changes (overwrites the CSV files in this folder):

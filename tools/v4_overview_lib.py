@@ -9,8 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOK = ROOT / "Multimodal" / "textbook_v4"
-CHAPTERS = list(range(1, 14))
-WEEK = {1: 2, 2: 3, 3: 4, 4: "4-5", 5: 7, 6: 7, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 14}
+CHAPTERS = list(range(1, 15))
+WEEK = {1: 2, 2: 3, 3: 4, 4: "4-5", 5: 7, 6: 7, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 14, 14: 15}
 
 
 def chapter_path(n):

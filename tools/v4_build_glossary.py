@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Build textbook_v4/00_통합_용어집_색인.md : merged glossary of chapters 01-13 + concept index.
+"""Build textbook_v4/00_통합_용어집_색인.md : merged glossary of chapters 01-14 + concept index.
 
 Usage:  python -P tools/v4_build_glossary.py [--out PATH] [--index-size N] [--report FILE] [--sample N --seed S]
 
@@ -403,8 +403,8 @@ def main():
 
     rows, ncand = index_rows(recs, count, a.index_size)
 
-    out = ["# 통합 용어집과 개념 색인 (1~13장)\n",
-           "13개 장의 `## 용어집`을 한데 모아 같은 용어를 하나로 합치고, 개념마다 어느 장 어느 절에서 다루는지 찾아가게 만든 부록입니다. "
+    out = ["# 통합 용어집과 개념 색인 (1~14장)\n",
+           "14개 장의 `## 용어집`을 한데 모아 같은 용어를 하나로 합치고, 개념마다 어느 장 어느 절에서 다루는지 찾아가게 만든 부록입니다. "
            "정의는 장마다 조금씩 다르게 쓰였으므로 여기에는 그 용어를 처음 소개한 장의 정의(다른 장의 것이 훨씬 자세하면 그쪽)를 하나만 실었습니다. "
            "자세한 쓰임은 각 장 본문에서 확인하세요. 전체 흐름은 `00_전체_지도.md`에 있습니다.\n",
            "읽는 법: 오른쪽 `→` 열의 **굵은 숫자**는 그 장의 `용어집`에 같은 용어가 실려 있는 장, 굵지 않은 숫자는 본문에서 3번 이상 쓰이는 장입니다. "

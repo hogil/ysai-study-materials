@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Verify textbook_v4/00_전체_지도.md and 00_통합_용어집_색인.md against the 13 chapter files.
+"""Verify textbook_v4/00_전체_지도.md and 00_통합_용어집_색인.md against the 14 chapter files.
 
 Usage:  python -P tools/v4_overview_verify.py [--numbers]
 
@@ -60,7 +60,7 @@ def main():
         text = f.read_text(encoding="utf-8")
         for m in PTR.finditer(text):
             n = int(m.group(1))
-            if not 1 <= n <= 13:
+            if not 1 <= n <= 14:
                 continue
             n_ptr += 1
             for im in SPLIT.finditer(m.group(2)):
