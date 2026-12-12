@@ -83,7 +83,7 @@
 더 자세한 곳: ⟦9:page⟧, ⟦9:~꼭 구분할 것⟧
 
 
-- [ ] **정의**: A2V, sync, Audio RoPE, Motion-aware Loss(가중치 `1 + lambda m^2`), Audio Sync Guidance(오디오 층을 건너뛴 출력), CycleSync, inpainting loss.
+- [ ] **정의**: A2V, sync, Audio RoPE, Motion-aware Loss(가중치 `1 + λ m^2`), Audio Sync Guidance(오디오 층을 건너뛴 출력), CycleSync, inpainting loss.
 - [ ] **비교**: Syncphony 대 JAM-Flow, 세 가이던스(분류기, CFG, ASG), 소프트(RoPE) 대 하드(마스크) 정렬.
 - [ ] **그리기**: Syncphony의 블록 0-7 얼림과 8-23 학습 + audio cross-attention 위치, ASG 식 `v_full + w(v_full - v_off)`, JAM-Flow의 MM-DiT.
 
@@ -112,7 +112,7 @@
 
 - [ ] **정의**: RL token(`1 x 2048`), actor와 critic, BC 정규화, sample efficiency, critical phase, 처리량, UTD, 참조 행동 dropout.
 - [ ] **비교**: 모방 / VLA 전체 RL / 작은 모델 RL / RLT. Stage 1 대 Stage 2(학습되는 것, 동결되는 것). 처리량 대 성공률.
-- [ ] **그리기**: 식 다섯 줄(RL token, 재구성 `L_ro`, critic 목표, `L_Q`, `L_pi`)과 RLT의 데이터 흐름(VLA 동결, 참조 chunk -> actor).
+- [ ] **그리기**: 식 다섯 줄(RL token, 재구성 `L_ro`, critic 목표, `L_Q`, `L_π`)과 RLT의 데이터 흐름(VLA 동결, 참조 chunk -> actor).
 
 ### 13장 점검
 

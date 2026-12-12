@@ -2,7 +2,7 @@
 
 ### 전체 흐름을 한 문단으로
 
-월드 모델과 라이브 방송형 응용은 프레임을 **이어 쓰는(AR)** 모델을 요구하지만, 화질이 좋은 비디오 DiT는 **통으로(양방향)** 학습되어 있다(슬라이드 6-8). 이 간극을 메우는 **forcing 계열**은 DiT에 AR 능력을 **post-training**으로 주입하며, 방법의 이름은 학습할 때 **조건(과거 프레임) 자리에 넣는 것**이다. Teacher Forcing은 깨끗한 정답, Diffusion Forcing은 프레임마다 다른 노이즈를 섞은 정답, Self Forcing은 모델 자신이 만든 프레임이다(슬라이드 11-18). 앞의 둘은 **프레임별 denoising loss**와 **정답 조건**의 조합이어서 추론 때 오차가 쌓이는 **exposure bias**를 구조적으로 해결하지 못한다(슬라이드 15-16). Self Forcing은 (1) **self-rollout**으로 조건을 자기 출력으로 바꾸고, (2) **학습에도 KV cache**를 써서 추론과 같은 계산을 하며 특수 마스크를 없애고(슬라이드 19-21), (3) 롤아웃 전체에 **홀리스틱 분포 매칭 loss**(DMD, SiD, GAN)를 걸되 few-step과 기울기 절단으로 비용을 줄이고(슬라이드 22), (4) 긴 비디오에는 **rolling KV cache**로 재계산 없이 O(TL)로 이어 간다(슬라이드 23-26). 결과는 1.3B 모델로 **17.0 FPS, 지연 0.69초(chunk-wise), VBench Total 84.31**이며 통 생성 Wan2.1(84.26, 지연 103초)과 같은 화질에 지연이 약 150배 낮다(슬라이드 28-32). 초기 Self Forcing도 120초 규모에서는 열화가 남아 수많은 후속 연구가 이어졌다(슬라이드 35-36).
+월드 모델과 라이브 방송형 응용은 장면을 한 칸씩 **이어 쓰는(AR)** 모델이 필요한데, 화질이 좋은 비디오 DiT는 전체를 **한꺼번에(양방향)** 만들도록 학습되어 있다(슬라이드 6-8). 이어 쓰기 놀이에 비유하면, 연습 때는 늘 정답 이야기를 앞에 두고 이어 쓰다가 실전에서는 내가 쓴 문장을 보고 이어 써야 해서 점점 엇나가는 문제다. 이 간극을 메우는 **forcing 계열**은 DiT에 이어 쓰는 능력을 **post-training**(사전학습 뒤의 추가 학습)으로 넣으며, 방법의 이름은 학습할 때 **조건(앞 프레임) 자리에 무엇을 넣느냐**를 따른다. Teacher Forcing은 깨끗한 정답, Diffusion Forcing은 프레임마다 다른 노이즈를 섞은 정답, Self Forcing은 모델 자신이 만든 프레임이다(슬라이드 11-18). 앞의 둘은 **프레임별 denoising loss**와 **정답 조건**의 조합이라, 추론 때 오차가 쌓이는 **exposure bias**를 구조적으로 해결하지 못한다(슬라이드 15-16). Self Forcing은 네 가지로 이를 푼다. (1) **self-rollout**으로 조건을 자기 출력으로 바꾼다. (2) **학습에도 KV cache**를 써서 추론과 같은 계산을 하게 하고 특수 마스크를 없앤다(슬라이드 19-21). (3) 롤아웃 전체에 **홀리스틱 분포 매칭 loss**(DMD, SiD, GAN)를 걸되 few-step과 기울기 절단으로 비용을 줄인다(슬라이드 22). (4) 긴 비디오에는 **rolling KV cache**로 재계산 없이 O(TL)로 이어 간다(슬라이드 23-26). 결과는 1.3B 모델로 **17.0 FPS, 지연 0.69초(chunk-wise), VBench Total 84.31**이며, 통 생성 Wan2.1(84.26, 지연 103초)과 같은 화질에 지연이 약 150배 낮다(슬라이드 28-32). 초기 Self Forcing도 120초 길이에서는 열화가 남아 많은 후속 연구가 이어졌다(슬라이드 35-36).
 
 ### 표 1. 세 가지 forcing 비교
 
@@ -61,7 +61,7 @@
 
 ### 한 쪽 요약
 
-**문제와 목표(슬라이드 6-8, 1.4-1.6절).** 월드 모델과 라이브 방송은 프레임을 이어 쓰는 **자기회귀(AR)** 모델을 원하지만, 화질 좋은 비디오 DiT는 전체를 한 번에(양방향) 만들도록 학습되어 **학습 조건 != 샘플링 조건**이다. 목표는 "DiT의 화질 + AR의 스트리밍"이고, 수단은 사전학습 DiT에 AR 능력을 **post-training**으로 넣는 **forcing 계열**이다. 방법의 이름은 학습 때 **조건(과거 프레임) 자리에 무엇을 넣는가**다.
+**문제와 목표(슬라이드 6-8, 1.4-1.6절).** 월드 모델과 라이브 방송은 프레임을 이어 쓰는 **자기회귀(AR)** 모델을 원하지만, 화질 좋은 비디오 DiT는 전체를 한 번에(양방향) 만들도록 학습되어, 학습 때의 조건과 만들 때의 조건이 다르다(**학습 조건 != 샘플링 조건**). 목표는 "DiT의 화질 + AR의 스트리밍"이고, 수단은 사전학습 DiT에 이어 쓰는 능력을 **post-training**으로 넣는 **forcing 계열**이다. 방법의 이름은 학습 때 **조건(과거 프레임) 자리에 무엇을 넣는가**다.
 
 | 방법 | 조건 자리 | loss | 한 줄 평 |
 |---|---|---|---|
@@ -69,11 +69,11 @@
 | Diffusion Forcing(DF) | 프레임마다 다른 노이즈를 섞은 정답(t = 노이즈 레벨, **프레임 번호가 아님**) | 프레임별 denoising | "노이즈 = 부분 마스킹". 불확실한 조건까지 연습하지만 정답 기반이다 |
 | Self Forcing(SF) | **모델이 직접 만든 프레임**(self-rollout) | 롤아웃 **전체**의 분포 매칭(DMD, SiD, GAN) | 슬라이드 수식에서 곱이 결합분포와 같다(`=`) |
 
-**TF/DF의 공통 한계(슬라이드 15-16).** 정답 조건 + 프레임별 loss의 조합은 추론 때 쌓이는 오차(**exposure bias**)를 학습에서 한 번도 겪지 못한다.
+**TF/DF의 공통 한계(슬라이드 15-16).** 정답 조건 + 프레임별 loss로 연습한 모델은 추론 때 쌓이는 오차(**exposure bias**)를 학습에서 한 번도 겪어 보지 못한다.
 
-**Self Forcing의 네 장치(슬라이드 17-26).** (1) **self-rollout**: 학습 때부터 자기 출력을 조건으로 쓴다. (2) **학습 중 KV cache**: 과거 토큰의 K, V를 저장해 재사용하는 KV cache는 원래 추론 전용이었다. 이를 학습에도 써서 추론과 같은 계산을 하게 하고 특수 마스크를 없앤다(FlashAttention-3 사용 가능). (3) **홀리스틱 분포 매칭 loss**: DMD의 기울기는 고정된 real score와 학습 중인 fake score의 **차이**다. 4-step([1000, 750, 500, 250])과 기울기 절단(마지막 단계에만 기울기), 무작위 종료 단계로 비용을 줄인다. (4) **rolling KV cache**: 윈도우 크기 L, 단계 수 T일 때 비용이 (a) 양방향 슬라이딩 O(TL²), (b) 인과 + KV 재계산 O(L²+TL), (c) rolling O(TL)다. 첫 잠재 프레임의 통계가 달라 생기는 깜빡임은 학습 때 첫 chunk를 못 보게 하는 어텐션 창으로 푼다.
+**Self Forcing의 네 장치(슬라이드 17-26).** (1) **self-rollout**: 학습 때부터 자기 출력을 조건으로 쓴다. (2) **학습 중 KV cache**: 과거 토큰의 K, V를 저장해 두고 다시 계산하지 않고 쓰는 KV cache는 원래 추론 전용이었다. 이를 학습에도 써서 추론과 같은 계산을 하게 하고 특수 마스크를 없앤다(FlashAttention-3 사용 가능). (3) **홀리스틱 분포 매칭 loss**: DMD의 기울기(고칠 방향)는 고정된 real score와 학습 중인 fake score의 **차이**다. 4-step([1000, 750, 500, 250])과 기울기 절단(마지막 단계에만 기울기), 무작위 종료 단계로 비용을 줄인다. (4) **rolling KV cache**: 윈도우 크기 L, 단계 수 T일 때 비용이 (a) 양방향 슬라이딩 O(TL²), (b) 인과 + KV 재계산 O(L²+TL), (c) rolling O(TL)다. 첫 잠재 프레임의 통계가 달라 생기는 깜빡임은 학습 때 첫 chunk를 못 보게 하는 어텐션 창으로 푼다.
 
-**핵심 숫자(논문 Table 1-2, 슬라이드 28-32).** base는 Wan2.1-T2V-1.3B(832 x 480, chunk = 잠재 프레임 3장). Self Forcing chunk-wise는 **17.0 FPS, 지연 0.69초, VBench Total 84.31**, frame-wise는 8.9 FPS, 0.45초, 84.26이다. 통 생성 Wan2.1은 0.78 FPS, 103초, 84.26이므로 같은 화질에서 지연이 약 149배(논문 "약 150배") 낮다. CausVid*는 같은 속도에서 Total 81.20이라 SF의 기여는 **같은 속도에서의 화질 향상**(+3.11)이다. ablation에서 같은 DMD를 쓴 DF+DMD 82.76, TF+DMD 82.32, SF 84.31(chunk-wise)이고, chunk에서 frame으로 갈 때 낙폭은 SF가 -0.05인 반면 baseline은 -2.20에서 -5.71이다. 학습 비용은 DMD가 64 H100에서 약 1.5시간이다. 사용자 선호(Ours 대)는 CausVid 66.1%, Wan2.1 62.7%, SkyReels-V2 57.9%, MAGI-1 54.2%다.
+**핵심 숫자(논문 Table 1-2, 슬라이드 28-32).** base는 Wan2.1-T2V-1.3B(832 x 480, chunk = 잠재 프레임 3장). Self Forcing chunk-wise는 **17.0 FPS, 지연 0.69초, VBench Total 84.31**, frame-wise는 8.9 FPS, 0.45초, 84.26이다. 통 생성 Wan2.1은 0.78 FPS, 103초, 84.26이므로 같은 화질에서 지연이 약 149배(논문 "약 150배") 낮다. CausVid*는 같은 속도에서 Total 81.20이라 SF의 기여는 **같은 속도에서의 화질 향상**(+3.11)이다. ablation(요소를 하나씩 바꿔 보는 실험)에서 같은 DMD를 쓴 DF+DMD 82.76, TF+DMD 82.32, SF 84.31(chunk-wise)이고, chunk에서 frame으로 갈 때 낙폭은 SF가 -0.05인 반면 baseline은 -2.20에서 -5.71이다. 학습 비용은 DMD가 64 H100에서 약 1.5시간이다. 사용자 선호(Ours 대)는 CausVid 66.1%, Wan2.1 62.7%, SkyReels-V2 57.9%, MAGI-1 54.2%다.
 
 **한계(슬라이드 35-36, 11.3절).** rolling cache는 윈도우 밖을 잊으므로 장기 기억이 없고, 초기 Self Forcing도 120초 규모에서는 열화가 남아 후속 연구가 이어졌다. DMD 버전은 14B teacher(real score)에 의존하고, 학습은 프레임(chunk) 단위로 순차적이다.
 
@@ -197,50 +197,50 @@
 
 ![DF 논문 Fig. 2 원본: 왼쪽 Noise as Masking, 오른쪽 Diffusion Forcing / Teacher Forcing / Full-Seq. Diffusion의 Training(위)과 Sampling(아래)](figures/07_paper_df_fig2.png)
 
-**그림 읽기 (a): DF 논문 Fig. 2 (방법 개요).** 왼쪽 위 `Noise as Masking`은 세로 축 `Noise`(막대가 위에서 짙다)와 가로 축 `Time`으로 이루어진 4 x 4 숲 장면 격자이고, 맨 윗줄은 지직거리는 노이즈, 맨 아랫줄은 깨끗한 화면이라 **노이즈가 많을수록 가려진 정도가 크다**는 것을 보인다. 그 아래 범례는 Observation(둥근 사각형), Latent State(원), Generation(화살표), Add Noise(지그재그)다. 오른쪽은 열이 `Diffusion Forcing`, `Teacher Forcing`, `Full-Seq. Diffusion`, 행이 `Training`(위)과 `Sampling`(아래)이다. Training 행에서 DF는 네 칸 아래에 **서로 다른 세기의 지그재그**가 붙고 잠재 칸의 색도 제각각이며, TF는 앞의 세 칸이 노이즈 없이 이어지고 **마지막 칸 하나에만** 지그재그가 붙고, Full-Seq.는 네 칸에 같은 세기의 지그재그가 붙으며 칸 사이가 점선(서로 인과적으로 연결되지 않음)이다. Sampling 행에서 Full-Seq.는 가로 막대 네 단이 위에서 아래로 한꺼번에 선명해지고, TF는 한 열을 끝까지 완성한 뒤 곡선 화살표로 다음 열로 넘어가며, DF는 열마다 노이즈 단계가 어긋난 **대각선 패턴**으로 내려온다. 이 그림이 중요한 이유는 세 방식의 차이를 "프레임마다 노이즈를 몇 번 섞고 어떤 순서로 걷는가"라는 하나의 축으로 보여 주기 때문이다. (출처: DF 논문 Fig. 2, 4.1절)
+**그림 읽기 (a): DF 논문 Fig. 2 (방법 개요).** 이 그림은 세 방식의 차이를 "프레임마다 노이즈를 몇 번 섞고 어떤 순서로 걷는가"라는 하나의 축으로 보여 준다. 왼쪽 위 `Noise as Masking`은 세로 축 `Noise`(막대가 위에서 짙다)와 가로 축 `Time`으로 이루어진 4 x 4 숲 장면 격자이고, 맨 윗줄은 지직거리는 노이즈, 맨 아랫줄은 깨끗한 화면이라 **노이즈가 많을수록 가려진 정도가 크다**는 것을 보인다. 그 아래 범례는 Observation(둥근 사각형), Latent State(원), Generation(화살표), Add Noise(지그재그)다. 오른쪽은 열이 `Diffusion Forcing`, `Teacher Forcing`, `Full-Seq. Diffusion`, 행이 `Training`(위)과 `Sampling`(아래)이다. Training 행에서 DF는 네 칸 아래에 **서로 다른 세기의 지그재그**가 붙고 잠재 칸의 색도 제각각이며, TF는 앞의 세 칸이 노이즈 없이 이어지고 **마지막 칸 하나에만** 지그재그가 붙고, Full-Seq.는 네 칸에 같은 세기의 지그재그가 붙으며 칸 사이가 점선(서로 인과적으로 연결되지 않음)이다. Sampling 행에서 Full-Seq.는 가로 막대 네 단이 위에서 아래로 한꺼번에 선명해지고, TF는 한 열을 끝까지 완성한 뒤 곡선 화살표로 다음 열로 넘어가며, DF는 열마다 노이즈 단계가 어긋난 **대각선 패턴**으로 내려온다. (출처: DF 논문 Fig. 2, 4.1절)
 **질문.** TF의 Training에서 지그재그가 한 곳에만 있는 것은 본문의 어떤 설명과 같은가? **답.** TF는 복원할 프레임에만 노이즈를 섞고 조건인 앞 프레임은 clean으로 둔다는 설명(3.1절, 4.1절)과 같다.
 
 ![Self Forcing 논문 Fig. 1 원본: (a) Teacher Forcing, (b) Diffusion Forcing, (c) Self Forcing Training(ours)](figures/07_paper_sf_fig1.png)
 
-**그림 읽기 (b): Self Forcing 논문 Fig. 1.** 세 패널 모두 가운데에 `Causal DiT`가 있고, 위쪽 초록 테두리 프레임 세 장이 출력, 아래쪽이 입력이다. 위 수식은 (a)가 `p(x̂^1)`, `p(x̂^2|x^1)`, `p(x̂^3|x^1, x^2)`, (b)가 `p(x̂^1)`, `p(x̂^2|x_{t^1}^1)`, `p(x̂^3|x_{t^1}^1, x_{t^2}^2)`, (c)가 `p(x̂^1)`, `p(x̂^2|x̂^1)`, `p(x̂^3|x̂^1, x̂^2)`이다. 입력 줄에서 (a)는 노이즈 낀 `x_t^1`, `x_t^2`, `x_t^3` 옆에 **빨간 테두리의 정답 `x^1`, `x^2`**가 겹쳐 있고, (b)는 노이즈 수준이 다른 정답 `x_{t^1}^1`, `x_{t^2}^2`, `x_{t^3}^3` 세 장이 모두 빨간 테두리이며, (c)는 순수 노이즈 `ε^1`, `ε^2`, `ε^3`과 **초록 테두리의 `x̂^1`, `x̂^2`**가 있다. (c)에서는 위의 출력에서 아래의 입력으로 **점선 곡선 화살표**가 내려와, 방금 만든 프레임이 다음 프레임의 조건이 됨을 보인다. 즉 빨강(정답)에서 초록(모델이 만든 것)으로 바뀐 것이 이 방법의 핵심이다. (출처: Self Forcing 논문 Fig. 1, 6.2절)
+**그림 읽기 (b): Self Forcing 논문 Fig. 1.** 한눈에 볼 것은 입력 줄의 테두리 색이다. 빨강(정답)에서 초록(모델이 만든 것)으로 바뀐 것이 이 방법의 핵심이다. 세 패널 모두 가운데에 `Causal DiT`가 있고, 위쪽 초록 테두리 프레임 세 장이 출력, 아래쪽이 입력이다. 위 수식은 (a)가 `p(x̂^1)`, `p(x̂^2|x^1)`, `p(x̂^3|x^1, x^2)`, (b)가 `p(x̂^1)`, `p(x̂^2|x_{t^1}^1)`, `p(x̂^3|x_{t^1}^1, x_{t^2}^2)`, (c)가 `p(x̂^1)`, `p(x̂^2|x̂^1)`, `p(x̂^3|x̂^1, x̂^2)`이다. 입력 줄에서 (a)는 노이즈 낀 `x_t^1`, `x_t^2`, `x_t^3` 옆에 **빨간 테두리의 정답 `x^1`, `x^2`**가 겹쳐 있고, (b)는 노이즈 수준이 다른 정답 `x_{t^1}^1`, `x_{t^2}^2`, `x_{t^3}^3` 세 장이 모두 빨간 테두리이며, (c)는 순수 노이즈 `ε^1`, `ε^2`, `ε^3`과 **초록 테두리의 `x̂^1`, `x̂^2`**가 있다. (c)에서는 위의 출력에서 아래의 입력으로 **점선 곡선 화살표**가 내려와, 방금 만든 프레임이 다음 프레임의 조건이 됨을 보인다. (출처: Self Forcing 논문 Fig. 1, 6.2절)
 **질문.** (c)에서 `ε^3`의 조건은 무엇이고 `x^1`이 아니라 `x̂^1`을 쓰는 이유는? **답.** `x̂^1`과 `x̂^2`(모델이 만든 프레임)다. 추론 때 모델이 만나는 조건이 정답이 아니라 자기 출력이므로, 학습에서도 같은 분포의 조건을 쓰려는 것이다(exposure bias 해소).
 
 ![Self Forcing 논문 Fig. 3 원본: (a) 양방향 슬라이딩 윈도우 O(TL^2), (b) 인과 슬라이딩 윈도우 + KV 재계산 O(L^2+TL), (c) Rolling KV Cache O(TL)](figures/07_paper_sf_fig3.png)
 
-**그림 읽기 (c): Self Forcing 논문 Fig. 3.** 맨 위 점선 범례는 Noisy tokens(회색 노이즈 사각형), Clean tokens(흰색), KV cache(하늘색), Discarded tokens(빨간 X), `x T`(denoising 단계 수), `L`(윈도우 크기)다. (a)는 입력 1, 2, 3(흰색)과 4(노이즈)가 `Bidirectional DiT`로 들어가고 출력 중 두 칸은 빨간 X로 **버려지며**, `Window 1`에서 `Window 2`로 옮길 때마다 전체를 다시 계산하므로 빨간 글씨 `O(TL^2)`가 붙는다. (b)는 `Causal DiT`로, 윈도우를 옮길 때 겹치는 프레임 2, 3의 KV를 `Recompute KV cache`(오른쪽 순서도의 빨간 화살표)로 다시 만든 뒤 `Denoise x T`를 하므로 `O(L^2+TL)`(빨강)이다. (c)는 가장 오래된 프레임 1에 빨간 X가 쳐지고 오른쪽 순서도에서 `Evict oldest KV cache`만 한 뒤 바로 `Denoise x T`로 가므로 재계산이 없어 초록 글씨 `O(TL)`이다. 세 패널의 글자 색(빨강, 빨강, 초록)이 비용의 크기를 그대로 요약한다. (출처: Self Forcing 논문 Fig. 3, 9.1절)
+**그림 읽기 (c): Self Forcing 논문 Fig. 3.** 세 패널의 글자 색(빨강, 빨강, 초록)이 비용의 크기를 그대로 요약한다. 맨 위 점선 범례는 Noisy tokens(회색 노이즈 사각형), Clean tokens(흰색), KV cache(하늘색), Discarded tokens(빨간 X), `x T`(denoising 단계 수), `L`(윈도우 크기)다. (a)는 입력 1, 2, 3(흰색)과 4(노이즈)가 `Bidirectional DiT`로 들어가고 출력 중 두 칸은 빨간 X로 **버려지며**, `Window 1`에서 `Window 2`로 옮길 때마다 전체를 다시 계산하므로 빨간 글씨 `O(TL^2)`가 붙는다. (b)는 `Causal DiT`로, 윈도우를 옮길 때 겹치는 프레임 2, 3의 KV를 `Recompute KV cache`(오른쪽 순서도의 빨간 화살표)로 다시 만든 뒤 `Denoise x T`를 하므로 `O(L^2+TL)`(빨강)이다. (c)는 가장 오래된 프레임 1에 빨간 X가 쳐지고 오른쪽 순서도에서 `Evict oldest KV cache`만 한 뒤 바로 `Denoise x T`로 가므로 재계산이 없어 초록 글씨 `O(TL)`이다. (출처: Self Forcing 논문 Fig. 3, 9.1절)
 **질문.** (b)와 (c)의 순서도에서 사라지는 단계는 무엇이고 그것이 비용 식의 어느 항에 해당하는가? **답.** `Recompute KV cache` 단계가 (c)에서 없다. 그것이 O(L^2+TL)의 L^2 항(겹친 프레임의 KV 재계산)에 해당한다.
 
 ## 용어집
 
 | 용어 | 뜻 |
 |---|---|
-| Autoregressive (AR) | 이전 출력을 다음 입력의 조건으로 쓰며 순서대로 만드는 방식 |
-| Attention sink | 윈도우가 밀려도 첫 chunk의 KV를 영구히 보존하는 장치(MotionStream) |
-| Block-causal 마스크 | 프레임(블록) 안은 양방향, 블록 사이는 인과인 마스크 |
-| Causal attention | 미래 칸을 -inf로 가려 과거만 보게 하는 어텐션 |
-| Chunk-wise / Frame-wise | 한 번에 잠재 프레임 3장 / 1장씩 만드는 AR 변형 |
-| Critic (fake score) | 현재 생성기 분포의 score를 따라가도록 학습하는 모델(DMD, SiD) |
-| DiT | Diffusion Transformer. 모든 토큰을 한 번에 디노이즈 |
-| Diffusion Forcing (DF) | 프레임마다 독립 노이즈 레벨로 학습 |
-| DMD | Distribution Matching Distillation. real score - fake score로 생성기를 증류 |
-| Distillation | 큰/느린 모델의 능력을 작은/빠른 모델로 옮기는 학습 |
-| Exposure bias | 정답 문맥으로 학습하고 자기 출력으로 추론해 오차가 누적되는 현상 |
-| FlashAttention / FlexAttention | 어텐션 계산 최적화 구현. 복잡한 마스크는 FlexAttention 등으로 처리해야 해 부담이 있음 |
-| Frame-wise denoising loss | 프레임 하나의 복원 오차를 프레임별로 더한 loss(TF/DF) |
-| Holistic distribution matching loss | 롤아웃으로 만든 비디오 전체의 분포를 데이터 분포에 맞추는 loss |
-| Gradient truncation | 프레임당 마지막 실행 단계 한 번에만 기울기를 흘리는 절단 |
-| KV cache | 이전 토큰(프레임)의 Key, Value를 저장해 재사용 |
-| Latency / Throughput | 첫 화면까지의 시간(초) / 초당 프레임 수(FPS) |
-| ODE 초기화 | teacher의 ODE 해(노이즈-비디오 쌍)로 student를 먼저 회귀 학습 |
-| Post-training | 사전학습 뒤 AR 능력을 주입하는 추가 학습 |
-| Real score | 진짜 분포의 score. 고정된 사전학습 디퓨전 모델이 제공 |
-| Rolling KV cache | 고정 크기 캐시에서 오래된 것만 evict하고 재계산 없이 이어 가는 방식, O(TL) |
-| SiD / GAN | DMD 대신 쓸 수 있는 분포 매칭 목적함수(Fisher 발산 / 적대적 학습) |
-| Self-rollout | 자기 출력을 다음 입력으로 이어 시퀀스 끝까지 굴리는 것 |
-| Self Forcing (SF) | 학습 때 조건을 모델이 만든 프레임으로 두는 방법 |
-| Teacher Forcing (TF) | 학습 때 조건을 clean 정답으로 두는 방법 |
-| VBench | 비디오 생성 평가 벤치마크. Total = (4 Quality + Semantic)/5(표에서 확인) |
-| World model | 행동에 따라 미래 장면을 이어서 만드는 모델 |
+| Autoregressive (AR) | 앞에서 만든 것을 다음 칸의 조건으로 삼아 순서대로 이어 만드는 방식 |
+| Attention sink | 윈도우가 밀려도 맨 앞 chunk의 KV를 계속 붙들어 두는 장치(MotionStream) |
+| Block-causal 마스크 | 한 프레임(블록) 안에서는 서로 다 보고, 블록 사이는 앞 것만 보게 하는 가리개 |
+| Causal attention | 미래 칸을 -inf로 가려서 과거만 볼 수 있게 하는 어텐션 |
+| Chunk-wise / Frame-wise | 한 번에 잠재 프레임 3장씩 / 1장씩 이어 만드는 AR 방식 |
+| Critic (fake score) | 지금 생성기가 만드는 분포의 score를 따라가도록 학습하는 모델(DMD, SiD) |
+| DiT | Diffusion Transformer. 모든 토큰의 노이즈를 한 번에 걷어 내는 모델 |
+| Diffusion Forcing (DF) | 프레임마다 노이즈 세기를 따로 정해 학습하는 방법 |
+| DMD | Distribution Matching Distillation. real score - fake score의 차이로 생성기를 가르치는 방법 |
+| Distillation | 크고 느린 모델의 실력을 작고 빠른 모델이 배우게 하는 학습 |
+| Exposure bias | 연습은 정답 문맥으로 하고 실전은 자기 출력으로 해서 오차가 쌓이는 현상 |
+| FlashAttention / FlexAttention | 어텐션 계산을 빠르게 하는 구현. 복잡한 마스크는 FlexAttention 같은 것을 써야 해서 부담이 생김 |
+| Frame-wise denoising loss | 프레임 하나하나의 복원 오차를 모아 더한 loss(TF/DF) |
+| Holistic distribution matching loss | 롤아웃으로 만든 비디오 전체가 진짜 데이터의 분포와 닮도록 맞추는 loss |
+| Gradient truncation | 프레임마다 마지막 단계 한 번에만 기울기를 흘리고 나머지는 끊는 것 |
+| KV cache | 앞 토큰(프레임)의 Key, Value를 저장해 두었다가 다시 쓰는 것 |
+| Latency / Throughput | 첫 화면이 나올 때까지 걸리는 시간(초) / 1초에 만드는 프레임 수(FPS) |
+| ODE 초기화 | teacher의 ODE 해(노이즈-비디오 쌍)를 student가 먼저 따라 배우는 준비 학습(회귀) |
+| Post-training | 사전학습을 마친 뒤 이어 쓰는 능력을 넣는 추가 학습 |
+| Real score | 진짜 데이터 분포의 score. 고정된 사전학습 디퓨전 모델이 알려 줌 |
+| Rolling KV cache | 크기가 정해진 캐시에서 가장 오래된 것만 내보내고(evict) 다시 계산 없이 이어 가는 방식, O(TL) |
+| SiD / GAN | DMD 대신 쓸 수 있는 분포 맞추기 방법(Fisher 발산 / 적대적 학습) |
+| Self-rollout | 자기 출력을 다음 입력으로 이어 붙이며 시퀀스 끝까지 굴려 보는 것 |
+| Self Forcing (SF) | 학습 때 조건 자리에 모델이 직접 만든 프레임을 넣는 방법 |
+| Teacher Forcing (TF) | 학습 때 조건 자리에 clean 정답을 넣는 방법 |
+| VBench | 비디오 생성 모델의 점수를 매기는 평가 모음. Total = (4 Quality + Semantic)/5(표에서 확인) |
+| World model | 행동에 따라 다음 장면을 이어서 만들어 내는 모델 |
 
 ## 더 읽을 거리
 

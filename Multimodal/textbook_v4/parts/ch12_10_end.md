@@ -64,15 +64,19 @@
 
 > 필자가 정리한 공부 안내이며 교수가 공지한 시험 범위가 아니다.
 
-이 절은 이 장 안에 이미 있는 슬라이드, 논문, 계산만으로 만든 복습용 정리다. 강의에서 퀴즈나 시험에 대해 실제로 어떤 말이 나왔는지는 부록의 `시험·퀴즈 관련 강의 언급`과 12.4절 11번에 있다. 그 부록에 따르면 기계 전사에서 교수가 다음 주에 퀴즈를 보고 못 보는 사람은 그다음 주에 볼 수 있다는 말이 확인되지만, 퀴즈의 범위, 형식, 비중은 녹취에 없다. 따라서 아래의 한 쪽 요약, 예상 질문, 연습 문제는 모두 필자가 고른 것이며 어디가 나온다는 뜻이 아니다. 이 장은 "VLA 위에 작은 RL을 얹는다"는 한 논문(RL Token)을 슬라이드 순서로 따라가므로, 아래는 그 논문의 구조(문제, 부품, 학습, 결과, 한계)를 한 번에 되짚도록 짰다. 이 장의 수식은 본문처럼 평문으로 쓴다.
+이 절은 이 장 안에 이미 있는 슬라이드, 논문, 계산만으로 만든 복습용 정리다. 강의에서 퀴즈나 시험에 대해 실제로 어떤 말이 나왔는지는 부록의 `시험·퀴즈 관련 강의 언급`과 12.4절 11번에 있다. 그 부록에 따르면 기계 전사에서 교수가 다음 주에 퀴즈를 보고, 못 보는 사람은 그다음 주에 볼 수 있다고 했다. 다만 퀴즈의 범위, 형식, 비중은 녹취에 없다. 그래서 아래의 한 쪽 요약, 예상 질문, 연습 문제는 모두 필자가 고른 것이며 어디가 나온다는 뜻이 아니다. 이 장은 "VLA 위에 작은 RL을 얹는다"는 한 논문(RL Token)을 슬라이드 순서로 따라간다. 그래서 아래는 그 논문의 구조(문제, 부품, 학습, 결과, 한계)를 한 번에 되짚도록 짰다. 이 장의 수식은 본문처럼 평문으로 쓴다.
 
 ### 한 쪽 요약
 
-**문제와 발상.** 시연을 따라 하도록 학습한 VLA(pi 0.6 = SigLIP 400M + Gemma 4B + action expert 860M, 행동 chunk H = 50스텝 x 14차원 = 1초, 50 Hz)는 쉬운 과제는 잘하지만 정밀 구간("마지막 1 mm")에서 느리고 멈추고 재시도하며 가끔 실패한다. RL로 고치고 싶지만 실제 로봇 RL은 시간, 노력, 마모가 들어 sample-efficient해야 한다. VLA 전체 RL은 데이터가 너무 들고, 작은 모델 RL(HIL-SERL 등)은 VLA의 일반화를 잃는다(p11). RLT의 답은 "VLA는 동결하고, 마지막 층 임베딩을 **RL token 하나**로 요약해 그 위에서 작은 actor-critic만 학습한다"이다. sample-efficient online RL은 state representation의 선택에 달렸다(p18).
+**문제와 발상.** VLA는 시연을 따라 하도록 학습한 모델이다(pi 0.6 = SigLIP 400M + Gemma 4B + action expert 860M, 행동 chunk H = 50스텝 x 14차원 = 1초, 50 Hz). 쉬운 과제는 잘하지만 정밀 구간("마지막 1 mm")에서는 느리고, 멈추고, 재시도하며, 가끔 실패한다. RL로 고치고 싶지만 실제 로봇 RL은 시간, 노력, 마모가 들어서 sample-efficient(적은 시도로 배움)해야 한다. VLA 전체를 RL로 하면 데이터가 너무 많이 들고, 작은 모델 RL(HIL-SERL 등)은 VLA의 일반화를 잃는다(p11). RLT의 답은 "VLA는 동결하고, 마지막 층 임베딩을 **RL token 하나**로 요약해 그 위에서 작은 actor-critic만 학습한다"이다. sample-efficient online RL은 state representation(상태를 어떻게 나타내느냐)의 선택에 달렸다(p18).
 
-**부품과 식.** (1) RL token: z_rl = g_phi([z_{1:M}, e_rl])_{M+1}, 크기 1 x 2048. z는 VLA 마지막 층의 토큰 임베딩(M x 2048)이고 e_rl은 열 끝에 붙는 학습되는 읽기 임베딩이다. (2) 학습: 자기회귀 재구성 L_ro(디코더가 RL token과 앞쪽 정답 z로 다음 z를 복원, teacher forcing, 정지 기울기). (3) RL 상태 x = (z_rl, s^p). actor는 x와 VLA의 참조 chunk ã_{1:C}(C = 10, 10 x 14 = 140)를 받아 가우시안(작은 고정 표준편차) 평균을 내고, critic Q_psi(x, a_{1:C})는 쌍둥이 앙상블(목표는 최솟값, TD3). critic 목표 Q-hat = sum gamma^{t'-1} r + gamma^C Q'(x', a'). actor 손실 L_pi = -Q + beta ||a - ã||²(BC 정규화). 참조는 학습 중 50% 가림(dropout), critic 2회당 actor 1회, UTD 5.
+**부품과 식.**
 
-**두 단계와 설정.** Stage 1(오프라인, 시연 1~10시간, 과제당 2000~10000 gradient step): 인코더-디코더를 L_ro로 학습. Stage 2(온라인, 400~1000 에피소드, 실제 로봇 데이터 15분~5시간): VLA와 RL token 동결, actor와 critic만 번갈아 학습. 과제는 30~120초(1500~6000 스텝)이고 critical phase는 5~20초(250~1000 스텝, 약 1/6)다. 보상은 사람이 주는 희소 이진 보상이다.
+- (1) RL token: z_rl = g_phi([z_{1:M}, e_rl])_{M+1}, 크기 1 x 2048. z는 VLA 마지막 층의 토큰 임베딩(M x 2048)이고, e_rl은 열 끝에 붙이는 학습되는 읽기 임베딩이다.
+- (2) 학습: 자기회귀 재구성 L_ro. 디코더가 RL token과 앞쪽 정답 z로 다음 z를 복원한다(teacher forcing, 정지 기울기).
+- (3) RL 상태 x = (z_rl, s^p). actor는 x와 VLA의 참조 chunk ã_{1:C}(C = 10, 10 x 14 = 140)를 받아 가우시안(작은 고정 표준편차)의 평균을 낸다. critic Q_psi(x, a_{1:C})는 쌍둥이 앙상블이고 목표에는 최솟값을 쓴다(TD3). critic 목표는 Q-hat = sum gamma^{t'-1} r + gamma^C Q'(x', a')이다. actor 손실은 L_pi = -Q + beta ||a - ã||²(BC 정규화)이다. 참조는 학습 중 50% 가리고(dropout), critic 2회당 actor 1회, UTD 5다.
+
+**두 단계와 설정.** Stage 1은 오프라인이다(시연 1~10시간, 과제당 2000~10000 gradient step). 인코더-디코더를 L_ro로 학습한다. Stage 2는 온라인이다(400~1000 에피소드, 실제 로봇 데이터 15분~5시간). VLA와 RL token은 동결하고 actor와 critic만 번갈아 학습한다. 과제는 30~120초(1500~6000 스텝)이고 critical phase는 5~20초(250~1000 스텝, 약 1/6)다. 보상은 사람이 주는 희소 이진 보상이다.
 
 | 질문 | 결과(논문 그래프에서 추출한 값) |
 |---|---|
@@ -167,9 +171,9 @@ Ethernet critical phase의 에피소드 길이 중앙값은 RLT 66, 시연(Teleo
 - **actor는 VLA가 아니라 별도의 작은 MLP다.** 교수가 43:46에 "통째로 actor"라고 했다가 44:32에 "별도 네트워크입니다"라고 스스로 바로잡았다. actor는 처음부터 행동을 만들지 않고 VLA가 제안한 chunk를 고친다.
 - **VLA chunk 50과 RL chunk 10은 다르다.** 교수가 p16을 설명하며 "50개"라고 한 것은 실제 한 말이고(CLOVA 30:07-30:50), 슬라이드와 논문의 critic 입력은 10개다.
 - **BC 정규화의 목표는 시연 데이터가 아니라 VLA가 샘플한 행동이다.** 이름 때문에 시연 모방으로 읽기 쉽다. pass-through(입력)와 BC 정규화(손실)도 서로 다른 장치다.
-- **Q 값은 "다음 보상"이 아니다.** 미래 보상의 할인 합의 기대다. 성공 직전이 아닌 시점의 r이 0이어도 Q는 0.9, 0.81처럼 0이 아니다.
+- **Q 값은 "다음 보상"이 아니다.** 앞으로 받을 보상을 (먼 것일수록 깎아서) 모두 더한 값의 기대다. 성공 직전이 아닌 시점의 r이 0이어도 Q는 0.9, 0.81처럼 0이 아니다.
 - **"속도 3배"와 "처리량 7배"는 다른 숫자다.** 처리량은 성공률 향상과 속도 향상의 곱이다(속도만 따로 계산하면 약 1.2~3.5배).
-- **교수가 말한 숫자와 논문 값을 구분한다.** "6000/50 = 40초"는 교수의 말실수가 아니라 Whisper v1의 오류이고 CLOVA는 "6천 나누기 50이면 120초"로 바르게 말한다. 교수의 "VLA만으로 Ethernet 100%"는 논문 값으로는 기본 98%, RLT 100%다.
+- **교수가 말한 숫자와 논문 값을 구분한다.** "6000/50 = 40초"는 교수의 말실수가 아니라 Whisper v1의 오류이고, CLOVA는 "6천 나누기 50이면 120초"로 바르게 말한다. 교수의 "VLA만으로 Ethernet 100%"는 논문 값으로는 기본 98%, RLT 100%다.
 - **RLT와 DSRL은 다르다.** DSRL은 VLA의 노이즈 입력을 골라 VLA 행동 공간 안에서 조종하고, RLT는 VLA 행동 chunk를 입력받아 직접 고친다.
 
 ### 직접 풀어 보기
@@ -195,67 +199,67 @@ Ethernet critical phase의 에피소드 길이 중앙값은 RLT 66, 시연(Teleo
 
 | 용어 | 뜻 |
 |---|---|
-| 가치 함수 V(s) | 상태 s에서 정책을 따를 때의 기대 반환. "이 상황이 얼마나 유리한가" |
-| 고유수용 상태(proprioceptive state, s^p) | 로봇 자신의 몸 상태(관절 위치, 속도, end-effector pose). 영상과 별도로 actor/critic에 직접 들어감 |
-| 과대추정(overestimation) | critic의 Q 값이 실제보다 부풀려지는 현상. 쌍둥이 critic의 최솟값으로 줄임 |
-| 목표망(target network) | 온라인 critic을 천천히 따라가는 복사본. TD 목표를 안정시킴 |
-| 반환(return) | 할인해서 더한 보상의 합 |
-| 병목(bottleneck) | 정보가 통과해야 하는 좁은 지점. 여기서는 1 x 2048의 RL token |
-| 보상(reward) | 행동 뒤 환경이 주는 점수. 이 장은 성공 1, 그 외 0의 희소 이진 보상 |
-| 상태(state) | 지금 상황을 나타내는 숫자들 |
-| 성공 판별기(reward/success classifier) | 영상에서 성공 여부(0/1)를 맞히는 분류기. HIL-SERL이 사용. 이 논문은 사람 라벨 |
-| 신용 할당(credit assignment) | 최종 결과의 책임이 어느 행동에 있는지 가르는 문제 |
-| 에피소드(episode) | 시작부터 성공/실패까지의 한 번의 시도 |
-| 에이전트(agent) | 행동하고 학습하는 주체(정책) |
-| 정책(policy) | 상태 -> 행동 규칙. 이 장에서 VLA 또는 RL actor |
-| 지연된 정책 갱신 | actor를 critic보다 덜 자주 갱신(TD3). 이 장은 critic 2회당 actor 1회 |
-| 처리량(throughput) | 10분당 성공 횟수. 성공률과 속도를 함께 반영 |
-| 할인율(gamma) | 미래 보상을 깎는 계수. chunk 단위에서는 gamma^C. 이 논문에 값이 없음 |
+| 가치 함수 V(s) | 상태 s에서 정책을 따를 때 앞으로 받을 보상의 기대 합(기대 반환). 쉽게 말해 "이 상황이 얼마나 유리한가" |
+| 고유수용 상태(proprioceptive state, s^p) | 로봇 자신의 몸 상태(관절 위치, 속도, end-effector pose, 즉 손끝의 위치와 자세). 영상과 따로 actor/critic에 곧바로 들어감 |
+| 과대추정(overestimation) | critic이 매기는 Q 값이 실제보다 부풀려지는 현상. 쌍둥이 critic 중 작은 값을 써서 줄임 |
+| 목표망(target network) | 온라인 critic을 천천히 따라가는 복사본. TD 목표가 흔들리지 않게 잡아 줌 |
+| 반환(return) | 받은 보상을 (먼 것일수록 깎아서) 모두 더한 값 |
+| 병목(bottleneck) | 정보가 꼭 지나가야 하는 좁은 길목. 여기서는 1 x 2048의 RL token |
+| 보상(reward) | 행동 뒤 환경이 주는 점수. 이 장은 성공이면 1, 아니면 0만 주는 희소 이진 보상 |
+| 상태(state) | 지금 상황을 나타내는 숫자 묶음 |
+| 성공 판별기(reward/success classifier) | 영상을 보고 성공 여부(0/1)를 맞히는 분류기. HIL-SERL이 사용. 이 논문은 사람이 라벨을 줌 |
+| 신용 할당(credit assignment) | 최종 결과가 어느 행동 덕분(탓)인지 가려내는 문제 |
+| 에피소드(episode) | 시작부터 성공이나 실패로 끝날 때까지 한 번의 시도 |
+| 에이전트(agent) | 행동하고 배우는 주체(정책) |
+| 정책(policy) | 상태를 보고 행동을 고르는 규칙. 이 장에서 VLA 또는 RL actor |
+| 지연된 정책 갱신 | actor를 critic보다 덜 자주 고치는 것(TD3). 이 장은 critic 2회당 actor 1회 |
+| 처리량(throughput) | 10분당 성공 횟수. 성공률과 속도를 한꺼번에 반영 |
+| 할인율(gamma) | 먼 미래 보상을 깎는 비율. chunk 단위에서는 gamma^C. 이 논문에 값이 없음 |
 | 행동 덩어리(action chunk) | 여러 스텝의 행동을 묶어 한 번에 내는 단위. VLA는 H = 50(1초), RL은 C = 10 |
 | 환경(environment) | 에이전트 바깥의 세계 |
-| action expert | VLA에서 VLM 본체 토큰을 참조해 flow matching으로 행동을 만드는 작은 transformer(pi 0.6에서 860M) |
-| actor | 상태를 받아 행동을 내는 네트워크. 이 장의 RL actor는 VLA의 행동을 고치는 작은 MLP |
-| alternating training | critic과 actor를 번갈아 갱신. 논문은 critic 2회당 actor 1회 |
-| behavior cloning (BC) | 시연 행동을 지도학습으로 따라 하는 모방 학습 |
-| BC regularizer | 정책 행동이 VLA 참조 행동에서 멀어질수록 벌점(beta ||a - ã||²) |
+| action expert | VLA 안에서 VLM 본체의 토큰을 참고해 flow matching으로 행동을 만드는 작은 transformer(pi 0.6에서 860M) |
+| actor | 상태를 받아 행동을 내는 네트워크. 이 장의 RL actor는 VLA의 행동을 고쳐 주는 작은 MLP |
+| alternating training | critic과 actor를 번갈아 고침. 논문은 critic 2회당 actor 1회 |
+| behavior cloning (BC) | 시연 행동을 정답으로 삼아 따라 하는 모방 학습(지도학습) |
+| BC regularizer | 정책 행동이 VLA 참조 행동에서 멀어질수록 벌점을 주는 항(beta ||a - ã||²) |
 | Bellman 식 | Q(s,a) = r + gamma E[Q(s',a')]. 지금 가치 = 보상 + 할인한 다음 가치 |
-| bootstrapping | (1) 제목: 사전학습 VLA를 발판으로 삼음. (2) TD: 추정치로 추정치를 고침. 서로 다른 뜻 |
-| critic (Q-function) | 상태와 행동을 받아 미래 누적 보상의 기대를 예측하는 네트워크 |
-| critical phase | 과제 중 정밀도 요구가 가장 높고 기본 VLA가 자주 실패하는 구간(5~20초) |
-| DAgger | 실행 중 사람 개입 데이터를 모아 모방 학습하는 방법. 비교 대상 |
-| DSRL | 확산/flow VLA의 잠재 노이즈 공간에서 RL로 조종하는 비교 대상 |
-| e_rl | RL token 추출 시 인코더 입력에 붙이는 학습되는 특수 임베딩 |
-| encoder-decoder | 입력을 압축(encoder)하고 복원(decoder)하는 구조. g_phi와 d_phi |
-| flow matching | 노이즈에서 데이터로 가는 속도장을 학습하는 생성 방식. pi 0.6의 action expert가 사용 |
-| gradient step | 파라미터 한 번 갱신 |
-| h_phi | 디코더 출력을 2048차원 임베딩으로 되돌리는 선형 투영 |
-| HIL-SERL | 시연, 성공 판별기, 사람 개입을 쓰는 실세계 RL 시스템. 비교 대상 |
-| human-in-the-loop | 학습 중 사람이 라벨과 개입을 제공하는 구성 |
-| intervention (개입) | 사람이 원격조종으로 로봇 행동을 덮어쓰는 것 |
+| bootstrapping | (1) 제목에서는 사전학습 VLA를 발판으로 삼는다는 뜻. (2) TD에서는 추정치로 추정치를 고친다는 뜻. 서로 다른 뜻 |
+| critic (Q-function) | 상태와 행동을 받아 앞으로 받을 보상 합의 기대를 예측하는 네트워크 |
+| critical phase | 과제 중 정밀도가 가장 필요해서 기본 VLA가 자주 실패하는 구간(5~20초) |
+| DAgger | 실행 중 사람이 개입한 데이터를 모아 다시 모방 학습하는 방법. 비교 대상 |
+| DSRL | 확산/flow VLA의 노이즈 입력을 RL로 골라 VLA를 조종하는 방법. 비교 대상 |
+| e_rl | RL token을 뽑을 때 인코더 입력 끝에 붙이는, 학습되는 특수 임베딩 |
+| encoder-decoder | 입력을 압축하는 부분(encoder)과 되살리는 부분(decoder). g_phi와 d_phi |
+| flow matching | 노이즈에서 데이터로 가는 방향과 속도를 학습하는 생성 방식. pi 0.6의 action expert가 사용 |
+| gradient step | 파라미터를 한 번 고치는 것 |
+| h_phi | 디코더 출력을 2048차원 임베딩으로 되돌리는 선형 변환(투영) |
+| HIL-SERL | 시연, 성공 판별기, 사람 개입을 쓰는 실제 로봇 RL 시스템. 비교 대상 |
+| human-in-the-loop | 학습 중 사람이 라벨과 개입을 해 주는 구성 |
+| intervention (개입) | 사람이 원격조종으로 로봇의 행동을 덮어쓰는 것 |
 | L_ro, L_Q, L_pi | 재구성 손실, critic 손실, actor 손실 |
-| off-policy / on-policy | 다른 정책이 모은 데이터를 재사용함 / 현재 정책의 데이터만 씀 |
-| offline RL / online RL | 모아 둔 데이터로만 학습 / 학습 중 실행하며 데이터를 모음 |
-| offline-to-online | 먼저 모아 둔 데이터로 시작점을 만들고 온라인으로 이어 가는 틀 |
-| pass-through | VLA 참조 행동 ã를 actor 입력으로 넘기는 것 |
-| PLD (Probe-Learn-Distill) | 동결 VLA 위의 한 스텝 잔차 정책을 학습하는 비교 대상 |
-| PPO | on-policy 정책 기울기 방법. 이 장의 방법은 아님 |
-| Q 함수 | Q(s,a). 상태에서 행동을 먼저 한 뒤 정책을 따를 때의 기대 반환 |
+| off-policy / on-policy | 다른 정책이 모은 데이터를 다시 씀 / 지금 정책이 모은 데이터만 씀 |
+| offline RL / online RL | 모아 둔 데이터로만 학습 / 학습하면서 직접 실행해 데이터를 모음 |
+| offline-to-online | 먼저 모아 둔 데이터로 시작점을 만들고 온라인 학습으로 이어 가는 틀 |
+| pass-through | VLA 참조 행동 ã를 actor의 입력으로 넘겨 주는 것 |
+| PLD (Probe-Learn-Distill) | 동결 VLA 위에 한 스텝짜리 보정 정책(잔차)을 학습하는 비교 대상 |
+| PPO | 지금 정책의 데이터만 쓰는 정책 기울기 방법. 이 장의 방법은 아님 |
+| Q 함수 | Q(s,a). 상태에서 행동을 먼저 하고 그 뒤 정책을 따를 때의 기대 반환 |
 | RECAP (pi*0.6) | VLA 전체를 advantage-conditioned 오프라인 RL로 학습하는 방법. 관련 연구 |
 | reference action dropout | actor 입력의 참조 chunk를 확률적으로 0으로 가리는 기법(50%) |
-| replay buffer | 과거 전이를 저장해 무작위로 뽑아 재사용하는 저장소 |
-| residual (잔차) 정책 | 기본 행동에 더할 보정량만 학습하는 정책 |
-| RL token (z_rl) | VLA 마지막 층 임베딩을 압축한 1 x 2048 벡터. RL의 state |
+| replay buffer | 지난 전이를 쌓아 두었다가 무작위로 꺼내 다시 쓰는 저장소 |
+| residual (잔차) 정책 | 기본 행동에 더할 보정량만 배우는 정책 |
+| RL token (z_rl) | VLA 마지막 층 임베딩을 압축한 1 x 2048 벡터. RL이 보는 상태(state) |
 | RLT | RL Token 방법의 약칭 |
-| sample efficiency | 적은 데이터(시도)로 학습하는 능력 |
-| sg (stop-gradient) | 값은 쓰되 gradient를 막는 연산 |
-| state representation | RL이 입력으로 쓰는 상태의 벡터 표현 |
-| TD (temporal difference) | Bellman 우변을 목표로 삼아 Q를 학습하는 방식. 목표와 예측의 차이가 TD 오차 |
+| sample efficiency | 적은 데이터(시도)로도 배우는 능력 |
+| sg (stop-gradient) | 값은 쓰되 gradient는 흘리지 않는 연산 |
+| state representation | RL이 입력으로 쓰는 상태를 벡터로 나타낸 것 |
+| TD (temporal difference) | Bellman 식의 오른쪽(보상 + 다음 가치)을 목표로 삼아 Q를 배우는 방식. 목표와 예측의 차이가 TD 오차 |
 | TD3 | 쌍둥이 critic의 최솟값, 지연된 정책 갱신, 목표 정책 평활화로 과대추정을 줄이는 actor-critic |
 | teacher forcing | 학습 중 자기 예측 대신 정답을 다음 입력으로 주는 방식 |
-| UTD (update-to-data ratio) | 새 데이터 대비 gradient 갱신 횟수. 논문은 5 |
+| UTD (update-to-data ratio) | 새 데이터 하나당 gradient 갱신을 몇 번 하는가. 논문은 5 |
 | VLA | Vision-Language-Action model. 영상과 언어를 받아 로봇 행동을 내는 모델 |
-| warmup | 학습 전 VLA 정책으로 replay buffer를 미리 채우는 단계 |
-| world model (월드 모델) | 환경이 행동에 따라 어떻게 변할지 예측하는 학습된 모델 |
+| warmup | 학습 전에 VLA 정책으로 replay buffer를 미리 채우는 단계 |
+| world model (월드 모델) | 행동에 따라 환경이 어떻게 변할지 예측하도록 학습된 모델 |
 
 ## 더 읽을 거리
 
@@ -267,7 +271,7 @@ Ethernet critical phase의 에피소드 길이 중앙값은 RLT 66, 시연(Teleo
 4. Physical Intelligence. **pi*0.6: a VLA That Learns From Experience** (RECAP). arXiv 2511.14759. 초록, 관련 연구, 예비 지식의 advantage-conditioned 정책 추출 부분, Fig. 1을 읽음. 전체를 정독하지는 않음.
 5. **World Model for Robot Learning: A Comprehensive Survey.** arXiv 2605.00080 (v1, 2026-04-30). 개요와 "World Model for Reinforcement Learning" 소절을 읽음. 전체를 읽지는 않음.
 
-**RL Token 논문이 인용했지만 이 장이 본문을 읽지 않은 것**(RL Token 논문의 서술을 통해서만 소개했다): DSRL(Steering Your Diffusion Policy with Latent Space Reinforcement Learning, CoRL 2025), Probe-Learn-Distill(PLD), ConRFT, Policy Decorator, GR-RL (arXiv 2512.01801), SimpleVLA-RL (arXiv 2509.09674), SERL, RL-100 (arXiv 2510.14830), DDPG (arXiv 1509.02971), Soft Actor-Critic (Haarnoja 등, ICML 2018), HG-DAgger (arXiv 1810.02890), pi 0 (arXiv 2410.24164). 더 깊이 알고 싶다면 이 순서로 읽기를 권한다. (1) TD3와 SAC로 off-policy actor-critic을 익히고, (2) HIL-SERL로 실제 로봇 RL의 실무를 보고, (3) RECAP으로 "VLA 전체를 RL로"의 반대편을 보고, (4) RL Token 논문의 부록과 프로젝트 페이지의 영상을 본다.
+**RL Token 논문이 인용했지만 이 장이 본문을 읽지 않은 것**(RL Token 논문의 서술을 통해서만 소개했다): DSRL(Steering Your Diffusion Policy with Latent Space Reinforcement Learning, CoRL 2025), Probe-Learn-Distill(PLD), ConRFT, Policy Decorator, GR-RL (arXiv 2512.01801), SimpleVLA-RL (arXiv 2509.09674), SERL, RL-100 (arXiv 2510.14830), DDPG (arXiv 1509.02971), Soft Actor-Critic (Haarnoja 등, ICML 2018), HG-DAgger (arXiv 1810.02890), pi 0 (arXiv 2410.24164). 더 깊이 알고 싶다면 이 순서로 읽기를 권한다. (1) TD3와 SAC로 off-policy actor-critic을 익힌다. (2) HIL-SERL로 실제 로봇 RL의 실무를 본다. (3) RECAP으로 "VLA 전체를 RL로"라는 반대편을 본다. (4) RL Token 논문의 부록과 프로젝트 페이지의 영상을 본다.
 
 ## 부록: 읽기 안내
 
@@ -275,7 +279,7 @@ Ethernet critical phase의 에피소드 길이 중앙값은 RLT 66, 시연(Teleo
 
 ### 한 문장으로 먼저
 
-로봇용 거대 모델(VLA)은 사람이 보여 준 시연을 흉내 내며 배운다. 그래서 넓은 일은 그럭저럭 하지만, 커넥터를 포트에 꽂는 **마지막 1 mm**에서는 느리고, 멈칫하고, 가끔 실패한다. 이것을 로봇이 **스스로 시도해 보며 점수를 받아 고치는 방법(강화학습, RL)** 으로 해결하고 싶다. 문제는 실제 로봇으로 하는 RL이 시간, 마모, 사람 손을 많이 먹는다는 점이다. 이 장의 논문 **RL Token**(Physical Intelligence, 2026)은 거대 VLA를 **얼려 둔 채**, 그 속마음을 **한 개의 작은 벡터(RL token, 1 x 2048)** 로 요약해 꺼내고, 그 벡터와 VLA의 행동 제안을 입력으로 받는 **아주 작은 신경망 둘(actor, critic)** 만 온라인으로 학습해서, 정밀한 구간의 속도를 최대 약 3배, 어려운 과제의 성공률을 크게 올린다. (논문, 슬라이드)
+로봇용 거대 모델(VLA)은 사람이 보여 준 시연을 흉내 내며 배운다. 그래서 넓은 일은 그럭저럭 하지만, 커넥터를 포트에 꽂는 **마지막 1 mm**에서는 느리고, 멈칫하고, 가끔 실패한다. 이것을 로봇이 **스스로 시도해 보며 점수를 받아 고치는 방법(강화학습, RL)** 으로 해결하고 싶다. 문제는 실제 로봇 RL이 시간, 마모, 사람 손을 많이 먹는다는 점이다. 이 장의 논문 **RL Token**(Physical Intelligence, 2026)의 해법은 이렇다. 거대 VLA는 **얼려 둔 채** 그 속마음을 **작은 벡터 하나(RL token, 1 x 2048)** 로 요약해 꺼낸다. 그 벡터와 VLA의 행동 제안을 입력으로 받는 **아주 작은 신경망 둘(actor, critic)** 만 온라인으로 학습한다. 그 결과 정밀한 구간의 속도는 최대 약 3배, 어려운 과제의 성공률은 크게 올라간다. (논문, 슬라이드)
 
 ### 이 장은 무엇이고 무엇이 아닌가
 
@@ -316,7 +320,7 @@ Ethernet critical phase의 에피소드 길이 중앙값은 RLT 66, 시연(Teleo
 
 - **그래프 값을 눈으로 읽지 않았다.** 논문 PDF의 그래프(Fig. 4-9)는 벡터 그림이다. 막대 높이, 곡선의 점, 히스토그램 막대를 PDF 안의 그리기 명령에서 **직접 계산**해 이 장의 모든 수치를 얻었다. 그래서 `약`이 필요 없는 값이 대부분이다(오차는 그림 눈금 해상도 수준, 약 +-0.2). 값 추출 코드는 `tools/v4_ch12_figs.py`에 있다. (논문, 일)
 - **논문 판(版).** 논문은 v1(2026-04-24)과 v2(2026-04-30) 두 판이 있다. 두 PDF의 텍스트를 단어 단위로 비교하니 arXiv 표기(판과 날짜)를 빼면 동일했다. 슬라이드가 인용한 문장은 두 판에 모두 같다. 그러므로 "슬라이드가 어느 판을 따랐는가"는 내용상 문제가 되지 않는다. (논문, 일: 직접 비교)
-- **녹취.** 이 장의 강의 메모는 사용자가 올린 **CLOVA Note 자동 전사**(2026-11-23 수업, 58분 5초, 이하 CLOVA)를 1차 근거로 하고, 필자가 앞서 만든 Whisper 전사(v2 51분 8초, v1)로 교차 확인했다(round C). 메모의 시각(예: 30:07)은 CLOVA의 시각이다. CLOVA는 용어 오인식이 아직 많지만 수업 전체를 담는다. **Whisper 녹음 파일은 CLOVA 시각 약 6:30-6:46에서 시작**(교수가 로봇 팔 파손 일화를 말하던 도중)하므로 수업 앞 6분 반(퀴즈 안내, pi 0 소개, 과제와 "마지막 1 mm"의 설명)이 없었다. 이전 판의 "녹음이 수업 도중에 시작한다"는 이 때문이다. 두 기계 전사가 일치하면 더 믿고, 갈리면 갈린다고 적는다. 어느 쪽도 정답이 아니며 기술적 주장은 슬라이드와 논문이 우선한다. CLOVA 파일 머리말의 요약은 훑어본 사람이 쓴 것이라 근거로 쓰지 않았다(예: "다음 주 퀴즈"는 본문에서 직접 확인했다). 아래 오인식은 슬라이드로 바로잡는다.
+- **녹취.** 이 장의 강의 메모는 사용자가 올린 **CLOVA Note 자동 전사**(2026-11-23 수업, 58분 5초, 이하 CLOVA)를 1차 근거로 한다. 필자가 앞서 만든 Whisper 전사(v2 51분 8초, v1)로 교차 확인했다(round C). 메모의 시각(예: 30:07)은 CLOVA의 시각이다. CLOVA는 용어 오인식이 아직 많지만 수업 전체를 담는다. **Whisper 녹음 파일은 CLOVA 시각 약 6:30-6:46에서 시작**(교수가 로봇 팔 파손 일화를 말하던 도중)한다. 그래서 수업 앞 6분 반(퀴즈 안내, pi 0 소개, 과제와 "마지막 1 mm"의 설명)이 없었다. 이전 판의 "녹음이 수업 도중에 시작한다"는 이 때문이다. 두 기계 전사가 일치하면 더 믿고, 갈리면 갈린다고 적는다. 어느 쪽도 정답이 아니며 기술적 주장은 슬라이드와 논문이 우선한다. CLOVA 파일 머리말의 요약은 훑어본 사람이 쓴 것이라 근거로 쓰지 않았다(예: "다음 주 퀴즈"는 본문에서 직접 확인했다). 아래 오인식은 슬라이드로 바로잡는다.
 
 | 녹취의 표기 | 이 장의 해석 | 근거 |
 |---|---|---|
@@ -329,7 +333,12 @@ Ethernet critical phase의 에피소드 길이 중앙값은 RLT 66, 시연(Teleo
 | "400밀리언의 젠마라서" | 슬라이드는 SigLIP 400M + Gemma 4B. 교수가 숫자를 읽은 부분이 불분명하다 | 슬라이드 p12 |
 | "다음 주에 뵙겠습니다"(Whisper v2의 끝) | CLOVA와 Whisper v1에는 그 자리에 퀴즈 안내가 있다. v2가 그것을 빠뜨렸다. 이전 판은 v2에 근거해 퀴즈 언급을 지웠으나 그것은 잘못이었다 | 아래 `시험·퀴즈 관련 강의 언급` |
 
-- **교수의 말과 슬라이드가 어긋난 곳**은 해당 절에서 바로잡는다. CLOVA로 다시 확인한 결과: (1) 행동 chunk 50과 10의 혼동은 **실제로 한 말**이다(CLOVA 30:07-30:50, 4절 p16). (2) "6000/50 = 40초"는 **교수의 말실수가 아니다**. Whisper v1에만 있던 오류이고 CLOVA는 48:02에서 "1500 나누기 50이면 30초, 6천 나누기 50이면 120초"로 바르게 말한다(8절 p29). (3) "디코더가 원래 이미지와 language instruction을 복원한다"도 **말실수가 아니다**. CLOVA 39:42는 "원래의 이미지 임베딩이 나오도록 reconstruction"이고 language instruction은 40:06의 별개 문장이며, v1이 두 문장을 이어 붙였다(6절 p20). RL token을 "원본 이미지의 복원"으로 오해하기 쉽다는 점은 학생의 흔한 혼동이라 그대로 바로잡아 둔다(12.2절 8번). 그 밖에 교수가 스스로 기억이 불확실하다고 밝힌 곳은 z_rl의 첨자 범위(40:06)와 슬라이드의 색(41:15)이고, "action chunk가 통째로 actor"라는 말은 43:46에 했다가 44:32에 "별도 네트워크"라고 스스로 바로잡았다. Whisper v2 중간의 "다음 영상에서 만나요"는 환각으로 보이며 CLOVA에 없다.
+- **교수의 말과 슬라이드가 어긋난 곳**은 해당 절에서 바로잡는다. CLOVA로 다시 확인한 결과는 다음과 같다.
+  - 행동 chunk 50과 10의 혼동은 **실제로 한 말**이다(CLOVA 30:07-30:50, 4절 p16).
+  - "6000/50 = 40초"는 **교수의 말실수가 아니다**. Whisper v1에만 있던 오류이고 CLOVA는 48:02에서 "1500 나누기 50이면 30초, 6천 나누기 50이면 120초"로 바르게 말한다(8절 p29).
+  - "디코더가 원래 이미지와 language instruction을 복원한다"도 **말실수가 아니다**. CLOVA 39:42는 "원래의 이미지 임베딩이 나오도록 reconstruction"이고 language instruction은 40:06의 별개 문장인데, v1이 두 문장을 이어 붙였다(6절 p20). RL token을 "원본 이미지의 복원"으로 오해하기 쉽다는 점은 학생의 흔한 혼동이라 그대로 바로잡아 둔다(12.2절 8번).
+  - 교수가 스스로 기억이 불확실하다고 밝힌 곳은 z_rl의 첨자 범위(40:06)와 슬라이드의 색(41:15)이다. "action chunk가 통째로 actor"라는 말은 43:46에 했다가 44:32에 "별도 네트워크"라고 스스로 바로잡았다.
+  - Whisper v2 중간의 "다음 영상에서 만나요"는 환각으로 보이며 CLOVA에 없다.
 - 슬라이드에서 제외한 쪽: **p1(표지)과 p40("끝")**. 나머지 p2-p39는 모두 해당 절에 그림으로 싣는다.
 
 ### 시험·퀴즈 관련 강의 언급 (강의, CLOVA 기계 전사)

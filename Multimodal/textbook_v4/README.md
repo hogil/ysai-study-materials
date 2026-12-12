@@ -6,29 +6,29 @@
 
 | 장 | 강의 | 주제 | 본문 (Markdown) | PDF (`pdf\`) |
 |---|---|---|---|---|
-| 01 | Week 2 | 강의 소개와 생성 모델 기초 | `01_intro.md` | `01_intro.pdf` (131쪽) |
-| 02 | Week 3 | Flow Matching / Rectified Flow | `02_flowmatching.md` | `02_flowmatching.pdf` (143쪽) |
-| 03 | Week 4 | Video Models | `03_video_models.md` | `03_video_models.pdf` (122쪽) |
-| 04 | Week 4 슬라이드 + Week 5 발표 | GenCeption (비디오 모델은 zero-shot 학습자·추론자) | `04_genception.md` | `04_genception.pdf` (111쪽) |
-| 05 | Week 7 (앞부분) | World Models | `05_world_models.md` | `05_world_models.pdf` (111쪽) |
-| 06 | Week 7 (뒷부분) | World Models for RL | `06_world_models_RL.md` | `06_world_models_RL.pdf` (108쪽) |
-| 07 | Week 8 | Teacher / Diffusion / Self Forcing | `07_forcing.md` | `07_forcing.pdf` (102쪽) |
-| 08 | Week 9 | Physical AI (비디오 모델을 정책으로) | `08_physical_ai.md` | `08_physical_ai.pdf` (127쪽) |
-| 09 | Week 10 | Audio-Video 모델 | `09_audio_video.md` | `09_audio_video.pdf` (149쪽) |
-| 10 | Week 11 | Vision-Language Models | `10_vlm.md` | `10_vlm.pdf` (307쪽) |
-| 11 | Week 12 | Vision-Language-Action 모델 | `11_vla.md` | `11_vla.pdf` (162쪽) |
-| 12 | Week 13 | RL Token (VLA 위의 온라인 강화학습) | `12_rltoken.md` | `12_rltoken.pdf` (135쪽) |
-| 13 | Week 14 | 월드 모델의 메모리 | `13_memory.md` | `13_memory.pdf` (133쪽) |
-| 14 | Week 15 | 복습(review): 한 학기의 흐름과 중요한 것들 | `14_review.md` | `14_review.pdf` (239쪽) |
+| 01 | Week 2 | 강의 소개와 생성 모델 기초 | `01_intro.md` | `01_intro.pdf` (124쪽) |
+| 02 | Week 3 | Flow Matching / Rectified Flow | `02_flowmatching.md` | `02_flowmatching.pdf` (149쪽) |
+| 03 | Week 4 | Video Models | `03_video_models.md` | `03_video_models.pdf` (114쪽) |
+| 04 | Week 4 슬라이드 + Week 5 발표 | GenCeption (비디오 모델은 zero-shot 학습자·추론자) | `04_genception.md` | `04_genception.pdf` (104쪽) |
+| 05 | Week 7 (앞부분) | World Models | `05_world_models.md` | `05_world_models.pdf` (102쪽) |
+| 06 | Week 7 (뒷부분) | World Models for RL | `06_world_models_RL.md` | `06_world_models_RL.pdf` (99쪽) |
+| 07 | Week 8 | Teacher / Diffusion / Self Forcing | `07_forcing.md` | `07_forcing.pdf` (98쪽) |
+| 08 | Week 9 | Physical AI (비디오 모델을 정책으로) | `08_physical_ai.md` | `08_physical_ai.pdf` (119쪽) |
+| 09 | Week 10 | Audio-Video 모델 | `09_audio_video.md` | `09_audio_video.pdf` (143쪽) |
+| 10 | Week 11 | Vision-Language Models | `10_vlm.md` | `10_vlm.pdf` (300쪽) |
+| 11 | Week 12 | Vision-Language-Action 모델 | `11_vla.md` | `11_vla.pdf` (153쪽) |
+| 12 | Week 13 | RL Token (VLA 위의 온라인 강화학습) | `12_rltoken.md` | `12_rltoken.pdf` (129쪽) |
+| 13 | Week 14 | 월드 모델의 메모리 | `13_memory.md` | `13_memory.pdf` (126쪽) |
+| 14 | Week 15 | 복습(review): 한 학기의 흐름과 중요한 것들 | `14_review.md` | `14_review.pdf` (244쪽) |
 
-쪽수는 PDF를 직접 열어 센 값입니다(2026-12-04 기준).
+쪽수는 PDF를 직접 열어 센 값입니다(2026-12-12 기준).
 
 ## 최종 정리용 파일 (00, 14개 장을 묶는 부록)
 
 | 파일 | 내용 | PDF (`pdf\`) |
 |---|---|---|
 | `00_전체_지도.md` | 14주의 이야기와 흐름도(`figures\00_diag_course_map_v2.png`, 14장 포함), 장별 세 줄 요약, 같은 개념이 다시 나오는 곳(표 15개), 모델 계열 한눈 비교, 읽는 순서, 시험 직전 점검표(필자의 학습 안내이며 출제 범위가 아님), 부록 | `00_전체_지도.pdf` (28쪽) |
-| `00_통합_용어집_색인.md` | 14개 장의 `용어집`을 합친 통합 용어집(718개 항목 -> 550개)과 `개념 -> 장/절` 색인 150개 | `00_통합_용어집_색인.pdf` (33쪽) |
+| `00_통합_용어집_색인.md` | 14개 장의 `용어집`을 합친 통합 용어집(718개 항목 -> 550개)과 `개념 -> 장/절` 색인 150개 | `00_통합_용어집_색인.pdf` (34쪽) |
 
 두 파일의 모든 `N장 §k` 위치는 장 파일의 실제 제목과 대조해 만들고 검사합니다(작업 기록: `parts\changelog_00.md`).
 - 지도 본문 조립: `python -P tools\v4_ch00_build.py` (`parts\ch00_*.md` + 제목 대조), 그림: `python -P tools\v4_overview_figs_v2.py`(14장 포함, 이전 판 `v4_overview_figs.py`와 `00_diag_course_map.png`는 그대로 둠)
@@ -61,6 +61,14 @@
 - 14장(Week 15 복습): Whisper 전사(`Multimodal\Week15\week15_lecture_transcript_whisper.md`, 기계 전사라 오인식 있음). 녹음이 슬라이드 7쪽 부근에서 시작해 1~6쪽 설명은 전사에 없습니다. CLOVA 전사가 생기면 교체할 수 있습니다.
 - 11~13장(Week 12~14): 2026-12-03에 추가된 CLOVA 전사(`weekNN_lecture_transcript.md`)를 기준으로 갱신했습니다. 이전에 Whisper로 만든 전사(`*_v1.md`, `*_v2.md`)는 교차 확인용으로 남아 있습니다.
 - 전사는 모두 기계가 만든 것이라 틀릴 수 있고, 기술적 주장의 근거로는 쓰지 않았습니다.
+
+## 쉬운 말로 다시 쓰기 (2026-12-11, 본문 개정)
+
+- 1~14장의 설명 문장을 초보자 기준으로 다시 썼습니다. 어려운 문단은 일상 장면을 먼저 두고, 식 앞에 한 줄 뜻과 식 뒤에 기호 풀이를 붙이고, 유도는 "결론, 직관, 단계(여기서 한 일)" 순서로 바꿨습니다. 같은 말을 두 번 하는 곳은 합쳤습니다.
+- 바꾸지 않은 것: 제목, 그림, 표, 수식, 숫자, 출처 태그, 강의 메모, 점검 문제의 정답. 파일마다 원문 대비 길이 1.10배 이하로 맞췄고(2장은 앞선 작업으로 원래보다 약 24% 깁니다), `tools\v4_easy_check.py --dedupe`로 숫자 종류·기호·그림·제목·태그가 보존됐는지 확인했습니다.
+- 코드 글꼴 안의 `Phi`, `theta`, `pi` 같은 글자 표기는 Φ, θ, π 기호로 바꿨습니다(`tools\v4_greek_fix.py`). `eps`, `sqrt`, `->` 같은 표기는 그대로입니다.
+- 원본(고치기 전): `parts\backup_round_k\`(장별 part 파일), 중복 정리 전 2장: `parts\backup_round_l\`, 그리스 문자 수정 전: `parts\backup_round_j\`. 작업 기록은 `parts\changelog_K_easy_*.md`, `changelog_L_dedupe_02_*.md`에 있고, 에이전트가 원문에서 틀렸거나 앞뒤가 맞지 않는 것으로 의심한 곳은 이 기록의 "suspected errors" 항목에 모았습니다(본문은 고치지 않았습니다).
+- 암기 카드 PDF: `cards\pdf_v2\`(장별 문제지와 오려 쓰는 카드, 전체 문제집). `cards\pdf\`는 2장 개정 전 판입니다.
 
 ## 알아 둘 점
 

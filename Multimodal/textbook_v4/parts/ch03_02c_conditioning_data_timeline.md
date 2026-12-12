@@ -12,24 +12,24 @@
 
 ![누가 누구를 보나: cross-attention형(영상 query만 텍스트를 봄)과 in-context형(전체가 서로를 봄), T=텍스트 2, V=영상 5 (일: 직접 그린 도식)](figures/03_diag_cond_masks.png)
 
-마스크를 칸 수로 세면 차이가 보입니다. cross-attention형에서 영상 query 5개는 각각 영상 5개와 텍스트 2개, 총 7개를 보고(`5x7 = 35`), 텍스트 query 2개는 텍스트끼리만 보므로 `2x2 = 4`로 합계 39칸입니다. in-context형은 7개 query가 모두 7개를 봐서 `7x7 = 49`칸입니다. 장난감에서는 약 26% 차이이지만 실제 비디오(영상 111,600, 텍스트 512)에서는 텍스트 쪽 비중이 작아 0.92%만 다릅니다.
-
 이 도식은 두 방식의 **attention 마스크(누가 누구를 보는가)**입니다. 행이 보는 쪽(query), 열이 보이는 쪽(key/value)이고 진한 칸이 "볼 수 있음"입니다. 왼쪽 cross-attention형에서는 아래쪽 영상 행(V)이 영상 열과 텍스트 열을 모두 보지만, 위쪽 텍스트 행(T)의 영상 열은 비어 있습니다. 즉 **텍스트는 영상을 못 봅니다**(텍스트 표현은 텍스트 인코더에서 이미 끝난 고정된 입력). 오른쪽 in-context형은 모든 칸이 진합니다. 텍스트 토큰도 층마다 영상 토큰의 정보를 받아 갱신됩니다. 빨간 십자선은 텍스트와 영상의 경계입니다.
+
+진한 칸을 세면 차이가 숫자로 보입니다. cross-attention형에서 영상 query 5개는 각각 영상 5개와 텍스트 2개, 총 7개를 보고(`5x7 = 35`), 텍스트 query 2개는 텍스트끼리만 보므로 `2x2 = 4`로 합계 39칸입니다. in-context형은 7개 query가 모두 7개를 봐서 `7x7 = 49`칸입니다. 장난감에서는 약 26% 차이이지만 실제 비디오(영상 111,600, 텍스트 512)에서는 텍스트 쪽 비중이 작아 0.92%만 다릅니다.
 
 ![DiT 논문 Fig. 3: 세 가지 조건 주입 블록(adaLN-Zero, cross-attention, in-context conditioning) (논문)](figures/03_paper_dit_fig3.png)
 
-DiT 논문이 같은 선택지를 이미지 확산에서 비교했습니다. 왼쪽 큰 그림은 전체 구조(Noised Latent -> Patchify, Timestep t와 Label y 임베딩 -> N개의 DiT 블록 -> Layer Norm -> Linear and Reshape -> Noise와 Σ). 가운데 진한 블록 "DiT Block with adaLN-Zero"는 앞서 본 AdaLN 구조(`γ, β, α`)이고, 오른쪽 두 연한 블록이 **cross-attention 변형**(영상 self-attention 뒤에 별도의 Multi-Head Cross-Attention 층)과 **in-context conditioning 변형**(조건 토큰을 입력 시퀀스에 "Concatenate on Sequence Dimension"으로 붙임)입니다. 논문은 in-context는 `cls` 토큰처럼 두 개의 추가 토큰으로 붙여 표준 ViT 블록을 수정 없이 쓸 수 있고 연산 증가가 거의 없다고 설명하고, cross-attention은 세 방식 중 Gflops를 가장 많이 더 써서 약 15%의 오버헤드가 생긴다고 정리하며, 최종적으로 adaLN-Zero가 가장 낫다고 보고합니다(논문). 이 그림은 슬라이드 p21의 두 방식이 어디서 온 것인지 보여 줍니다. 다만 DiT는 **클래스 라벨이라는 짧은 조건**을 다뤘고, 비디오 모델에서 "긴 텍스트를 어떻게 넣을까"는 여전히 열려 있는 질문입니다.
+DiT 논문이 같은 선택지를 이미지 확산에서 비교했습니다. 왼쪽 큰 그림은 전체 구조(Noised Latent -> Patchify, Timestep t와 Label y 임베딩 -> N개의 DiT 블록 -> Layer Norm -> Linear and Reshape -> Noise와 Σ)입니다. 가운데 진한 블록 "DiT Block with adaLN-Zero"는 앞서 본 AdaLN 구조(`γ, β, α`)입니다. 오른쪽 두 연한 블록은 **cross-attention 변형**(영상 self-attention 뒤에 별도의 Multi-Head Cross-Attention 층)과 **in-context conditioning 변형**(조건 토큰을 입력 시퀀스에 "Concatenate on Sequence Dimension"으로 붙임)입니다. 논문의 정리는 이렇습니다. in-context는 `cls` 토큰처럼 두 개의 추가 토큰으로 붙여 표준 ViT 블록을 수정 없이 쓸 수 있고 연산 증가가 거의 없습니다. cross-attention은 세 방식 중 Gflops를 가장 많이 더 써서 약 15%의 오버헤드가 생깁니다. 최종적으로는 adaLN-Zero가 가장 낫다고 보고합니다(논문). 이 그림은 슬라이드 p21의 두 방식이 어디서 온 것인지 보여 줍니다. 다만 DiT는 **클래스 라벨이라는 짧은 조건**을 다뤘고, 비디오 모델에서 "긴 텍스트를 어떻게 넣을까"는 여전히 열려 있는 질문입니다.
 
 ![CogVideoX 논문 Fig. 3: 전체 구조. 텍스트(T5)와 3D causal VAE 영상 토큰을 이어 붙여 Expert Transformer 블록 N개에 넣고, Text/Vision Expert AdaLN이 각 modality를 따로 변조 (논문)](figures/03_paper_cogvideox_fig3.png)
 
-CogVideoX는 in-context 계열의 한 구현입니다. 아래쪽에서 "A train enters the station."이라는 문장이 Text Encoder(T5)를 거쳐 `z_text`가 되고, 영상은 3D Causal VAE를 거쳐 `z_vision`이 되며, 두 토큰열이 **한 시퀀스로 이어 붙어** 위의 Expert Transformer 블록(N개 반복)에 들어갑니다. 블록 안을 보면 3D Full Attention, Feed Forward가 있고 각각 앞뒤에 Scale & Shift(`α, β`)와 Gate(`γ`)가 **텍스트용(왼쪽, `Text Expert AdaLN`)과 영상용(오른쪽, `Vision Expert AdaLN`)으로 따로** 있습니다. 시간 `t`는 두 AdaLN 모두로 들어갑니다. 논문 설명대로 두 modality의 특징 공간과 수치 스케일이 크게 다르므로, 한 시퀀스 안에서 처리하되 변조(정규화) 파라미터만 modality별로 분리해 정렬을 돕는 것이 expert adaptive LayerNorm이고 추가 파라미터는 최소입니다(논문). 즉 attention은 텍스트와 영상이 완전히 섞이지만(in-context) 정규화는 각자의 전문가가 맡습니다. 이것은 HunyuanVideo의 dual -> single stream이 "앞부분에서 파라미터를 분리하고 뒷부분에서 합치는" 것과 같은 고민(두 modality의 분포 차이)을 다른 방식으로 푼 것입니다.
+CogVideoX는 in-context 계열의 한 구현입니다. 아래쪽에서 "A train enters the station."이라는 문장이 Text Encoder(T5)를 거쳐 `z_text`가 되고, 영상은 3D Causal VAE를 거쳐 `z_vision`이 되며, 두 토큰열이 **한 시퀀스로 이어 붙어** 위의 Expert Transformer 블록(N개 반복)에 들어갑니다. 블록 안에는 3D Full Attention, Feed Forward가 있고 각각 앞뒤에 Scale & Shift(`α, β`)와 Gate(`γ`)가 **텍스트용(왼쪽, `Text Expert AdaLN`)과 영상용(오른쪽, `Vision Expert AdaLN`)으로 따로** 있습니다. 시간 `t`는 두 AdaLN 모두로 들어갑니다. 왜 따로 둘까요? 논문 설명대로 두 modality의 특징 공간과 수치 스케일이 크게 다르기 때문입니다. 한 시퀀스 안에서 함께 처리하되 변조(정규화) 파라미터만 modality별로 분리해 정렬을 돕는 것이 expert adaptive LayerNorm이고, 추가 파라미터는 최소입니다(논문). 즉 attention은 텍스트와 영상이 완전히 섞이지만(in-context) 정규화는 각자의 전문가가 맡습니다. HunyuanVideo의 dual -> single stream이 "앞부분에서 파라미터를 분리하고 뒷부분에서 합치는" 것도 같은 고민(두 modality의 분포 차이)을 다른 방식으로 푼 것입니다.
 
 
 ![HunyuanVideo 논문 Fig. 8: 확산 backbone. caption -> CLIP-Large + MLLM(Token Refiner), Dual-stream DiT Block x1/3N -> Single-stream DiT Block x2/3N (논문)](figures/03_paper_hunyuan_fig8.png)
 
-HunyuanVideo는 두 방식의 절충을 택했습니다("Dual-stream to Single-stream hybrid", 슬라이드 하단의 "dual -> single stream"). 왼쪽 큰 도식을 보면 Caption이 CLIP-Large(전역 텍스트 표현, MLP를 거쳐 시간 임베딩과 합쳐 변조에 사용)와 MLLM(Token Refiner를 거친 텍스트 토큰열)으로 나뉘고, Noisy Input은 Patchify, Linear를 거친 영상 토큰열이 됩니다. 이 두 줄이 먼저 **Dual-stream DiT Block**(전체 블록의 1/3)에 들어갑니다. 가운데 그림처럼 영상과 텍스트가 각자의 Norm, Scale&Shift, QK-Norm을 가지면서 **Attention (w 3D RoPE)**은 둘을 함께 계산하고 각자의 Gate와 MLP로 돌아갑니다. 논문 설명대로 이 단계에서 "각 modality가 서로 간섭 없이 자기에게 맞는 변조(modulation)를 배웁니다." 그 뒤 **Single-stream DiT Block**(2/3N)에서는 오른쪽 그림처럼 두 토큰열을 이어 붙여 하나의 Norm, Attention, MLP로 처리해 "효과적인 다중 modality 융합"을 합니다(논문). 모델 규모는 13B 파라미터, dual 20블록 + single 40블록, 모델 차원 3072, 24개 head입니다(논문 Table 2). 텍스트 인코더는 decoder-only 구조의 MLLM이라 인과적 attention이므로 양방향 정보를 위해 token refiner를 덧붙인다는 점도 눈에 띕니다.
+HunyuanVideo는 두 방식의 절충을 택했습니다("Dual-stream to Single-stream hybrid", 슬라이드 하단의 "dual -> single stream"). 처음에는 각자 자기 방에서 일하다가 나중에 한 방에 모이는 구조입니다. 왼쪽 큰 도식을 보면 Caption이 CLIP-Large(전역 텍스트 표현, MLP를 거쳐 시간 임베딩과 합쳐 변조에 사용)와 MLLM(Token Refiner를 거친 텍스트 토큰열)으로 나뉘고, Noisy Input은 Patchify, Linear를 거친 영상 토큰열이 됩니다. 이 두 줄이 먼저 **Dual-stream DiT Block**(전체 블록의 1/3)에 들어갑니다. 가운데 그림처럼 영상과 텍스트가 각자의 Norm, Scale&Shift, QK-Norm을 가지면서 **Attention (w 3D RoPE)**은 둘을 함께 계산하고 각자의 Gate와 MLP로 돌아갑니다. 논문 설명대로 이 단계에서 "각 modality가 서로 간섭 없이 자기에게 맞는 변조(modulation)를 배웁니다." 그 뒤 **Single-stream DiT Block**(2/3N)에서는 오른쪽 그림처럼 두 토큰열을 이어 붙여 하나의 Norm, Attention, MLP로 처리해 "효과적인 다중 modality 융합"을 합니다(논문). 모델 규모는 13B 파라미터, dual 20블록 + single 40블록, 모델 차원 3072, 24개 head입니다(논문 Table 2). 텍스트 인코더는 decoder-only 구조의 MLLM이라 인과적 attention이므로 양방향 정보를 위해 token refiner를 덧붙인다는 점도 눈에 띕니다.
 
-**수치로 비교 (일).** 영상 토큰 111,600개, 텍스트 512개로 가정합니다.
+**수치로 비교 (일).** 텍스트가 영상보다 아주 짧다는 점을 숫자로 봅니다. 영상 토큰 111,600개, 텍스트 512개로 가정합니다.
 - cross-attention: 점수 `111,600 x 512 = 5.71 x 10^7`쌍. 영상끼리 full self-attention(`1.2455 x 10^10`)의 약 **0.46%**.
 - in-context: 한 시퀀스 `112,112`개의 self-attention이므로 `112,112² = 1.2569 x 10^10`쌍. 영상만의 self-attention 대비 약 **0.92%** 증가.
 - 즉 텍스트가 영상에 비해 짧아서 두 방식의 비용 차이는 작습니다. 선택 기준은 비용이 아니라 **유연성과 모달리티 간 상호작용**입니다.
@@ -62,13 +62,11 @@ HunyuanVideo는 두 방식의 절충을 택했습니다("Dual-stream to Single-s
 
 ![p22 원본 그림: raw video -> shot detection -> motion + aesthetics -> logo/text removal -> VLM recaption -> training set](figures/03_raw22_1.png)
 
-**파이프라인을 한 칸씩.** (1) **raw video**: 인터넷에서 크롤링한 원본(칸이 가장 큼: 가장 많다). (2) **shot detection**: 장면 전환(컷)을 찾아 한 장면 단위로 자릅니다. 한 클립에 컷이 섞이면 모델이 "갑자기 장면이 바뀌는 영상"을 정상으로 배웁니다. (3) **motion + aesthetics**: 움직임이 너무 적은(정지된) 영상과 미관이 낮은 영상을 거릅니다. (4) **logo/text removal**: 워터마크, 로고, 자막이 큰 영상을 제거합니다. (5) **VLM recaption**(파랑으로 강조): 비전-언어 모델이 영상을 보고 자세한 캡션을 새로 씁니다. (6) **training set**(주황): 최종 (비디오, 캡션) 쌍. 아래 문장 "the surviving fraction is model-specific and rarely published. the stages are not optional."은 **각 단계 후 살아남는 비율은 모델마다 다르고 거의 공개되지 않으며, 이 단계들은 선택사항이 아니다**라는 뜻입니다. 칸의 크기가 줄어드는 것이 살아남는 비율이 점점 작아짐을 암시합니다.
+**파이프라인을 한 칸씩.** 공장 조립 라인처럼 단계마다 원료가 걸러지는 과정입니다. (1) **raw video**: 인터넷에서 크롤링한 원본(칸이 가장 큼: 가장 많다). (2) **shot detection**: 장면 전환(컷)을 찾아 한 장면 단위로 자릅니다. 한 클립에 컷이 섞이면 모델이 "갑자기 장면이 바뀌는 영상"을 정상으로 배웁니다. (3) **motion + aesthetics**: 움직임이 너무 적은(정지된) 영상과 미관이 낮은 영상을 거릅니다. (4) **logo/text removal**: 워터마크, 로고, 자막이 큰 영상을 제거합니다. (5) **VLM recaption**(파랑으로 강조): 비전-언어 모델이 영상을 보고 자세한 캡션을 새로 씁니다. (6) **training set**(주황): 최종 (비디오, 캡션) 쌍. 아래 문장 "the surviving fraction is model-specific and rarely published. the stages are not optional."은 **각 단계 후 살아남는 비율은 모델마다 다르고 거의 공개되지 않으며, 이 단계들은 선택사항이 아니다**라는 뜻입니다. 칸의 크기가 줄어드는 것이 살아남는 비율이 점점 작아짐을 암시합니다.
 
 ![Stable Video Diffusion 논문 Fig. 2: 컷 검출 전후 비디오당 클립 수(2.65 -> 11.09)와 광학 흐름 점수 분포: 정지 클립이 많음 (논문)](figures/03_paper_svd_fig2.png)
 
-읽는 법: 왼쪽 막대 둘은 같은 원본 영상 집합에서 컷 검출 전(파랑 2.65)과 후(주황 11.09)의 영상당 클립 수이고 비율은 `11.09/2.65 = 4.2`배입니다. 오른쪽 히스토그램의 가로축은 광학 흐름 점수(0이면 정지), 세로축은 그 점수를 가진 클립 수(단위 10^7)이며 분포가 0 쪽에 쏠려 있습니다. 거르지 않고 학습하면 모델이 움직이지 않는 영상을 정상으로 배운다는 것을 이 모양이 알려 줍니다.
-
-SVD 논문의 이 그림이 "필터링이 선택이 아닌 이유"를 데이터로 보여 줍니다. 왼쪽 막대는 비디오당 클립 수로, 원 데이터(Raw)는 2.65개, 컷 검출 후(Processed)는 11.09개입니다. 약 4배 더 많은 클립이 나왔다는 것은 원래 하나로 취급되던 영상 안에 컷이 4배 넘게 숨어 있었다는 뜻입니다. 오른쪽 히스토그램은 평균 광학 흐름(optical flow, 프레임 사이 움직임의 크기) 점수의 분포입니다. 0.00 근처의 막대가 가장 높은 것이 **거의 정지한 클립이 매우 많다**는 증거이고, 논문은 평균 흐름이 임계값보다 작은 영상을 제거한다고 설명합니다(논문). 슬라이드의 "under-filtering shows up as static video"가 바로 이것입니다.
+이 그림이 "필터링이 선택이 아닌 이유"를 데이터로 보여 줍니다. 왼쪽 막대 둘은 같은 원본 영상 집합에서 컷 검출 전(Raw, 파랑 2.65)과 후(Processed, 주황 11.09)의 영상당 클립 수이고 비율은 `11.09/2.65 = 4.2`배입니다. 약 4배 더 많은 클립이 나왔다는 것은 원래 하나로 취급되던 영상 안에 컷이 4배 넘게 숨어 있었다는 뜻입니다. 오른쪽 히스토그램의 가로축은 평균 광학 흐름(optical flow, 프레임 사이 움직임의 크기) 점수(0이면 정지), 세로축은 그 점수를 가진 클립 수(단위 10^7)입니다. 0.00 근처의 막대가 가장 높아 분포가 0 쪽에 쏠려 있으니 **거의 정지한 클립이 매우 많다**는 증거이고, 논문은 평균 흐름이 임계값보다 작은 영상을 제거한다고 설명합니다(논문). 거르지 않고 학습하면 모델이 움직이지 않는 영상을 정상으로 배웁니다. 슬라이드의 "under-filtering shows up as static video"가 바로 이것입니다.
 
 ![데이터 정제: SVD의 실제 숫자(577M -> 152M 클립)와 슬라이드 p22 파이프라인의 '남는 비율' 예시(가정) (일: 직접 그린 도식)](figures/03_diag_data_funnel.png)
 
@@ -80,7 +78,7 @@ SVD 논문의 이 그림이 "필터링이 선택이 아닌 이유"를 데이터�
 - *Wan 2.1*: 네 단계 정제. 기본 속성(OCR 텍스트 검출, LAION 미관 분류, NSFW, 워터마크/로고 검출과 자르기, 검은 테두리 자르기, 과노출, 합성 이미지 검출, 흐림, 길이 4초 초과 등), 시각 품질(100개 클러스터에서 고르게 뽑고 사람 점수 1-5로 학습한 평가 모델), 모션 품질(6등급: 최적, 중간, 정지, 카메라 주도, 저품질, 흔들림), 밀집 캡션. 합성 이미지가 10%만 섞여도 성능이 크게 떨어진다고 합니다.
 - *Wan-Move*: 캡션 프롬프트가 "움직임과 카메라 시점을 중심으로" 쓰도록 설계되어 모션 조건 모델의 캡션 분포를 맞춤.
 
-**캡션 분포를 배운다는 말.** 모델은 "영어를 이해"하는 것이 아니라, 학습 때 비디오에 붙어 있던 **캡션 문체의 분포**와 영상의 대응을 배웁니다. VLM이 쓴 캡션은 길고 자세하고(카메라, 조명, 움직임까지) 사용자가 쓰는 짧은 문장과 분포가 다릅니다. 이 간극이 7절의 prompt rewriter를 낳습니다(강의에서 "VLM 캡션의 함정"으로 예고).
+**캡션 분포를 배운다는 말.** 교과서 문체로만 공부한 학생이 일상 대화에 서툰 것과 비슷합니다. 모델은 "영어를 이해"하는 것이 아니라, 학습 때 비디오에 붙어 있던 **캡션 문체의 분포**와 영상의 대응을 배웁니다. VLM이 쓴 캡션은 길고 자세하고(카메라, 조명, 움직임까지) 사용자가 쓰는 짧은 문장과 분포가 다릅니다. 이 간극이 7절의 prompt rewriter를 낳습니다(강의에서 "VLM 캡션의 함정"으로 예고).
 
 **open-closed 격차.** 교수는 오픈 모델은 데이터(또는 수집 방법)를 공개하는 편이고 대기업은 비공개라는 점, 그리고 Meta가 Movie Gen에서 제작과 데이터 방법을 자세히 써서 좋아한다는 점을 말했습니다(강의). 슬라이드는 "격차의 대부분이 데이터에 있다"고 주장하지만 이를 정량화한 근거는 슬라이드에 없습니다(확인 불가). 일화: 메타의 비디오 모델 토크에서 "자동차는 잘 만드는데 농구 경기는 못 만든다, 어떻게 보완하나?"라는 질문에 발표자가 "농구 경기 데이터셋을 많이 모으면 됩니다"라고 답했고, 교수는 "그만큼 데이터가 중요하다"고 평했습니다(강의).
 

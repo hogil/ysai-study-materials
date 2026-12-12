@@ -1,19 +1,19 @@
 ## 8. 종합: 설계 선택 비교와 "어떻게 고르나 / 무엇이 깨지나"
 
-앞의 절들에서 흩어져 있던 숫자를 한 줄로 이어 본다(일, 모든 수치는 앞 절에서 확인한 값에서 가져왔고 연결은 필자의 정리다).
+앞의 절마다 따로 나왔던 숫자를 한 줄로 이어 본다. 이미지 한 장이 모델 안을 지나가며 어떤 숫자로 바뀌는지 처음부터 끝까지 따라가는 것이다(일, 모든 수치는 앞 절에서 확인한 값에서 가져왔고 연결은 필자의 정리다).
 
 ### 8.1 LLaVA-1.5 계열의 한 번의 추론(inference) 따라가기
 
-입력: 336 x 336 이미지 한 장과 질문 "What is unusual about this image?"(20 토큰이라 가정).
+입력: 336 x 336 이미지 한 장과 질문 "What is unusual about this image?"(20 토큰이라 가정). 택배 상자가 단계마다 포장이 바뀌며 나아가듯, 이미지도 단계마다 모양이 바뀐다. 각 단계의 모양(shape)만 따라가면 길을 잃지 않는다.
 
-1. **비전 인코더(vision encoder)**: CLIP ViT-L/14-336이 이미지를 14 x 14 패치 24 x 24 = 576개로 자르고 각각 1,024차원 feature로 만든다. 출력 Z_v의 모양은 [576, 1024]다. (2.4절의 설명대로 마지막 층 바로 앞의 feature를 쓴다.)
-2. **connector**: 2층 MLP가 각 토큰을 독립적으로 LLM 차원으로 보낸다. H_v의 모양은 [576, 4096](Vicuna-7B 가정). 토큰 수는 그대로다.
-3. **입력 조립**: [H_v ; H_q]의 길이는 576 + 20 = 596 토큰이다.
-4. **prefill**: LLM이 596 토큰을 한 번에 처리한다(self-attention 쌍 약 35만). KV cache가 596 x 0.5 MiB = 약 298 MiB 쌓인다(기초 3절 가정).
-5. **decode**: 답 토큰을 한 개씩 생성한다. 각 단계는 596개 이상의 KV를 읽는다. 시각 토큰(visual token)은 입력에만 있고 출력으로는 나오지 않는다(이 점이 6절 통합 모델과 다르다).
+1. **비전 인코더(vision encoder)**: 눈 역할이다. CLIP ViT-L/14-336이 이미지를 14 x 14 패치 24 x 24 = 576개로 자르고, 패치마다 1,024개의 숫자(1,024차원 feature)로 바꾼다. 출력 Z_v의 모양은 [576, 1024]다. (2.4절의 설명대로 마지막 층 바로 앞의 feature를 쓴다.)
+2. **connector**: 통역기 역할이다. 2층 MLP가 토큰을 하나씩 따로 LLM이 읽는 크기로 바꾼다. H_v의 모양은 [576, 4096](Vicuna-7B 가정)이고, 토큰 수는 그대로다.
+3. **입력 조립**: 시각 토큰과 질문 토큰을 한 줄로 잇는다. [H_v ; H_q]의 길이는 576 + 20 = 596 토큰이다.
+4. **prefill**: 뇌가 입력을 한꺼번에 읽는 단계다. LLM이 596 토큰을 한 번에 처리한다(self-attention 쌍 약 35만). 이때 계산한 KV를 저장해 두므로 KV cache가 596 x 0.5 MiB = 약 298 MiB 쌓인다(기초 3절 가정).
+5. **decode**: 뇌가 답을 한 글자씩 말하는 단계다. 답 토큰을 한 개씩 생성하고, 각 단계는 596개 이상의 KV를 읽는다. 시각 토큰(visual token)은 입력에만 있고 출력으로는 나오지 않는다(이 점이 6절 통합 모델과 다르다).
 6. **학습(training)이라면**: 위 [시각 토큰(visual token)][질문][답] 중 **답 토큰에서만** 손실(loss)을 계산한다(3.5절).
 
-같은 입력을 다른 모델에 넣으면 경로가 이렇게 달라진다.
+같은 이미지와 질문을 다른 모델에 넣으면 눈과 뇌를 잇는 길이 모델마다 이렇게 달라진다.
 
 | 모델 | 이미지 → 시각 토큰(visual token) | 시각 토큰이 LLM에 들어가는 길 | 이미지당 LLM이 보는 시각 토큰 |
 |---|---|---|---|
@@ -36,11 +36,11 @@
 | ④ 시간 위치(5.4절) | M-RoPE 또는 절대 시간 ID | (토큰 수 불변, 위치만 부여) |
 | ⑤ LLM | 질문 토큰과 함께 입력 | 9,216 또는 128 + 질문 |
 
-1,800 / 64 = 28.1프레임 간격이다. 샘플링(① 단계)이 가장 큰 절감(1,800 → 64, 약 28배)을 주고, ③ 단계는 프레임당 토큰을 4배(pooling)에서 288배(LLaMA-VID)까지 줄인다. 두 단계가 **곱해서** 작용한다. 만약 샘플링도 압축도 없이 1,800프레임을 576 토큰씩 넣으면 1,036,800 토큰이다(일 계산, 컨텍스트 창을 크게 넘는다).
+1분짜리 영상(1,800프레임)에서 64장만 고르면 1,800 / 64 = 28.1프레임 간격이다. 사진첩에서 사진을 먼저 추리고, 남긴 사진을 다시 작게 줄여 붙이는 것과 비슷하다. 샘플링(① 단계)은 장수를 1,800 → 64(약 28배)로 줄여 가장 크게 절감하고, ③ 단계는 프레임 한 장의 토큰을 4배(pooling)에서 288배(LLaMA-VID)까지 줄인다. 두 절감은 더해지는 것이 아니라 **곱해서** 작용한다. 만약 샘플링도 압축도 없이 1,800프레임을 576 토큰씩 넣으면 1,036,800 토큰이다(일 계산, 컨텍스트 창을 크게 넘는다).
 
 ### 8.3 세 질문으로 모델 가로지르기
 
-슬라이드 p14의 세 질문(토큰 수, 주입 위치, freeze 대상)을 이 장의 모든 모델에 적용하면 다음과 같다. 6절의 통합 모델에서는 "주입 위치"가 **출력 쪽의 문제**(이미지를 어떻게 내보내는가)까지 확장된다.
+모델이 많아 헷갈릴 때는 모든 모델에 같은 세 질문만 던지면 된다. 슬라이드 p14의 세 질문은 ① 시각 토큰이 몇 개인가(토큰 수), ② 어디에 꽂는가(주입 위치), ③ 학습 때 무엇을 얼리는가(freeze 대상)다. 이를 이 장의 모든 모델에 적용하면 다음과 같다. 6절의 통합 모델에서는 "주입 위치"가 입력뿐 아니라 **출력 쪽의 문제**(이미지를 어떻게 내보내는가)까지 넓어진다.
 
 | 모델 | ① 토큰 수 | ② 주입(입력) / 생성(출력) | ③ 학습(training)/freeze |
 |---|---|---|---|
@@ -55,8 +55,8 @@
 
 ### 8.4 자주 하는 혼동 모음
 
-1. **"토큰 수 = 정보량인가?"** 아니다. 토큰 하나가 담는 정보는 모델마다 다르다. Q-Former의 32 토큰은 learned query가 골라 낸 정보이고, MLP의 576 토큰은 패치 전부다. VQ 토큰 하나는 13비트(코드북 8,192), SigLIP feature 하나는 수만 비트다(6.3절 토이).
-2. **"frozen이면 학습(training)에 관여하지 않나?"** 파라미터(parameter) 갱신만 없다. gradient는 통과한다(4.4절).
+1. **"토큰 수 = 정보량인가?"** 아니다. 같은 "토큰 하나"라도 담긴 양이 모델마다 다르다. 요약문 32줄과 원문 576줄을 줄 수만으로 비교할 수 없는 것과 같다. Q-Former의 32 토큰은 learned query가 골라 낸 정보이고, MLP의 576 토큰은 패치 전부다. VQ 토큰 하나는 13비트(코드북 8,192), SigLIP feature 하나는 수만 비트다(6.3절 토이).
+2. **"frozen이면 학습(training)에 관여하지 않나?"** 아니다. frozen은 그 부품의 숫자(파라미터(parameter))를 고치지 않는다는 뜻일 뿐이다. 오차 신호(gradient)는 그 부품을 지나 앞쪽 부품까지 전달된다(4.4절).
 3. **"CLIP은 VLM인가?"** 아니다. CLIP은 이미지와 글의 **임베딩(embedding) 모델**이고 글을 **생성하지** 못한다. VLM은 CLIP류의 인코더를 눈으로 쓰고 LLM이 글을 생성한다(2.4절).
 4. **"Resampler와 Q-Former는 같은 것인가?"** 원리(learned query + cross-attention)는 같지만 크기, 주입 위치, 학습(training) 방식이 다르다(3.4절 비교표).
 5. **"LLaVA-1.5는 576 토큰인가, 타일링인가?"** 기본형은 576, HD 변형이 타일링이다(3.6절).
@@ -65,7 +65,7 @@
 
 ### 8.5 설계 선택 종합 비교표
 
-이 장의 모든 모델을 같은 열로 놓는다. 열은 "무엇을 선택했는가"(눈, connector, 토큰 수, 주입 위치)와 "그 선택이 무엇을 강조하고 무엇을 희생하는가"다. 모든 칸은 앞 절에서 확인한 값에서 가져왔고 확인하지 못한 칸은 확인 불가로 적었다.
+모델마다 설계가 어떻게 다른지 한눈에 보도록 모든 모델을 같은 열로 나란히 놓는다. 열은 두 종류다. 하나는 "무엇을 선택했는가"(눈, connector, 토큰 수, 주입 위치)이고, 다른 하나는 "그 선택으로 무엇을 강조하고 무엇을 내주었는가"다. 설계마다 얻는 것과 치르는 것이 있다는 점을 보는 표다. 모든 칸은 앞 절에서 확인한 값에서 가져왔고 확인하지 못한 칸은 확인 불가로 적었다.
 
 **표 A. 이해 중심 모델 (입력 쪽 설계).**
 
@@ -121,11 +121,11 @@
 | 벤치마크 점수만 높고 실제는 나쁘다 | 오염, 텍스트 지름길, 심판 편향 | 빈 이미지 점검, MG/ML, 사람 평가 | 7.1 |
 | 통합 모델이 불안정하거나 흐릿한 이미지를 낸다 | 공유 softmax의 로짓 드리프트(Chameleon), VQ 반올림 | QK-Norm, z-loss, 연속 잠재 + diffusion | 6.1, 6.2 |
 
-**한 장 체크리스트 (일).** 새 VLM을 만나면 이 순서로 묻는다. (1) 눈은 무엇이고 학습되나? (2) 이미지 한 장이 몇 토큰이고 어떻게 줄이나? (3) 시각 토큰(visual token)은 어디에 주입되고 질문을 볼 수 있나? (4) 단계별로 무엇이 frozen인가? (5) 위치 정보는 2D/시간 구조를 반영하나? (6) 출력은 글만인가, 이미지/행동(action)도 내나? (7) 점수는 오염과 텍스트 지름길을 점검했나?
+**한 장 체크리스트 (일).** 처음 보는 VLM도 일곱 가지만 물으면 어떤 설계인지 파악할 수 있다. 새 VLM을 만나면 이 순서로 묻는다. (1) 눈은 무엇이고 학습되나? (2) 이미지 한 장이 몇 토큰이고 어떻게 줄이나? (3) 시각 토큰(visual token)은 어디에 주입되고 질문을 볼 수 있나? (4) 단계별로 무엇이 frozen인가? (5) 위치 정보는 2D/시간 구조를 반영하나? (6) 출력은 글만인가, 이미지/행동(action)도 내나? (7) 점수는 오염과 텍스트 지름길을 점검했나?
 
 ### 8.7 교수가 강조한 지점
 
-수업에서 교수가 "중요하다", "기억해 두라", "잘 고민하라"고 한 표현을 모았다(출제 예측이 아니다. 전사에 출제 범위 언급은 없다).
+수업 중 교수가 "중요하다", "기억해 두라", "잘 고민하라"고 한 대목만 모았다. 공부 순서를 정할 때 참고하는 목록이다(출제 예측이 아니다. 전사에 출제 범위 언급은 없다).
 
 | # | 강조 | 이 장의 절 |
 |---|---|---|
@@ -161,14 +161,14 @@
 
 **여전히 남은 것.**
 
-1. **Qwen2-VL Fig. 2의 영상 샘플링 설정**: 2,208을 만드는 가설이 둘 이상이다(1 fps, 또는 2 fps에 해상도 절반). Qwen2.5-VL 그림과의 유사로 1 fps가 자연스럽지만 확정은 아니다.
+1. **Qwen2-VL Fig. 2의 영상 샘플링 설정**: 영상에서 초당 몇 장을 뽑았는지 알 수 없다. 2,208을 만드는 가설이 둘 이상이다(1 fps, 또는 2 fps에 해상도 절반). Qwen2.5-VL 그림과 비슷하므로 1 fps가 자연스럽지만 확정은 아니다.
 2. **LLaVA-1.5-HD에서 전체 축소본을 앞에 두는지 뒤에 두는지, 타일 겹침 여부**: 논문에 명시가 없다.
 3. **Qwen2.5-VL ViT 단계별 학습(training)의 세부**: 이 장에서 학습 단계별 표를 옮기지 않았다.
 4. **p5의 "Axis 3: Conditioning" 그림의 출처와 p6 하단 rewriter 세 줄**: 비디오 모델 수업 자료와 연결되는 그림으로 보이나(추정) 그 덱을 열어 보지 않았다. 교수가 낭독하지 않았다.
 5. **슬라이드 주차 표기**: p30 "(Week 3)", p34 "(Week 2)"는 수업 자료 폴더 구성과 맞지 않는다.
 6. **전사 손상**: 일부 구간(p29-p31 일부, p35 Janus 한 문장, "무니 드림")은 복원할 수 없어 요지만 적었다.
-7. **논문 내부의 수치 불일치**: CLIP 어휘 크기(49,152 대 49,408), SigLIP 식과 Algorithm 1의 b 부호, BLIP-2 학습(training) 파라미터(188M 대 103-108M), Qwen2-VL 크기(8B 대 7B)와 누적 토큰(1.4T 대 후속 논문의 1.2T), Chameleon 토큰 수 표기(4.4T 대 9.2T seen), ViT-L 파라미터(논문 307M 대 이 장의 계산 304.3M)는 본문에 병기했다.
-8. **일부 기초 절의 일반 지식**: Vicuna/Llama의 차원, Adam의 메모리 계수 등 기초 1-3절에 `(일)`로 표시한 값은 원 논문을 이번에 열어 확인하지 않았다.
+7. **논문 내부의 수치 불일치**: 같은 논문 안, 또는 논문과 후속 논문 사이에서 숫자가 다르게 적힌 곳들이다. CLIP 어휘 크기(49,152 대 49,408), SigLIP 식과 Algorithm 1의 b 부호, BLIP-2 학습(training) 파라미터(188M 대 103-108M), Qwen2-VL 크기(8B 대 7B)와 누적 토큰(1.4T 대 후속 논문의 1.2T), Chameleon 토큰 수 표기(4.4T 대 9.2T seen), ViT-L 파라미터(논문 307M 대 이 장의 계산 304.3M)는 본문에 병기했다.
+8. **일부 기초 절의 일반 지식**: 논문이 아니라 일반 상식으로 적은 값이다. Vicuna/Llama의 차원, Adam의 메모리 계수 등 기초 1-3절에 `(일)`로 표시한 값은 원 논문을 이번에 열어 확인하지 않았다.
 
 ## 한 장 요약
 
@@ -236,21 +236,21 @@
 
 > 필자가 정리한 공부 안내이며 교수가 공지한 시험 범위가 아니다.
 
-수업 끝에서 기말고사 시기와 퀴즈 이야기가 잠깐 나왔지만 전사가 훼손되어 날짜와 범위는 확인 불가다(7.3절의 강의 메모). 교수가 "중요하다", "잘 고민하라"고 한 대목은 8.7절에 모아 두었고 그것도 출제 예측이 아니다. 아래 질문과 답안은 모두 이 장에 이미 있는 내용으로 필자가 만든 연습용이며, 이 장의 숫자는 앞 절에서 확인한 값에서 가져왔다.
+수업 끝에서 기말고사 시기와 퀴즈 이야기가 잠깐 나왔다. 그러나 전사가 훼손되어 날짜와 범위는 확인 불가다(7.3절의 강의 메모). 교수가 "중요하다", "잘 고민하라"고 한 대목은 8.7절에 모아 두었고 그것도 출제 예측이 아니다. 아래 질문과 답안은 모두 이 장에 이미 있는 내용으로 필자가 만든 연습용이다. 이 장의 숫자는 앞 절에서 확인한 값에서 가져왔다.
 
 ### 한 쪽 요약
 
-**VLM의 틀.** 비전 인코더(눈) -> connector(통역기) -> LLM(뇌). X_v -> Z_v = g(X_v) -> H_v = W Z_v, 글은 H_q, LLM이 [H_v ; H_q]를 읽고 답 X_a를 한 토큰씩 만든다. 모델을 가르는 세 질문은 (1) 시각 토큰이 몇 개인가, (2) 어디에 주입하는가(입력 이어 붙임 / cross-attention), (3) 무엇을 freeze하는가(p14). 생성 모델 수업에서 VLM은 조건 인코더, 데이터 엔진(캡션, rewriter), 평가자(VLM-as-a-judge) 세 역할을 한다(p4-7).
+**VLM의 틀.** 눈이 이미지를 읽고, 통역기가 그 결과를 뇌에 건네고, 뇌가 글로 답하는 구조다. 비전 인코더(눈) -> connector(통역기) -> LLM(뇌). 이미지 X_v가 눈을 거쳐 특징 Z_v = g(X_v)가 되고, 통역기를 거쳐 시각 토큰 H_v = W Z_v가 된다. 글은 H_q가 되고, LLM이 [H_v ; H_q]를 읽고 답 X_a를 한 토큰씩 만든다. 모델을 가르는 세 질문은 (1) 시각 토큰이 몇 개인가, (2) 어디에 주입하는가(입력 이어 붙임 / cross-attention), (3) 무엇을 freeze하는가(p14). 생성 모델 수업에서 VLM은 조건 인코더, 데이터 엔진(캡션, rewriter), 평가자(VLM-as-a-judge) 세 역할을 한다(p4-7).
 
-**눈: CLIP과 SigLIP.** CLIP은 배치 N쌍에서 N x N 유사도 행렬을 만들고 대각이 positive, 나머지가 negative인 **대칭 InfoNCE**(행 softmax와 열 softmax의 평균, 온도 t)로 학습한다(4억 쌍, 배치 32,768). zero-shot은 "a photo of a {class}." 문장을 만들어 argmax cos(image, prompt)로 분류한다. SigLIP은 softmax를 쌍별 sigmoid(z = +1/-1, b 초기값 -10)로 바꾼 것이다. 한계는 이미지당 전역 벡터 하나, counting과 공간 관계에 약함, bag of words이며, 그래서 시각 토큰을 읽는 LLM이 필요하다(p12).
+**눈: CLIP과 SigLIP.** CLIP은 이미지와 글의 짝을 맞히는 연습으로 눈을 키운다. 배치 N쌍에서 N x N 유사도 행렬을 만들고, 대각이 positive(맞는 짝), 나머지가 negative(틀린 짝)인 **대칭 InfoNCE**(행 softmax와 열 softmax의 평균, 온도 t)로 학습한다(4억 쌍, 배치 32,768). zero-shot은 "a photo of a {class}." 문장을 만들어 argmax cos(image, prompt)로 분류한다. SigLIP은 softmax를 쌍별 sigmoid(z = +1/-1, b 초기값 -10)로 바꾼 것이다. 한계는 세 가지다. 이미지 한 장을 전역 벡터 하나로만 요약하고, counting과 공간 관계에 약하며, 단어 순서를 구분하지 못하는 bag of words처럼 동작한다. 그래서 시각 토큰을 읽는 LLM이 필요하다(p12).
 
-**Connector 비교(p20).** Flamingo는 NFNet frozen + Perceiver Resampler(learned query 64개) + LM 블록 사이 gated cross-attention(tanh 게이트, 0 초기화), LM frozen. BLIP-2는 ViT와 LLM을 둘 다 frozen하고 Q-Former(32 query, 32 x 768, 188M)만 학습, 출력은 입력 앞 soft prompt. LLaVA는 CLIP ViT-L/14 + MLP projector + LLM, 이미지 토큰을 입력 줄에 이어 붙임. LLaVA-1.5는 336px에서 576 토큰. Qwen2-VL은 임의 해상도, 2 x 2 병합, 토큰 수 = (H/28)(W/28).
+**Connector 비교(p20).** 네 모델은 시각 정보를 LLM에 넣는 방법이 다르다. Flamingo는 NFNet frozen + Perceiver Resampler(learned query 64개) + LM 블록 사이 gated cross-attention(tanh 게이트, 0 초기화), LM frozen. BLIP-2는 ViT와 LLM을 둘 다 frozen하고 Q-Former(32 query, 32 x 768, 188M)만 학습, 출력은 입력 앞 soft prompt. LLaVA는 CLIP ViT-L/14 + MLP projector + LLM, 이미지 토큰을 입력 줄에 이어 붙임. LLaVA-1.5는 336px에서 576 토큰. Qwen2-VL은 임의 해상도, 2 x 2 병합, 토큰 수 = (H/28)(W/28).
 
-**학습 3단계(p22, p25).** Alignment(캡션 쌍, connector만 학습) -> Instruction tuning(VQA, 대화, OCR, 차트; connector + LLM) -> Preference(RLHF/DPO, 환각 감소; 주로 LLM). frozen이어도 gradient는 통과한다. LLaVA의 지시 데이터는 GPT-4가 캡션과 박스 텍스트로 만든 158K(대화 58K + 상세 설명 23K + 추론 77K)이고 손실은 답 토큰에서만 잰다. DPO 손실은 -ln sigma(beta x (y_w의 변화 - y_l의 변화)).
+**학습 3단계(p22, p25).** 쉬운 일부터 어려운 일 순서로 키운다. Alignment(캡션 쌍, connector만 학습) -> Instruction tuning(VQA, 대화, OCR, 차트; connector + LLM) -> Preference(RLHF/DPO, 환각 감소; 주로 LLM). frozen이어도 gradient는 통과한다. LLaVA의 지시 데이터는 GPT-4가 캡션과 박스 텍스트로 만든 158K(대화 58K + 상세 설명 23K + 추론 77K)이고 손실은 답 토큰에서만 잰다. DPO 손실은 -ln sigma(beta x (y_w의 변화 - y_l의 변화)).
 
-**비디오(p26-31).** 총 토큰 = 프레임당 토큰 x 프레임 수. 줄이는 두 축은 샘플링(uniform 8-32, keyframe, dynamic FPS)과 압축(pooling, LLaMA-VID 2토큰/프레임, 토큰 병합). 시간은 M-RoPE(t, h, w 별도 ID)와 Qwen2.5-VL의 절대 시간 ID로 준다. 긴 영상은 memory bank, 스트리밍, 클립 검색이며 시간 추론, 인과, 사건 세기는 미해결이다.
+**비디오(p26-31).** 영상은 이미지를 여러 장 넣는 것이라 토큰이 순식간에 불어난다. 총 토큰 = 프레임당 토큰 x 프레임 수. 줄이는 두 축은 샘플링(uniform 8-32, keyframe, dynamic FPS)과 압축(pooling, LLaMA-VID 2토큰/프레임, 토큰 병합)이다. 시간은 M-RoPE(t, h, w 별도 ID)와 Qwen2.5-VL의 절대 시간 ID로 준다. 긴 영상은 memory bank, 스트리밍, 클립 검색이며 시간 추론, 인과, 사건 세기는 미해결이다.
 
-**통합 모델(p33-35).** Chameleon: 이산 VQ 토큰(512px -> 1,024개, 코드북 8,192)에 next-token 하나의 손실, 한 AR transformer. Transfusion: 글은 next-token, 이미지는 연속 latent 패치의 diffusion, L = L_LM + 5 L_DDPM, 이미지 안은 양방향. Janus: 이해는 SigLIP, 생성은 VQ로 인코더를 분리하고 transformer는 공유(576토큰, 384px). BAGEL: 이해 전문가와 생성 전문가(MoT)가 공유 self-attention으로 엮임(CE : MSE = 0.25 : 1, 활성 7B / 전체 14B).
+**통합 모델(p33-35).** 글만 내던 모델이 이미지까지 만들게 하는 네 가지 방법이다. Chameleon: 이산 VQ 토큰(512px -> 1,024개, 코드북 8,192)에 next-token 하나의 손실, 한 AR transformer. Transfusion: 글은 next-token, 이미지는 연속 latent 패치의 diffusion, L = L_LM + 5 L_DDPM, 이미지 안은 양방향. Janus: 이해는 SigLIP, 생성은 VQ로 인코더를 분리하고 transformer는 공유(576토큰, 384px). BAGEL: 이해 전문가와 생성 전문가(MoT)가 공유 self-attention으로 엮임(CE : MSE = 0.25 : 1, 활성 7B / 전체 14B).
 
 **평가(p36).** MMMU, Video-MME, POPE. 주의점은 contamination, judge bias, text-only shortcut이다.
 
@@ -334,15 +334,15 @@ Chameleon은 모든 것을 이산 VQ 토큰으로 바꿔 하나의 AR transforme
 ### 자주 틀리는 포인트
 
 - **토큰 수 = 정보량이 아니다.** Q-Former의 32토큰은 learned query가 골라 낸 요약이고 MLP의 576토큰은 패치 전부이며, VQ 토큰 하나는 13비트(코드북 8,192)다(8.4절).
-- **frozen은 gradient가 없다는 뜻이 아니다.** 파라미터가 갱신되지 않을 뿐 gradient는 통과해서 앞쪽 connector를 학습시킨다.
+- **frozen은 gradient가 없다는 뜻이 아니다.** 그 부품의 숫자(파라미터)를 고치지 않을 뿐, 오차 신호(gradient)는 그 부품을 통과해서 앞쪽 connector를 학습시킨다.
 - **CLIP은 VLM이 아니다.** 이미지와 글의 임베딩 모델이고 글을 생성하지 못한다. VLM은 CLIP류를 눈으로 쓰고 LLM이 글을 생성한다.
 - **Resampler와 Q-Former는 같지 않다.** 원리(learned query + cross-attention)는 같지만 크기(64 대 32), 주입 위치(LM 블록 사이 대 입력 앞), 학습 방식이 다르다. 또 BLIP-2의 soft prompt는 질문을 보지 못하고, LLaVA류에서 이미지를 앞에 두면 인과 마스크 때문에 시각 토큰이 질문을 못 본다.
 - **LLaVA-1.5는 576토큰이 기본이고 타일링은 HD 변형**이다(p18과 p20이 어긋나 보이는 이유). 교수도 p18의 타일을 "패치화는 아니다"라고 정정했다. 타일은 224px짜리 이미지 조각이고 패치는 14px다.
 - **Chameleon과 Janus는 다르다.** Chameleon은 하나의 VQ 토크나이저로 이해와 생성을 모두 하고, Janus는 이해에 SigLIP, 생성에 VQ를 따로 쓴다.
 - **2-5절의 모델(CLIP, Flamingo, BLIP-2, LLaVA, Qwen)은 글만 생성한다.** 이미지를 생성하는 것은 6절의 네 모델뿐이다.
 - **zero-shot은 학습이 없다는 뜻이 아니다.** 그 분류 작업의 라벨로 학습하지 않았다는 뜻이다. 사전학습 4억 쌍에 비슷한 개념이 있었을 수 있다.
-- **SigLIP의 b 부호.** 슬라이드 식의 b 부호는 논문 Algorithm 1과 반대로 읽는다(이 장은 logit = t x·y + b, 손실 log(1 + exp(-z logit))). b = -10 초기화는 negative가 압도적이라서다.
-- **POPE는 정확도만 보면 속는다.** "예"라고만 답해도 점수가 나오므로 Yes %를 같이 본다. DPO 식에서 y_w의 변화는 올라가고 y_l의 변화는 내려가야 손실이 준다(0.554 -> 변화 폭이 커지면 0.2014).
+- **SigLIP의 b 부호.** b는 점수를 한쪽으로 미리 기울여 두는 보정값이다. 슬라이드 식의 b 부호는 논문 Algorithm 1과 반대로 읽는다(이 장은 logit = t x·y + b, 손실 log(1 + exp(-z logit))). b = -10 초기화는 negative가 압도적이라서다.
+- **POPE는 정확도만 보면 속는다.** "예"라고만 답해도 어느 정도 점수가 나오므로 Yes %를 같이 본다. DPO 식에서는 충실한 답 y_w의 변화가 올라가고 환각 답 y_l의 변화가 내려갈수록 손실이 준다(0.554 -> 변화 폭이 커지면 0.2014).
 
 ### 직접 풀어 보기
 
@@ -366,71 +366,71 @@ Chameleon은 모든 것을 이산 VQ 토큰으로 바꿔 하나의 AR transforme
 
 | 용어 | 뜻 |
 |---|---|
-| VLM | Vision-Language Model. 이미지/영상을 입력받아 언어를 출력하는 모델 |
-| VLA | Vision-Language-Action. 시각 관측(observation)과 언어 지시를 바탕으로 행동(action)을 예측하는 모델(다음 주) |
-| Condition encoder | 생성 모델에 조건(글, 이미지) feature를 주는 인코더(p4-5) |
-| Data engine | 학습(training) 데이터(캡션)를 자동 생성하는 역할. re-captioning(p6) |
-| Prompt rewriter | 짧은 사용자 프롬프트를 학습(training) 캡션 분포의 긴 프롬프트로 확장하는 모듈(p6) |
-| VLM-as-a-judge | VLM이 기준에 따라 피드백과 점수를 내는 평가 방식(p7) |
-| ROUGE / SPICE / METEOR | 응답과 정답의 글 겹침 기반 기존 지표(p7) |
-| Prometheus-Vision | 사용자 정의 rubric을 입력받는 13B VLM judge(논문) |
-| CLIP | Contrastive Language-Image Pre-training. 이미지/글 인코더를 대조 학습(contrastive learning) |
-| InfoNCE | 배치 내 negative를 쓰는 contrastive 손실(softmax CE). 대칭형은 두 방향 평균 |
+| VLM | Vision-Language Model. 이미지나 영상을 보고 글로 답하는 모델 |
+| VLA | Vision-Language-Action. 눈으로 본 것(시각 관측, observation)과 말로 준 지시를 바탕으로 몸이 할 행동(action)을 정하는 모델(다음 주) |
+| Condition encoder | 생성 모델에 "이런 것을 그려라"는 조건(글, 이미지)을 숫자(feature)로 바꿔 건네는 인코더(p4-5) |
+| Data engine | 학습(training) 데이터(캡션)를 자동으로 만들어 내는 역할. 영상에 설명을 다시 다는 re-captioning(p6) |
+| Prompt rewriter | 사용자가 쓴 짧은 프롬프트를, 학습(training) 때 본 캡션처럼 긴 프롬프트로 늘려 주는 모듈(p6) |
+| VLM-as-a-judge | VLM이 기준표에 따라 심사위원처럼 피드백과 점수를 내는 평가 방식(p7) |
+| ROUGE / SPICE / METEOR | 응답과 정답이 글로 얼마나 겹치는지로 점수를 매기는 기존 지표(p7) |
+| Prometheus-Vision | 사용자가 정한 채점 기준(rubric)을 입력받아 채점하는 13B VLM judge(논문) |
+| CLIP | Contrastive Language-Image Pre-training. 이미지 인코더와 글 인코더를 짝 맞히기(대조 학습(contrastive learning))로 함께 키운 모델 |
+| InfoNCE | 배치 안의 다른 짝들을 오답으로 삼아 맞는 짝을 고르게 하는 contrastive 손실(softmax CE). 대칭형은 두 방향(이미지 -> 글, 글 -> 이미지)의 평균 |
 | positive / negative pair | 대각(맞는 쌍) / 비대각(틀린 쌍) |
-| temperature / logit scale t | 유사도에 곱하는 배율. 클수록 softmax가 뾰족해진다 |
-| zero-shot classification | 클래스 이름을 프롬프트로 만들어 코사인 최대 클래스를 선택 |
-| prompt ensembling | 여러 프롬프트의 글 임베딩(embedding)을 평균(CLIP 논문, 약 +3.5%) |
-| SigLIP | CLIP의 softmax를 pairwise sigmoid로 바꾼 손실(loss)로 학습한 인코더 |
+| temperature / logit scale t | 유사도에 곱하는 배율. 클수록 softmax가 뾰족해진다(1등 후보에 확률이 몰린다) |
+| zero-shot classification | 클래스 이름을 프롬프트 문장으로 만들어, 이미지와 코사인 유사도가 가장 큰 클래스를 선택 |
+| prompt ensembling | 여러 문장 틀로 만든 글 임베딩(embedding)을 평균 냄(CLIP 논문, 약 +3.5%) |
+| SigLIP | CLIP의 softmax를 쌍마다 따로 보는 pairwise sigmoid로 바꾼 손실(loss)로 학습한 인코더 |
 | z_ij | SigLIP에서 쌍의 라벨(짝이면 +1, 아니면 -1) |
 | bias b | SigLIP의 학습되는 편향. 구현 규약 logit = t x·y + b, 초기값 -10 |
 | 구현 규약 | logit_ij = t x_i·y_j + b, 손실(loss) log(1 + exp(-z logit)). 슬라이드 식의 b는 부호 반대로 읽음 |
-| chunked sigmoid loss | 장치 간 부분 합으로 sigmoid 손실(loss)을 계산(메모리 |B|^2 → b^2) |
-| bag of words | 단어 순서를 구분하지 못하는 표현 |
-| grounding | 글의 표현을 이미지의 위치/영역과 연결하는 능력 |
+| chunked sigmoid loss | 여러 장치가 부분 합을 나눠 계산해 sigmoid 손실(loss)을 구하는 방식(메모리 |B|^2 → b^2) |
+| bag of words | 단어 순서를 구분하지 못하고 단어 묶음으로만 보는 표현 |
+| grounding | 글에 나온 표현이 이미지의 어느 위치/영역을 가리키는지 연결하는 능력 |
 | ViT / 패치 | 이미지를 P x P 조각으로 잘라 토큰으로 만드는 Transformer / 그 조각 |
-| 비전 인코더(vision encoder) | 이미지를 feature(토큰 열)로 바꾸는 사전학습(pretraining) 모델(CLIP, SigLIP, NFNet) |
-| Connector / projector | 비전 feature를 LLM 토큰 공간으로 옮기는 모듈 |
+| 비전 인코더(vision encoder) | 이미지를 feature(토큰 열)로 바꾸는, 미리 학습된 사전학습(pretraining) 모델(CLIP, SigLIP, NFNet) |
+| Connector / projector | 비전 feature를 LLM이 읽는 토큰 형식으로 옮기는 모듈 |
 | 시각 토큰(visual token) H_v | connector가 만든 LLM 입력 벡터 열 |
-| learned query | 입력이 아니라 학습되는 파라미터(parameter)로 둔 query 벡터 |
-| Perceiver Resampler | learned query(64개)가 cross-attention해 입력 길이와 무관한 고정 개수 출력(Flamingo) |
-| GATED XATTN-DENSE | Flamingo가 LM 블록 사이에 넣은 gated cross-attention + FFN. tanh(alpha) 게이트, alpha = 0 초기화 |
-| Q-Former | 32 query의 Querying Transformer(BLIP-2). BERT-base 초기화, 188M |
+| learned query | 입력에서 오는 것이 아니라 학습되는 파라미터(parameter)로 둔 query 벡터. 무엇을 물어볼지를 학습으로 정해 둔 질문지 |
+| Perceiver Resampler | learned query(64개)가 cross-attention으로 이미지 feature에서 정보를 뽑아, 입력 길이와 관계없이 항상 같은 개수를 내놓는 모듈(Flamingo) |
+| GATED XATTN-DENSE | Flamingo가 LM 블록 사이에 넣은 gated cross-attention + FFN. 출력에 tanh(alpha) 게이트를 곱하고 alpha는 0에서 시작 |
+| Q-Former | 32개의 query를 쓰는 Querying Transformer(BLIP-2). BERT-base로 초기화, 188M |
 | ITC / ITM / ITG | Image-Text Contrastive / Matching / Generation. 같은 Q-Former에 다른 attention mask |
-| soft prompt | 단어가 아닌 연속 벡터로 LLM 입력 앞에 붙이는 프롬프트 |
+| soft prompt | 단어가 아니라 연속 벡터로 만든 프롬프트. LLM 입력 앞에 붙인다 |
 | Interleaved data | 이미지와 글이 번갈아 나오는 데이터(M3W, MMC4, OBELICS) |
-| Visual instruction tuning | (이미지, 질문, 답)으로 VLM을 SFT하는 것(LLaVA) |
+| Visual instruction tuning | (이미지, 질문, 답) 예시로 VLM을 SFT해 지시를 따르게 하는 것(LLaVA) |
 | response formatting prompt | "Answer the question using a single word or phrase." 같은 출력 형식 지시(LLaVA-1.5) |
-| LLaVA-1.5-HD | 이미지를 224px 격자로 쪼개 독립 인코딩하고 축소 전체 이미지를 더한 변형 |
+| LLaVA-1.5-HD | 이미지를 224px 격자로 쪼개 각각 따로 인코딩하고, 전체를 줄인 이미지 한 장을 더한 변형 |
 | Dynamic resolution | 이미지 크기에 따라 시각 토큰(visual token) 수가 변하는 방식(Qwen2-VL) |
-| 2 x 2 merge | 인접한 2 x 2 토큰을 MLP로 하나로 압축 |
+| 2 x 2 merge | 이웃한 2 x 2 토큰 네 개를 MLP로 한 개로 합쳐 줄임 |
 | 3단계 파이프라인 | Alignment(connector) → Instruction tuning(SFT) → Preference(RLHF/DPO) |
 | SFT / RLHF / DPO | 지도 미세조정(supervised fine-tuning) / 사람 피드백 강화학습(reinforcement learning) / 선호 쌍 직접 최적화 |
 | Hallucination | 이미지에 없는 내용을 말하는 현상 |
-| Factually augmented RLHF | reward model에 캡션/정답 선택지 같은 사실 정보를 더하는 RLHF(LLaVA-RLHF) |
-| RLAIF-V | 오픈소스 모델의 주장 단위 피드백으로 DPO하는 방법 |
-| reward hacking | 보상 모델의 약점(예: 긴 응답)을 이용해 점수만 올리는 현상 |
+| Factually augmented RLHF | reward model(점수 매기는 모델)에 캡션/정답 선택지 같은 사실 정보를 더해 주는 RLHF(LLaVA-RLHF) |
+| RLAIF-V | 오픈소스 모델이 답변의 주장 하나하나에 준 피드백으로 DPO하는 방법 |
+| reward hacking | 점수 매기는 모델의 약점(예: 긴 응답을 좋아함)을 파고들어 실제 품질과 무관하게 점수만 올리는 현상 |
 | Keyframe | 변화가 크거나 질문에 중요한 프레임 |
 | Dynamic FPS | 영상마다 샘플링 속도를 달리하는 방식(Qwen2.5-VL) |
-| Spatial pooling | 프레임 안의 가로세로 토큰을 평균으로 줄임 |
+| Spatial pooling | 한 프레임 안의 가로세로 토큰을 평균으로 합쳐 줄임 |
 | LLaMA-VID | 프레임당 context token + content token 2개로 압축 |
-| Token merging (ToMe) | 비슷한 토큰을 평균으로 합치는 방법(bipartite soft matching) |
-| M-RoPE | Multimodal RoPE. 시간, 높이, 너비에 각각 위치 ID(Qwen2-VL) |
-| 절대 시간 정렬 | 시간 ID 간격이 실제 시간(초)에 대응하도록 한 M-RoPE(Qwen2.5-VL) |
-| Memory bank | 긴 영상에서 중요한 것을 저장해 두고 질의하는 구조 |
+| Token merging (ToMe) | 비슷한 토큰끼리 평균으로 합치는 방법(bipartite soft matching) |
+| M-RoPE | Multimodal RoPE. 시간, 높이, 너비마다 따로 위치 ID를 주는 방식(Qwen2-VL) |
+| 절대 시간 정렬 | 시간 ID의 간격이 실제 시간(초)과 맞도록 한 M-RoPE(Qwen2.5-VL) |
+| Memory bank | 긴 영상에서 중요한 것을 저장해 두었다가 필요할 때 꺼내 쓰는 구조 |
 | RAG | 관련 조각을 검색해 모델에 넣고 답하게 하는 방식 |
-| Early fusion | 모달리티를 LLM 입력 전부터 토큰으로 섞는 설계(Chameleon) |
-| VQ tokenizer | 이미지를 코드북 번호의 열로 바꾸는 토크나이저(디테일 손실(loss)) |
-| QK-Norm / z-loss | query와 key에 layer norm / log Z에 대한 패널티. 학습(training) 안정화(Chameleon) |
+| Early fusion | 글과 이미지를 LLM에 넣기 전부터 같은 토큰으로 섞는 설계(Chameleon) |
+| VQ tokenizer | 이미지를 코드북 번호의 열로 바꾸는 토크나이저(번호로 바꾸는 과정에서 디테일 손실(loss)) |
+| QK-Norm / z-loss | query와 key에 layer norm / log Z에 대한 패널티. 둘 다 학습(training)이 흔들리지 않게 잡아 준다(Chameleon) |
 | Transfusion | 한 transformer에서 글은 next-token, 이미지는 diffusion. L = L_LM + 5 L_DDPM |
 | BOI / EOI | begin / end of image 특수 토큰 |
 | Janus | 이해(SigLIP)와 생성(VQ) 인코더를 분리하고 transformer는 공유 |
 | BAGEL | MoT 구조의 통합 모델. SigLIP2와 FLUX VAE, CE + rectified flow |
-| MoT | Mixture-of-Transformers. 모달리티별 전문가 + 공유 self-attention |
-| rectified flow / velocity | 노이즈에서 데이터로 가는 직선 경로와 그 이동 속도 예측 |
+| MoT | Mixture-of-Transformers. 모달리티(글, 이미지 등)마다 따로 둔 전문가 + 모두가 함께 쓰는 self-attention |
+| rectified flow / velocity | 노이즈에서 데이터까지 가는 직선 경로와, 그 길을 가는 이동 속도(velocity)를 예측하는 것 |
 | MMMU / Video-MME / POPE | 대학 수준 멀티모달 추론(inference) / 영상 이해 / 객체 환각(hallucination) 벤치마크 |
 | Yes % | POPE에서 모델이 "예"라고 답한 비율(과신 지표) |
-| Benchmark contamination | 벤치마크 문제가 학습(training) 데이터에 섞이는 것 |
-| Text-only shortcut | 이미지 없이 글만으로 풀리는 문제 |
+| Benchmark contamination | 벤치마크 문제가 학습(training) 데이터에 섞여 들어가는 것(시험지를 미리 본 셈) |
+| Text-only shortcut | 이미지를 안 봐도 글만으로 풀리는 문제 |
 
 **기초 다지기와 보강 절에서 추가된 용어** (등장 순서)
 
@@ -439,33 +439,33 @@ Chameleon은 모든 것을 이산 VQ 토큰으로 바꿔 하나의 AR transforme
 | 파라미터(parameter) | 학습(training)으로 조정되는 숫자(가중치(weights), 편향). "7B"는 70억 개 |
 | 손실(loss) | 모델이 얼마나 틀렸는지를 한 숫자로 나타낸 값. 학습(training)은 이것을 줄이는 과정 |
 | 경사 하강법 | 손실(loss)이 줄어드는 방향으로 파라미터(parameter)를 조금씩 옮기는 방법. 학습률이 한 걸음의 크기 |
-| 역전파 | 연쇄 법칙으로 모든 파라미터(parameter)의 기울기(gradient)를 한 번에 구하는 계산 |
+| 역전파 | 연쇄 법칙으로 모든 파라미터(parameter)의 기울기(gradient)를 한 번에 구하는 계산. 오차가 뒤에서 앞으로 거슬러 전달된다 |
 | frozen / trained | 파라미터(parameter)를 갱신하지 않음 / 갱신함. frozen이어도 기울기(gradient)는 그 위를 통과할 수 있다 |
 | softmax / cross-entropy | 점수를 확률로 바꾸는 함수 / 정답 확률의 -log. 분류의 기본 손실(loss) |
 | 토큰 / BPE / 어휘 | 글을 쪼갠 조각 / 자주 붙는 글자쌍을 합쳐 조각을 만드는 방법 / 조각 전체의 목록 |
 | 임베딩(embedding) | 토큰 id를 d차원 벡터로 바꾸는 표. LLM 입력은 L x d 행렬 |
-| 다음 토큰 예측 | 앞의 토큰들로 다음 토큰의 확률분포를 내는 학습(training) 목표(자기회귀) |
+| 다음 토큰 예측 | 앞의 토큰들을 보고 다음 토큰의 확률분포를 내는 학습(training) 목표(자기회귀) |
 | temperature (샘플링) | 생성 때 확률분포를 날카롭게/평평하게 만드는 배율. CLIP의 온도 t(logit 배율)와 용도가 다름 |
-| self-attention / Q, K, V | 토큰이 다른 토큰에서 정보를 가져오는 연산 / 질의, 키, 값 |
-| multi-head attention | attention을 여러 부분공간에서 병렬로 수행 |
+| self-attention / Q, K, V | 토큰이 다른 토큰에서 필요한 정보를 가져오는 연산 / 질의, 키, 값 |
+| multi-head attention | attention을 여러 관점(부분공간)에서 동시에 수행 |
 | 위치 인코딩 / RoPE | 순서 정보를 넣는 방법 / 위치에 따라 q, k를 회전시켜 상대 거리를 반영 |
 | 잔차 연결 / LayerNorm / RMSNorm | 입력을 출력에 더하는 지름길 / 층 정규화 |
 | causal mask / prefix-LM | 뒤의 토큰을 못 보게 하는 마스크 / 접두부는 양방향, 나머지는 causal |
 | KV cache | 이미 계산한 키와 값을 저장해 디코딩 때 재사용. 토큰 수에 선형으로 메모리 증가 |
 | GQA | KV head 수를 줄여 KV cache를 줄이는 attention 구조(Qwen2-7B는 KV head 4) |
-| cross-attention | 질의는 한 시퀀스, 키와 값은 다른 시퀀스에서 오는 attention |
+| cross-attention | 질의는 한 시퀀스에서, 키와 값은 다른 시퀀스에서 오는 attention |
 | 패치 / patch token | 이미지를 자른 P x P 조각 / 그 조각이 된 토큰 |
 | [CLS] | 이미지 전체를 요약하도록 학습되는 추가 토큰 |
 | 코사인 유사도 | 두 벡터의 방향이 얼마나 같은지(-1 ~ 1). 정규화 후 내적 |
 | two-tower (dual encoder) | 이미지와 글을 각각 인코딩해 같은 공간에 놓는 구조 |
 | 모달리티 간극 | 같은 개념인데 이미지 임베딩(embedding)과 글 임베딩이 공간에서 떨어져 있는 현상 |
 | 시각 토큰(visual token) / `<image>` 자리표시 | connector가 만든 LLM 입력 벡터 / 입력 줄에서 시각 토큰으로 교체되는 특수 토큰 |
-| 손실(loss) 마스킹 (-100) | 정답이 없는 위치(시각, 질문)를 손실에서 제외하는 처리 |
-| instruction-aware | 질문을 시각 특징(visual features) 추출 단계에도 반영하는 설계(InstructBLIP, LLaMA-VID) |
+| 손실(loss) 마스킹 (-100) | 정답이 없는 위치(시각, 질문)를 손실 계산에서 빼는 처리 |
+| instruction-aware | 질문을 시각 특징(visual features)을 뽑는 단계에도 반영하는 설계(InstructBLIP, LLaMA-VID) |
 | row-end 토큰 | 행 우선으로 펼친 타일 토큰에서 줄바꿈을 알리는 토큰(LLaVA-1.5-HD) |
 | window attention | 국소 창 안에서만 attention을 계산해 비용을 줄이는 방식(Qwen2.5-VL ViT) |
 | MG / ML | multi-modal gain(이미지가 더한 점수) / multi-modal leakage(백본 대비 이미지 없이 얻은 초과 점수) |
-| aliasing (샘플링) | 샘플 간격보다 짧은 사건이 입력에서 사라지는 현상 |
+| aliasing (샘플링) | 샘플 간격보다 짧은 사건이 입력에서 빠져 버리는 현상 |
 | DPO의 beta, pi_ref | 기준 모델에서 벗어나는 정도 / 학습(training) 시작 시점의 고정 기준 모델 |
 
 ## 더 읽을 거리
@@ -533,7 +533,7 @@ Chameleon은 모든 것을 이산 VQ 토큰으로 바꿔 하나의 AR transforme
 
 ### VLM이란 무엇인가: 한 문단 답
 
-**VLM(Vision-Language Model, 비전-언어 모델(vision-language model))** 은 이미지나 영상을 입력으로 받고 **글로 답하는** 모델이다. "이 사진에서 사람이 무엇을 하고 있어?" 같은 질문에 문장으로 대답한다. 구조는 사람에 빗대면 쉽다. **눈**은 비전 인코더(vision encoder)로, 픽셀을 받아 "무엇이 어디에 있는가"를 담은 숫자 덩어리(특징 벡터)로 바꾼다. **뇌**는 LLM(대형 언어 모델(language model))으로, 이미 방대한 글을 읽어서 말을 잇고 추론하는 능력을 갖고 있다. 그런데 눈이 내놓는 숫자와 뇌가 읽는 숫자는 "언어"가 다르다. 그래서 둘 사이에 **통역기**(connector 또는 projector)를 둔다. 통역기는 눈의 출력을 뇌가 읽을 수 있는 형식의 **시각 토큰(visual token)**으로 바꾼다. 뇌는 시각 토큰과 질문 글 토큰을 한 줄로 이어서 읽고, 다음 글자를 하나씩 이어 붙이며 답한다. 이 장의 모든 모델(Flamingo, BLIP-2, LLaVA, Qwen2-VL 등)은 이 눈-통역기-뇌 구조의 변형이고, 서로의 차이는 "통역기가 몇 개의 토큰을 내놓는가, 그것을 뇌의 어디에 꽂는가, 세 부품 중 무엇을 학습시키고 무엇을 고정하는가"로 요약된다(일, 슬라이드 p14가 같은 구조를 보여 준다).
+**VLM(Vision-Language Model, 비전-언어 모델(vision-language model))** 은 이미지나 영상을 입력으로 받고 **글로 답하는** 모델이다. "이 사진에서 사람이 무엇을 하고 있어?" 같은 질문에 문장으로 대답한다. 구조는 사람에 빗대면 쉽다. **눈**은 비전 인코더(vision encoder)로, 픽셀을 받아 "무엇이 어디에 있는가"를 담은 숫자 덩어리(특징 벡터)로 바꾼다. **뇌**는 LLM(대형 언어 모델(language model))으로, 이미 방대한 글을 읽어서 말을 잇고 추론하는 능력을 갖고 있다. 그런데 눈이 내놓는 숫자와 뇌가 읽는 숫자는 "언어"가 다르다. 그래서 둘 사이에 **통역기**(connector 또는 projector)를 둔다. 통역기는 눈의 출력을 뇌가 읽을 수 있는 형식의 **시각 토큰(visual token)**으로 바꾼다. 뇌는 시각 토큰과 질문 글 토큰을 한 줄로 이어서 읽고, 다음 글자를 하나씩 이어 붙이며 답한다. 이 장의 모든 모델(Flamingo, BLIP-2, LLaVA, Qwen2-VL 등)은 이 눈-통역기-뇌 구조를 조금씩 바꾼 것이다. 모델 사이의 차이는 세 가지다. 통역기가 토큰을 몇 개 내놓는가, 그것을 뇌의 어디에 꽂는가, 세 부품 중 무엇을 학습시키고 무엇을 고정하는가다(일, 슬라이드 p14가 같은 구조를 보여 준다).
 
 ### 이 장의 지도
 
@@ -541,7 +541,7 @@ Chameleon은 모든 것을 이산 VQ 토큰으로 바꿔 하나의 AR transforme
 
 *그림: VLM 한 장 지도 (일: 직접 그린 도식). 가운데 줄이 데이터가 흐르는 길이고, 위의 노란 상자는 그 부품을 이해하는 데 필요한 기초 절, 아래의 파란 상자는 그 부품을 본문 어느 절이 다루는지 보여 준다.*
 
-그림을 왼쪽부터 읽는다. **이미지/영상**(H x W x 3 숫자, 즉 높이 x 너비 x RGB)이 **비전 인코더(vision encoder)**에 들어간다. 비전 인코더는 보통 ViT(기초 4)이고 CLIP이나 SigLIP(기초 5)처럼 대조 학습(contrastive learning)으로 사전학습한 것을 가져다 쓴다. 출력은 패치 N개의 특징 벡터, 즉 N x Dv 행렬(Dv는 비전 쪽 차원)이다. **connector**(기초 6, 3절)는 이것을 LLM의 은닉 차원 d에 맞춘 N' x d의 시각 토큰(visual token)으로 바꾼다. 한편 **질문 글**은 토크나이저와 임베딩(embedding) 표(기초 2)를 거쳐 L x d 행렬이 된다. 두 행렬을 이어 붙인 한 줄이 **LLM**(Transformer 디코더, 기초 3)에 들어가고, LLM은 다음 토큰 확률을 계산해(기초 2) 답을 한 토큰씩 만든다. 이 전체를 어떻게 학습시키는가(4절)는 기초 1의 파라미터(parameter), 손실(loss), 경사 하강법, freeze 개념 위에서 설명된다. 영상(5절)은 같은 구조에서 입력 이미지가 수십~수백 장으로 늘어나서 토큰 수가 폭발하는 문제이고, 6절은 모델이 글뿐 아니라 이미지도 **만들어 내게** 하는 확장이다.
+그림을 왼쪽부터 읽는다. 이미지가 숫자로 바뀌어 답이 되기까지의 길이다. 먼저 **이미지/영상**(H x W x 3 숫자, 즉 높이 x 너비 x RGB)이 **비전 인코더(vision encoder)**에 들어간다. 비전 인코더는 보통 ViT(기초 4)이고, CLIP이나 SigLIP(기초 5)처럼 대조 학습(contrastive learning)으로 미리 학습한 것을 가져다 쓴다. 출력은 패치 N개의 특징 벡터, 즉 N x Dv 행렬(Dv는 비전 쪽 차원)이다. 다음으로 **connector**(기초 6, 3절)가 이것을 LLM의 은닉 차원 d에 맞춘 N' x d의 시각 토큰(visual token)으로 바꾼다. 한편 **질문 글**은 토크나이저와 임베딩(embedding) 표(기초 2)를 거쳐 L x d 행렬이 된다. 이 두 행렬을 이어 붙인 한 줄이 **LLM**(Transformer 디코더, 기초 3)에 들어가고, LLM은 다음 토큰 확률을 계산해(기초 2) 답을 한 토큰씩 만든다. 이 전체를 학습시키는 방법(4절)은 기초 1의 파라미터(parameter), 손실(loss), 경사 하강법, freeze 개념 위에서 설명한다. 영상(5절)은 같은 구조에 입력 이미지가 수십~수백 장으로 늘어난 경우이며, 토큰 수가 폭발하는 것이 문제다. 6절은 모델이 글뿐 아니라 이미지도 **만들어 내게** 하는 확장이다.
 
 ### 슬라이드와 절의 대응
 

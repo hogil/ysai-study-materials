@@ -3,7 +3,7 @@
 
 ### 10.1 비교의 관점
 
-두 논문은 같은 연구실의 작업이고 둘 다 "오디오와 영상이 같은 시간축을 공유한다"는 사실을 쓰지만 **문제 설정이 다르다**. Syncphony는 오디오를 **입력**으로 받아 일반 소리(개 짖음, 볼링, 타격 등)에 맞는 영상을 만든다. JAM-Flow는 **음성과 얼굴 모션**을 한 모델이 함께 만든다. 아래에서는 각 설계를 (조건이 흐르는 방향, 시간 정렬 장치, 학습(training), 추론(inference), 평가)의 틀로 비교하고, 마지막으로 "무엇을 강조하고 무엇을 희생했는가"를 한 표에 모은다.
+같은 재료로 다른 요리를 만드는 두 레시피를 나란히 놓고 비교한다고 생각하면 된다. 두 논문은 같은 연구실의 작업이고 둘 다 "오디오와 영상은 같은 시간축 위에 있다"는 사실을 쓰지만 **풀려는 문제가 다르다**. Syncphony는 오디오를 **입력**으로 받아 일반 소리(개 짖음, 볼링, 타격 등)에 맞는 영상을 만든다. JAM-Flow는 **음성과 얼굴 모션**을 한 모델이 함께 만든다. 아래에서는 각 설계를 조건이 흐르는 방향, 시간 정렬 장치, 학습(training), 추론(inference), 평가의 다섯 칸으로 비교하고, 마지막 표에 "무엇을 강조하고 무엇을 희생했는가"를 모은다.
 
 ### 10.2 Syncphony vs JAM-Flow
 
@@ -31,8 +31,8 @@
 
 ### 10.4 "어디에 어떤 정보가 흐르는가" 한 문장씩
 
-- **Syncphony**: 영상 latent(Q)가 자기 시각 근처의 오디오(K, V)를 보고 정보를 **가져온다**(오디오 -> 영상, 한 방향).
-- **JAM-Flow**: 모션과 오디오가 한 시퀀스로 이어 붙어 서로 **주고받는다**(양방향). 단 마스크가 "누가 누구를 볼 수 있는가"를 시간 대응으로 제한한다.
+- **Syncphony**: 영상 latent(Q)가 자기 시각 근처의 오디오(K, V)를 찾아보고 필요한 정보를 **가져온다**. 묻는 쪽은 영상, 답하는 쪽은 오디오라서 오디오 -> 영상 한 방향이다.
+- **JAM-Flow**: 모션과 오디오가 한 줄(시퀀스)로 이어 붙어 한 테이블에서 대화하듯 서로 **주고받는다**(양방향). 다만 마스크가 "누가 누구를 볼 수 있는가"를 시간 대응으로 제한한다.
 
 ### 10.5 설계 선택의 의미를 한 표로
 
@@ -53,22 +53,22 @@
 ## 11. 강의에서 교수가 강조한 점
 
 - **가이던스 복습**: "여기가 진짜 중요한 건데"라며 classifier guidance와 classifier-free guidance를 짚었다. Audio Sync Guidance는 "이해하는 데 노력이 필요하다"고 했다.
-- **RoPE 정렬**: 같은 시간의 비디오와 오디오 토큰에는 같은 만큼의 회전을 준다. 이것을 하지 않으면 영상이 오디오에 잘 맞지 않았다.
-- **Motion-aware Loss**: "원래 항이 왜 필요하죠?"라는 질문(움직임이 없으면 추가 항이 0)과 "소리가 큰 곳에 움직임이 크다"는 앞선 말의 정정.
-- **과업 이름을 정확히 읽는 습관**: 무엇이 입력이고 무엇이 출력인지.
-- **우선순위가 낮다고 직접 말한 것**: 텍스트는 전 레이어, 오디오는 후반 레이어에 넣는 배치, w 정의에 따른 식 표기 차이, 렌더러 논문의 이름.
+- **RoPE 정렬**: 같은 시간의 비디오 토큰과 오디오 토큰에는 같은 만큼의 회전을 준다. 같은 시각이면 같은 번호표를 다는 셈이다. 이것을 하지 않으면 영상이 오디오에 잘 맞지 않았다.
+- **Motion-aware Loss**: "원래 항이 왜 필요하죠?"라는 질문이 나왔다(움직임이 없으면 추가 항이 0이다). 또 "소리가 큰 곳에 움직임이 크다"는 앞선 말을 정정했다.
+- **과업 이름을 정확히 읽는 습관**: 이름만 보고 무엇이 입력이고 무엇이 출력인지 가려내는 습관.
+- **우선순위가 낮다고 직접 말한 것**: 텍스트는 전 레이어에, 오디오는 후반 레이어에 넣는 배치, w를 어떻게 정의하느냐에 따른 식 표기 차이, 렌더러 논문의 이름.
 - **시험 관련 발언은 없다**: 녹음에는 시험 범위에 대한 명시적 발언이 없다. 마지막 인사에서 이 수업 전에 퀴즈 2를 봤다는 것만 확인된다. 이 장의 `스스로 점검`은 학습(training) 편의를 위한 필자의 구성이며 출제 예측이 아니다.
 
 ## 12. 자주 틀릴 만한 지점 (개념 정리)
 
-1. **off-sync는 오디오를 0으로 넣은 것이 아니다**: 오디오 cross-attention 층을 건너뛴다(슬라이드 p9).
+1. **off-sync는 오디오를 0으로 넣은 것이 아니다**: 무음 신호를 넣는 것이 아니라 오디오 cross-attention 층 자체를 건너뛴다(슬라이드 p9).
 2. **Motion-aware Loss의 가중은 정답(GT) 프레임 latent 차이**로 계산한다. 예측이 아니다(슬라이드 p8).
-3. **CFG의 w**: p13, p14는 (1-w)/w 형, p9, p19, p22는 (1+w)/-w 형이다. 같은 식이고 **w_(1+w형) = w_(비율형) - 1** (일).
+3. **CFG의 w**: 같은 식을 슬라이드마다 다르게 적었다. p13, p14는 (1-w)/w 형, p9, p19, p22는 (1+w)/-w 형이다. 같은 식이고 **w_(1+w형) = w_(비율형) - 1** (일).
 4. **p23의 w는 하나가 아니다**: 첫 예시 w = 3, 둘째 예시 w = 2 (슬라이드 이미지). 논문의 기본값은 w = 2이고 ablation은 w = 1, 2, 4.
 5. **MM-DiT는 cross-attention이 아니라 joint(self) attention**이다.
 6. **JAM-Flow의 모션은 keypoint -> 렌더링**이다. 아키텍처 입력에 비디오가 없다. 입은 21개 중 4개.
 7. **오디오는 mel-spectrogram으로 생성**하고 vocoder(Vocos)로 파형을 복원한다.
-8. Syncphony에서 **시간 해상도 차이**는 RoPE가 아니라 data loader/인코더가 구간을 맞추고, **표현 공간 차이**는 linear(projector)가 맞춘다.
+8. Syncphony에서 오디오와 영상의 **시간 눈금(해상도) 차이**는 RoPE가 아니라 data loader/인코더가 구간을 맞추어 해결하고, **표현 공간 차이**는 linear(projector)가 맞춘다.
 9. **기존 sync 지표의 음의 상관은 2개**(RelSync, AlignSync)다. 교수의 "하나는 0, 하나는 음" 발언과 슬라이드가 다르다(슬라이드 p28).
 10. **"높은 정량 점수"는 전 열 1등이 아니다**(슬라이드 p29, TheGreatestHits에서 FID/IA/IT는 다른 모델이 우위).
 11. **Syncphony는 오디오를 생성하지 않는다**. 입력 오디오를 영상에 합친다.
@@ -118,12 +118,12 @@
 
 ### B. 한 줄 요약 암기 문장
 
-1. **문제**: 텍스트와 영상은 시간축이 공유되지 않고 소리 크기는 움직임 크기와 1:1이 아니어서 기존 A2V는 세밀한 싱크에 약하다.
-2. **Syncphony 구조**: 영상 토큰(Q)이 **같은 시각의 오디오(K, V)** 를 RoPE로 정렬해 cross-attention으로 직접 본다. 사전학습(pretraining) backbone의 앞 블록은 얼리고 뒤 블록만 학습한다.
-3. **Motion-aware Loss**: L = FM + lambda sum ‖(오차) ⊙ (정답 인접 프레임 latent 차이)‖². 가중치(weights)는 (1 + lambda m²). 원래 항을 남기는 이유는 정지 구간에서 0이 되지 않게 하려는 것.
-4. **Audio Sync Guidance**: v~ = (1+w) v_full - w v_off. off-sync = **오디오 층을 skip**(0 입력 아님). 학습(training) 추가 없음. w는 예시마다 다르다(슬라이드 w = 3, 2 / 논문 기본 2).
+1. **문제**: 텍스트에는 "몇 번째 프레임"이라는 시간 칸이 없고, 큰 소리가 큰 움직임이라는 1:1 대응도 없다. 그래서 기존 A2V는 박자까지 맞추는 세밀한 싱크에 약하다.
+2. **Syncphony 구조**: 영상 토큰(Q)이 **같은 시각의 오디오(K, V)** 를 RoPE로 시간을 맞춘 뒤 cross-attention으로 직접 들여다본다. 이미 학습된(사전학습, pretraining) backbone의 앞 블록은 얼려 두고 뒤 블록만 학습한다.
+3. **Motion-aware Loss**(움직인 곳의 오차를 더 세게 센다): L = FM + lambda sum ‖(오차) ⊙ (정답 인접 프레임 latent 차이)‖². 가중치(weights)는 (1 + lambda m²). 원래 항을 남기는 이유는 가만히 있는 구간에서 loss가 0이 되지 않게 하려는 것.
+4. **Audio Sync Guidance**(오디오가 만든 차이를 한 번 더 키운다): v~ = (1+w) v_full - w v_off. off-sync = **오디오 층을 skip**(0 입력 아님). 학습(training) 추가 없음. w는 예시마다 다르다(슬라이드 w = 3, 2 / 논문 기본 2).
 5. **가이던스 계보**: 분류기 gradient -> 암묵적 분류기 p(z|c)/p(z) -> CFG (조건/무조건 선형결합) -> ASG (full/off-sync 선형결합). w_new = w_old - 1.
-6. **CycleSync**: 생성 영상에서 V2A로 소리를 복원해 **피크 시각**을 원본과 비교. 사람과의 상관 0.486, 기존 지표는 0.043 / -0.623 / -0.625.
+6. **CycleSync**: 생성 영상에서 V2A로 소리를 되살려 **피크 시각**이 원본과 맞는지 본다. 사람과의 상관 0.486, 기존 지표는 0.043 / -0.623 / -0.625.
 7. **JAM-Flow**: 오디오 = mel + Vocos, 모션 = 입 keypoint 4/21 + LivePortrait. MM-DiT의 **joint attention**을 **층의 절반**에만 쓴다.
 8. **JAM-Flow 시간 정렬**: **Aligned RoPE**(비율 위치 x L_ref) + **Asymmetric masks**(모션 로컬 / 오디오 글로벌, RoPE보다 강한 강제).
 9. **JAM-Flow 학습(training)**: **inpainting**(일부 가리고 마스크된 곳만 flow matching) -> 입력 조합이 달라도 한 모델로 처리.
@@ -171,17 +171,17 @@
 | synchronization (sync) | 동기화(synchronization) | 소리 사건과 그에 대응하는 시각적 움직임의 시점이 맞는 것이다. |
 | waveform / sampling rate | 파형 / 샘플링 주파수(sampling rate) | 소리의 시간별 진폭 / 1초 동안 측정한 샘플의 수다. |
 | spectrogram / mel-spectrogram | 스펙트로그램(spectrogram) / 멜 스펙트로그램(mel-spectrogram) | 시간과 주파수에 따른 소리의 세기를 나타낸다. 후자는 멜 주파수 척도를 사용한다. |
-| vocoder | 보코더(음성 합성 복원기) | 멜 스펙트로그램(mel-spectrogram) 등의 표현을 파형으로 변환한다. |
-| latent representation | 잠재 표현(latent representation) | 원본을 압축해 모델이 처리하기 쉬운 공간에 나타낸 표현이다. |
-| diffusion / flow matching | 확산 / 흐름 정합(flow matching) | 노이즈에서 데이터로 생성하는 모델 계열 / 확률 경로를 따라 이동하는 속도장(velocity field)을 학습하는 방법이다. |
-| velocity field | 속도장(velocity field) | 각 시간과 위치에서 생성 상태가 움직일 방향과 크기를 나타낸다. |
+| vocoder | 보코더(음성 합성 복원기) | 멜 스펙트로그램(mel-spectrogram) 같은 그림 모양 표현을 실제 소리 파형으로 되돌린다. |
+| latent representation | 잠재 표현(latent representation) | 원본을 작게 압축해서 모델이 다루기 쉬운 공간에 옮겨 적은 표현이다. |
+| diffusion / flow matching | 확산 / 흐름 정합(flow matching) | 노이즈에서 데이터로 생성하는 모델 계열 / 점들이 노이즈에서 데이터로 옮겨 가는 확률 경로를 따라 이동하는 속도장(velocity field)을 배우는 방법이다. |
+| velocity field | 속도장(velocity field) | 점이 움직이는 방향과 빠르기를 시간과 위치마다 적어 둔 지도다. |
 | cross-attention / joint attention | 교차 어텐션(cross-attention) / 공동 어텐션(joint attention) | 한 스트림의 질의가 다른 스트림을 참조 / 두 스트림의 토큰이 함께 어텐션(attention)을 계산한다. |
-| attention mask | 어텐션 마스크(attention mask) | 토큰 사이에 정보를 주고받을 수 있는 관계를 제한한다. |
-| rotary positional embedding (RoPE) | 회전 위치 임베딩(rotary positional embedding) | 위치에 따라 질의와 키를 회전해 상대 위치 정보를 반영한다. |
+| attention mask | 어텐션 마스크(attention mask) | 어느 토큰끼리 서로 볼 수 있는지 허용 범위를 제한한다. |
+| rotary positional embedding (RoPE) | 회전 위치 임베딩(rotary positional embedding) | 위치에 따라 질의와 키를 돌려서, 두 토큰이 얼마나 떨어져 있는지를 점수에 반영한다. |
 | Audio RoPE / Aligned RoPE | 오디오 회전 위치 임베딩(rotary positional embedding) / 정렬된 회전 위치 임베딩 | 각각 Syncphony와 JAM-Flow에서 서로 다른 모달리티의 시간 위치를 대응시키는 장치다. |
-| motion-aware loss | 움직임 인지 손실(motion-aware loss) | 움직임이 있는 부분에 가중치(weights)를 주어 학습(training) 시 시간적으로 중요한 오차를 강조한다. |
-| classifier-free guidance (CFG) | 분류기 없는 가이던스(classifier-free guidance) | 조건부 출력과 무조건부 출력의 차이를 이용해 조건을 따르는 방향을 조절한다. |
-| Audio Sync Guidance (ASG) | 오디오 동기화 가이던스(audio sync guidance) | 오디오 조건을 쓰는 출력과 오디오 층을 건너뛴 출력의 차이를 이용해 동기화(synchronization) 영향을 강화한다. |
+| motion-aware loss | 움직임 인지 손실(motion-aware loss) | 움직임이 있는 부분에 가중치(weights)를 더 주어, 학습(training)할 때 시간상 중요한 오차를 크게 센다. |
+| classifier-free guidance (CFG) | 분류기 없는 가이던스(classifier-free guidance) | 조건을 준 출력과 조건을 비운 출력의 차이를 키워서, 모델이 조건을 더 잘 따르게 한다. |
+| Audio Sync Guidance (ASG) | 오디오 동기화 가이던스(audio sync guidance) | 오디오를 쓴 출력과 오디오 층을 건너뛴 출력의 차이를 키워서, 오디오가 박자(동기화, synchronization)에 미치는 영향을 강화한다. |
 | onset / peak | 음 시작점 / 피크(봉우리) | 소리가 시작되는 시점 / 신호가 국소적으로 가장 큰 지점이다. |
 | CycleSync | 사이클싱크(순환 동기화(synchronization) 지표) | 생성 영상을 V2A로 소리로 복원한 뒤 원래 소리와 사건 시점을 비교한다. |
 | selective fusion / asymmetric masks | 선택적 융합(selective fusion) / 비대칭 마스크(asymmetric masks) | 일부 층에서만 모달리티를 융합 / 스트림마다 허용하는 시간적 참조 범위를 다르게 둔다. |
@@ -200,21 +200,21 @@
 
 > 필자가 정리한 공부 안내이며 교수가 공지한 시험 범위가 아니다.
 
-이 장에는 시험이나 퀴즈의 범위에 대한 교수의 명시적 발언이 없다. 녹음에서 확인되는 것은 이 수업 전에 퀴즈 2를 봤다는 것뿐이다(11절 참고). 따라서 아래 질문과 답안은 모두 이 장에 이미 있는 내용으로 필자가 만든 연습용이며, 출제 예측이 아니다. 교수가 수업에서 힘주어 말한 곳(가이던스 복습, RoPE 정렬, Motion-aware Loss의 원래 항, 과업의 입력과 출력 읽기)은 11절에 따로 모아 두었다.
+교수가 시험이나 퀴즈 범위를 직접 말한 적은 없다. 녹음에서 확인되는 것은 이 수업 전에 퀴즈 2를 봤다는 것뿐이다(11절 참고). 그래서 아래 질문과 답안은 모두 이 장에 이미 있는 내용으로 필자가 만든 연습용이며, 출제 예측이 아니다. 교수가 수업에서 힘주어 말한 곳(가이던스 복습, RoPE 정렬, Motion-aware Loss의 원래 항, 과업의 입력과 출력 읽기)은 11절에 따로 모아 두었다.
 
 ### 한 쪽 요약
 
-**과업.** Audio-to-Video(A2V)는 오디오(+텍스트, +첫 프레임)를 조건으로 **소리와 시간까지 맞는** 영상을 만든다. sync는 의미가 아니라 **시각의 일치**다(소리 사건의 시작, 끝, 피크와 움직임의 시점). 기존 방법은 소리 **크기**(AADiff)나 텍스트 한 덩어리(TempoTokens류)로만 시간을 전해서 "세 번째 짖음이 몇 번째 프레임인가"를 못 전한다.
+**과업.** Audio-to-Video(A2V)는 오디오(+텍스트, +첫 프레임)를 조건으로 **소리와 시간까지 맞는** 영상을 만든다. sync는 "개 영상에 개 소리"처럼 뜻이 맞는 것이 아니라 박자가 맞는 것, 곧 **시각의 일치**다(소리 사건의 시작, 끝, 피크와 움직임의 시점). 기존 방법은 소리 **크기**(AADiff)나 텍스트 한 덩어리(TempoTokens류)로만 시간 정보를 전해서 "세 번째 짖음이 몇 번째 프레임인가"를 알려 주지 못한다.
 
-**Syncphony (오디오가 입력).** 사전학습 I2V backbone(Pyramid Flow, 블록 24개) 위에 오디오 경로를 얹는다. 앞 블록 0-7은 freeze(외형), 뒤 블록 8-23만 학습(움직임). 텍스트는 모든 블록의 joint self-attention으로, 오디오는 뒤 블록의 **audio cross-attention**(Q = 영상, K/V = 오디오 세그먼트, 창 Delta = 1)으로 들어간다. K와 Q에는 RoPE를 걸되 같은 시각이면 같은 각도를 주는 **Audio RoPE**로 정렬한다. 오디오는 생성하지 않고 입력 그대로 영상에 합친다.
+**Syncphony (오디오가 입력).** 이미 학습된(사전학습) I2V backbone(Pyramid Flow, 블록 24개) 위에 오디오가 들어오는 길을 하나 더 낸다. 앞 블록 0-7은 얼려 두고(freeze, 외형 담당), 뒤 블록 8-23만 학습한다(움직임 담당). 텍스트는 모든 블록의 joint self-attention으로, 오디오는 뒤 블록의 **audio cross-attention**(Q = 영상, K/V = 오디오 세그먼트, 창 Delta = 1)으로 들어간다. K와 Q에는 RoPE(위치에 따라 벡터를 돌리는 장치)를 걸되, 같은 시각이면 같은 각도로 돌리는 **Audio RoPE**로 시간을 맞춘다. 오디오는 생성하지 않고 입력 그대로 영상에 합친다.
 
-**학습 기법: Motion-aware Loss.** L = ‖v^ - v^GT‖² + lambda · sum_l ‖(v^(l) - v^GT(l)) ⊙ (z_1^GT(l) - z_1^GT(l-1))‖², lambda = 1. 위치별 가중치는 **(1 + lambda m²)**이고 m은 **정답** 인접 프레임 latent 차이다. 원래 항이 있어야 정지 구간에서도 loss가 0이 되지 않는다.
+**학습 기법: Motion-aware Loss.** 움직임이 큰 곳의 오차를 더 무겁게 센다. L = ‖v^ - v^GT‖² + lambda · sum_l ‖(v^(l) - v^GT(l)) ⊙ (z_1^GT(l) - z_1^GT(l-1))‖², lambda = 1. 위치별 가중치는 **(1 + lambda m²)**이고 m은 **정답** 인접 프레임 latent 차이다. 원래 항이 있어야 가만히 있는 구간에서도 loss가 0이 되지 않는다.
 
-**추론 기법: Audio Sync Guidance(ASG).** ṽ = (1+w) v_full - w v_off = v_full + w(v_full - v_off). off-sync는 **오디오 층을 건너뛴**(skip) 출력이며 0 입력이 아니다. 추가 학습이 없다. 논문 기본값 w = 2, 텍스트 CFG와 함께 쓴다(w_a = 2, w_t = 4). 슬라이드 p23은 예시마다 w가 다르다(3, 2). 표기 변환은 w_(1+w형) = w_(비율형) - 1.
+**추론 기법: Audio Sync Guidance(ASG).** 오디오가 만든 차이를 샘플링할 때 한 번 더 키워 주는 방법이다. ṽ = (1+w) v_full - w v_off = v_full + w(v_full - v_off). off-sync는 **오디오 층을 건너뛴**(skip) 출력이며 0 입력이 아니다. 추가 학습이 없다. 논문 기본값 w = 2, 텍스트 CFG와 함께 쓴다(w_a = 2, w_t = 4). 슬라이드 p23은 예시마다 w가 다르다(3, 2). 표기 변환은 w_(1+w형) = w_(비율형) - 1.
 
-**CycleSync.** 생성 영상 -> 사전학습 V2A로 오디오 복원 -> 원본과 복원 오디오의 **피크 시각** 비교. 사람과의 상관 0.486(CI 0.053-0.919), 기존 AV-Align 0.043, RelSync -0.623, AlignSync -0.625. Table 8에서 사람 순위(Syncphony 4.30 > Pyramid Flow 2.68)와 일치하는 지표는 CycleSync(22.04 > 8.15)뿐이다.
+**CycleSync.** 영상만 보고 소리를 다시 되살려 원본 소리와 박자를 대 보는 방식이다. 생성 영상 -> 사전학습 V2A로 오디오 복원 -> 원본과 복원 오디오의 **피크 시각** 비교. 사람과의 상관 0.486(CI 0.053-0.919), 기존 AV-Align 0.043, RelSync -0.623, AlignSync -0.625. Table 8에서 사람 순위(Syncphony 4.30 > Pyramid Flow 2.68)와 일치하는 지표는 CycleSync(22.04 > 8.15)뿐이다.
 
-**JAM-Flow (오디오와 모션을 함께 생성).** MM-DiT: Motion-DiT(LivePortrait keypoint로 사전학습)와 Audio-DiT(F5-TTS로 초기화)를 **joint(self) attention**으로 연결하되 **층의 절반(N/2)만** 섞는다(selective fusion). 모션 = 입 keypoint 21개 중 4개의 표정 변형, 오디오 = mel-spectrogram(24 kHz, hop 256, 100 bin, 1초에 93.75프레임) + Vocos. 시간 정렬은 **Aligned RoPE**(위치 p를 (p/L) · L_ref로 정규화, 소프트)와 **Asymmetric masks**(모션 로컬, 오디오 글로벌, 하드). 학습은 **inpainting**: 일부를 가리고 **가린 위치에만** flow matching loss, L = L_audio + L_motion. 입력 조합이 달라도(텍스트만, 오디오만, 모션만) 한 모델로 처리한다.
+**JAM-Flow (오디오와 모션을 함께 생성).** 한 모델이 소리와 입 움직임을 같이 만든다. MM-DiT: Motion-DiT(LivePortrait keypoint로 사전학습)와 Audio-DiT(F5-TTS로 초기화)를 **joint(self) attention**으로 연결하되 **층의 절반(N/2)만** 섞는다(selective fusion). 모션 = 입 keypoint 21개 중 4개의 표정 변형, 오디오 = mel-spectrogram(24 kHz, hop 256, 100 bin, 1초에 93.75프레임) + Vocos. 시간 정렬은 **Aligned RoPE**(위치 p를 (p/L) · L_ref로 정규화, 소프트)와 **Asymmetric masks**(모션 로컬, 오디오 글로벌, 하드). 학습은 **inpainting**: 일부를 가리고 **가린 위치에만** flow matching loss, L = L_audio + L_motion. 입력 조합이 달라도(텍스트만, 오디오만, 모션만) 한 모델로 처리한다.
 
 **숫자 한눈에.** 25fps 한 프레임 0.04초. 44.1 kHz에서 프레임당 1,764 샘플. 3D VAE는 시간을 8배 압축(latent 한 칸 약 8프레임). Syncphony ablation(AVSync15 CycleSync): 오디오 층 제거 12.34 / Audio RoPE 제거 14.41 / Motion-aware Loss 제거 15.18 / ASG 없음 15.31 -> w = 2에서 16.48. JAM-Flow 20초 영상 생성 45초(논문). 한계: Syncphony는 영상 -> 오디오 불가, 움직임 크기 = 오디오 대응 가정, V2A 의존 지표. JAM-Flow는 얼굴과 음성 한정, 노이즈 데이터, 두 모달리티 길이가 크게 어긋나면 립싱크가 깨짐.
 
@@ -312,6 +312,8 @@ L = L_audio + L_motion이며 각 항은 flow matching 손실이다. 학습 때 �
 
 ### 직접 풀어 보기
 
+계산 문제 다섯 개다. 먼저 손으로 풀고 풀이와 맞춰 본다.
+
 **문제 1 (단위).** 44.1 kHz 오디오를 25fps 영상에 맞추면 프레임 하나당 샘플은 몇 개인가? 24 kHz, hop 256인 mel은 5초에 프레임이 몇 개이고, 모션 25fps의 5초는 토큰이 몇 개인가?
 *풀이.* 44,100 / 25 = **1,764**개. mel은 24,000 / 256 = 93.75프레임/초이므로 5초는 약 **469**개(468.75). 모션은 25 x 5 = **125**개다. 길이가 다르므로 위치 번호를 그대로 쓰면 같은 시각이 다른 번호를 받는다.
 
@@ -332,56 +334,56 @@ L = L_audio + L_motion이며 각 항은 flow matching 손실이다. 학습 때 �
 
 | 용어 | 설명 |
 |---|---|
-| A2V / Audio-to-Video | 오디오(+텍스트, +첫 프레임)를 조건으로 시간 동기화된 영상을 생성하는 과업 |
-| V2A / Video-to-Audio | 영상으로부터 오디오를 생성하는 과업. CycleSync가 복원에 사용 |
-| Sync(동기화(synchronization)) | 오디오 사건(시작, 끝, 피크)과 영상 속 움직임의 시점이 맞는 것 |
-| Latent | VAE 같은 인코더로 압축한 작은 텐서. 생성 모델은 latent 위에서 작동 |
-| Flow matching | 노이즈에서 데이터로 가는 직선 경로의 velocity를 배우는 생성 방식. 목표 x_1 - x_0 |
-| Velocity | flow matching이 예측하는 "지금 어느 방향으로 얼마나 움직이나"의 벡터장 (u_t, v_theta) |
-| Score | log 확률밀도의 x에 대한 gradient (∇_x log p) |
-| DiT | Diffusion Transformer. Transformer로 노이즈 제거 |
-| MM-DiT | 모달리티별 stream + joint attention을 쓰는 multimodal DiT |
-| Attention (Q, K, V) | q와 k의 유사도로 v를 가중합하는 연산 |
-| Cross-attention | Q = 생성 대상, K/V = 조건. 한 방향 정보 흐름 |
-| Joint attention | 두 모달리티 토큰을 이어 붙여 한 번에 self-attention. 양방향 |
-| RoPE | Rotary Positional Embedding. 위치에 따라 feature 벡터를 회전. 점수가 위치 차의 함수 |
-| Audio RoPE | Syncphony에서 오디오 key에 영상과 같은 시간 규칙의 RoPE를 걸어 정렬 |
-| Aligned RoPE | JAM-Flow에서 길이가 다른 오디오와 모션 토큰의 위치를 (p/L) x L_ref로 정규화해 정렬 |
-| Motion-aware Loss | 정답의 인접 프레임 latent 차이로 오차를 원소별 가중하는 추가 flow matching 항 |
-| Guidance | 조건 충실도를 높이려고 샘플링 시 출력을 인위적으로 증폭하는 기법 |
-| Classifier guidance | 별도 분류기의 gradient로 생성 방향을 유도 |
-| Implicit classifier | 조건부/무조건 diffusion 모델의 비율 p(z\|c)/p(z)로 분류기 역할 수행 |
-| Classifier-free guidance (CFG) | 조건/무조건 출력의 선형결합. 무조건 = 조건을 비운 같은 모델 |
-| Audio Sync Guidance (ASG) | full 모델과 오디오 층을 건너뛴 off-sync 모델의 출력 차이를 증폭 |
-| Off-sync model | ASG에서 오디오 cross-attention 층을 skip한 모델. 외형은 같고 싱크만 어긋남 |
-| CycleSync | A2V -> V2A 복원 -> onset 피크 시각 비교로 sync를 재는 지표 |
+| A2V / Audio-to-Video | 소리(+텍스트, +첫 프레임)를 조건으로 받아 소리와 박자가 맞는 영상을 만드는 과업 |
+| V2A / Video-to-Audio | 영상을 보고 그에 맞는 소리를 만드는 과업. CycleSync가 소리를 되살리는 데 쓴다 |
+| Sync(동기화(synchronization)) | 소리 사건(시작, 끝, 피크)과 영상 속 움직임이 같은 시점에 일어나는 것 |
+| Latent | VAE 같은 인코더로 압축한 작은 숫자 묶음(텐서). 생성 모델은 원본 대신 이 압축본 위에서 일한다 |
+| Flow matching | 노이즈에서 데이터로 가는 직선 길을 따라 점을 옮기는 속도(velocity)를 배우는 생성 방식. 목표 x_1 - x_0 |
+| Velocity | flow matching이 맞히려는 값. 점이 어느 쪽으로 얼마나 빨리 가는지를 자리마다 적은 화살표 지도(벡터장) (u_t, v_theta) |
+| Score | log 확률밀도를 x로 미분한 값(gradient). 데이터가 더 흔한 쪽을 가리키는 화살표다 (∇_x log p) |
+| DiT | Diffusion Transformer. Transformer로 노이즈를 걷어 내는 모델 |
+| MM-DiT | 모달리티(소리, 영상 같은 종류)마다 따로 길(stream)을 두고 joint attention으로 섞는 multimodal DiT |
+| Attention (Q, K, V) | q와 k가 얼마나 닮았는지로 점수를 매겨 v를 섞어 담는(가중합) 연산 |
+| Cross-attention | Q = 만들고 있는 쪽, K/V = 조건으로 주는 쪽. 정보가 한 방향으로만 흐른다 |
+| Joint attention | 두 모달리티의 토큰을 한 줄로 이어 붙여 한 번에 self-attention을 한다. 정보가 양방향으로 흐른다 |
+| RoPE | Rotary Positional Embedding. 위치에 따라 feature 벡터를 돌린다. 그러면 점수가 두 토큰의 위치 차이로만 정해진다 |
+| Audio RoPE | Syncphony에서 오디오 key에 영상과 같은 시간 규칙의 RoPE를 걸어 같은 시각끼리 짝이 되게 한다 |
+| Aligned RoPE | JAM-Flow에서 토큰 수가 다른 오디오와 모션의 위치를 (p/L) x L_ref로 같은 눈금에 맞춰 정렬 |
+| Motion-aware Loss | 정답의 인접 프레임 latent 차이(움직임)로 오차를 원소마다 다르게 가중하는 추가 flow matching 항 |
+| Guidance | 조건을 더 잘 따르게 하려고, 샘플링할 때 출력을 일부러 키우는 기법 |
+| Classifier guidance | 별도 분류기가 알려 주는 gradient로 생성 방향을 이끈다 |
+| Implicit classifier | 조건부 / 무조건 diffusion 모델의 비율 p(z\|c)/p(z)가 분류기 대신 일한다 |
+| Classifier-free guidance (CFG) | 조건 출력과 무조건 출력을 선형결합(비율로 섞기)한다. 무조건 = 조건을 비운 같은 모델 |
+| Audio Sync Guidance (ASG) | full 모델과, 오디오 층을 건너뛴 off-sync 모델의 출력 차이를 키운다 |
+| Off-sync model | ASG에서 오디오 cross-attention 층을 건너뛴 모델. 외형은 같고 싱크만 어긋난 출력이 나온다 |
+| CycleSync | 영상을 만들고(A2V), 그 영상에서 소리를 되살린(V2A) 뒤, onset 피크 시각을 비교해 sync를 재는 지표 |
 | Onset / Peak | 소리가 새로 시작하는 순간의 세기 / 그 신호의 봉우리 |
-| AV-Align, RelSync, AlignSync | 기존 sync 지표. 사람의 평가와 어긋남(슬라이드 p26-28) |
-| LSE-C, LSE-D | SyncNet 계열 립싱크 지표(신뢰도 높을수록, 거리 낮을수록 좋음) |
-| Pyramid Flow | Syncphony의 사전학습(pretraining) I2V backbone(논문). autoregressive chunk 생성 |
-| Selective fusion | 층의 절반만 joint attention, 나머지는 모달리티 전용 branch |
-| Asymmetric masks | 모션은 로컬, 오디오는 글로벌 attention 마스크 |
-| Inpainting loss | 일부를 가리고 **가려진 위치만** flow matching loss. 보이는 부분은 조건 |
-| Mel-spectrogram | 시간 x mel 주파수 대역의 소리 세기 2차원 표현. 생성 후 vocoder로 파형 복원 |
-| Vocos | mel-spectrogram을 파형으로 바꾸는 vocoder(슬라이드의 Vocos Decoder) |
-| LivePortrait | keypoint로 얼굴 영상을 렌더링하는 사전학습(pretraining) 모델(슬라이드의 LivePortrait Decoder) |
-| Keypoint (표정 변형 e) | 얼굴 랜드마크 좌표. 21개 중 입 4개를 사용 |
-| F5-TTS | JAM-Flow의 Audio-DiT가 초기화되는 flow matching 기반 TTS(논문) |
-| FID / FVD | 프레임 / 영상 단위 생성 분포 거리 |
-| IA / IT | 오디오-이미지 / 텍스트-이미지 유사도(ImageBind / CLIP) |
+| AV-Align, RelSync, AlignSync | 기존 sync 지표들. 사람의 평가와 맞지 않는다(슬라이드 p26-28) |
+| LSE-C, LSE-D | SyncNet 계열 립싱크 지표(신뢰도는 높을수록, 거리는 낮을수록 좋음) |
+| Pyramid Flow | Syncphony가 바탕으로 쓰는 사전학습(pretraining) I2V backbone(논문). 영상을 chunk 단위로 이어서 생성(autoregressive)한다 |
+| Selective fusion | 층의 절반에서만 joint attention으로 섞고, 나머지 절반은 모달리티별 전용 branch로 둔다 |
+| Asymmetric masks | 모션은 가까운 곳만(로컬), 오디오는 전체를(글로벌) 보게 하는 attention 마스크 |
+| Inpainting loss | 일부를 가리고 **가려진 위치만** flow matching loss를 준다. 보이는 부분은 조건으로 쓴다 |
+| Mel-spectrogram | 시간 x mel 주파수 대역마다 소리 세기를 적은 2차원 표. 생성한 뒤 vocoder로 파형을 되살린다 |
+| Vocos | mel-spectrogram을 실제 소리 파형으로 바꾸는 vocoder(슬라이드의 Vocos Decoder) |
+| LivePortrait | keypoint(얼굴 좌표)로 얼굴 영상을 그려 내는(렌더링) 사전학습(pretraining) 모델(슬라이드의 LivePortrait Decoder) |
+| Keypoint (표정 변형 e) | 얼굴 랜드마크(특징점) 좌표. 21개 중 입 4개를 사용 |
+| F5-TTS | JAM-Flow의 Audio-DiT가 처음 가중치를 물려받는 flow matching 기반 TTS(논문) |
+| FID / FVD | 만든 결과가 실제와 얼마나 다른지 재는 거리. 프레임 단위(FID) / 영상 단위(FVD) |
+| IA / IT | 오디오와 이미지 / 텍스트와 이미지가 얼마나 닮았는지 잰 값(ImageBind / CLIP) |
 | AVSync15, TheGreatestHits | Syncphony의 평가 데이터셋(논문) |
 | CelebV-Dub | JAM-Flow의 학습(training) 데이터(논문) |
 | Sampling rate | 1초에 소리를 잰 횟수(예: 16 kHz, 24 kHz, 44.1 kHz) |
-| Hop length | 스펙트로그램(spectrogram)에서 창을 한 번에 미는 샘플 수. JAM-Flow는 256(24 kHz에서 mel 프레임 93.75개/초) |
-| Codec 토큰 | 신경망 오디오 코덱이 파형을 코드북 번호열로 압축한 이산 표현(이 장의 본 모델은 쓰지 않음) |
-| HuBERT / DenseAV | 자기지도 오디오 인코더 / 오디오와 영상 feature를 대조학습한 모델(Syncphony의 오디오 인코더) |
-| 3D VAE | 시간과 공간을 함께 압축하는 영상 VAE. Pyramid Flow는 8 x 8 x 8 |
+| Hop length | 스펙트로그램(spectrogram)에서 측정 창을 한 번에 옆으로 미는 샘플 수. JAM-Flow는 256(24 kHz에서 mel 프레임 93.75개/초) |
+| Codec 토큰 | 신경망 오디오 코덱이 파형을 코드북 번호의 나열로 압축한 이산(띄엄띄엄한) 표현(이 장의 본 모델은 쓰지 않음) |
+| HuBERT / DenseAV | 정답표 없이 스스로 배운 오디오 인코더 / 오디오와 영상 feature를 짝지어 대조학습한 모델(Syncphony의 오디오 인코더) |
+| 3D VAE | 시간과 공간을 한꺼번에 압축하는 영상용 VAE. Pyramid Flow는 8 x 8 x 8 |
 | Latent frame | 압축된 시간 한 칸. 원래 프레임 한 장이 아니라 약 8장 분량 |
 | Filler token | F5-TTS가 텍스트를 mel과 같은 길이로 맞출 때 채우는 빈 토큰 |
 | V2V / I2V (JAM-Flow) | 원본 영상 프레임을 순차로 warping / 첫 이미지만 warping |
 | γ (JAM-Flow) | 모션과 오디오 branch가 공유하는 CFG 세기(기본 2) |
 | CFM | Conditional Flow Matching. 조건부 확률 경로로 쓰는 flow matching 학습(training) 식(CFG와 다름) |
-| WER | 단어 오류율. TTS의 알아듣기 지표 |
+| WER | 단어 오류율. 만든 음성을 받아 적었을 때 단어가 얼마나 틀리는지 재는, TTS의 알아듣기 지표 |
 
 ## 더 읽을 거리 (이 장에서 실제로 사용한 논문)
 
@@ -410,7 +412,7 @@ L = L_audio + L_motion이며 각 항은 flow matching 손실이다. 학습 때 �
 이 장은 Week 10 강의(2026-11-02, 월) 한 회차의 슬라이드 43쪽을 **한 장씩** 따라가며 설명하는 교재다. 슬라이드 그림을 먼저 보여 주고, 바로 아래에서 상자와 화살표가 무엇을 뜻하는지 풀어 쓴다. 슬라이드에 없는 세부(구조의 정확한 순서, 숫자, 수식)는 두 논문 원문(Syncphony, arXiv 2509.21893 / JAM-Flow, arXiv 2506.23552)과 그 논문이 인용한 작업(Pyramid Flow, F5-TTS, LivePortrait, DenseAV, AVSyncD, V-AURA 등)을 직접 읽고 보충했다. 강의 녹음은 보조 자료로만 쓰며, 교수가 강조한 대목은 `🎓 강의 메모` 상자로 짧게 적는다.
 
 - **독자 가정**: 기계학습(machine learning), 트랜스포머, 오디오를 전혀 모른다고 가정한다. 처음 나오는 용어는 그 자리에서 풀고, 필요한 배경은 `## 기초 다지기`에 모았다. 이미 아는 부분은 건너뛰어도 된다.
-- **이 장의 한 문장**: 소리에 **시간까지 정확히** 맞는 영상을 만들려면 (1) 영상 토큰이 오디오 토큰의 **같은 시각**을 직접 보도록 cross-attention과 RoPE를 맞추고, (2) 학습할 때 **움직임이 있는 곳**에 loss를 더 주고, (3) 샘플링할 때 **오디오가 만든 차이**를 증폭하고(Audio Sync Guidance), (4) 평가는 **영상으로 소리를 되살릴 수 있는가**(CycleSync)로 한다. 한 걸음 더 나아가면 오디오와 입 모션을 **한 모델이 같이** 만든다(JAM-Flow).
+- **이 장의 한 문장**: 소리에 **시간까지 정확히** 맞는 영상을 만들려면 네 가지가 필요하다. (1) 영상 토큰이 오디오 토큰의 **같은 시각**을 직접 보도록 cross-attention과 RoPE를 맞춘다. (2) 학습할 때 **움직임이 있는 곳**에 loss를 더 준다. (3) 샘플링할 때 **오디오가 만든 차이**를 키운다(Audio Sync Guidance). (4) 평가는 **영상으로 소리를 되살릴 수 있는가**(CycleSync)로 한다. 한 걸음 더 나아가면 오디오와 입 모션을 **한 모델이 같이** 만든다(JAM-Flow).
 - **슬라이드**: `멀티모달및비디오 08 audio-video.pdf`(43쪽). p2-p42의 41쪽을 모두 그림으로 싣는다. 싣지 않은 쪽은 p1(표지)과 p43(끝)뿐이다.
 
 ### 출처 태그

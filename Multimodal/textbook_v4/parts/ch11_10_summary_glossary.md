@@ -2,7 +2,7 @@
 
 ### 이 장의 한 문장
 
-VLA는 "이미지와 지시 글을 보고 로봇 행동(action) chunk를 내는 모델"이고, OpenVLA(행동을 토큰으로, 7B 전체 fine-tuning) → pi0(별개 가중치(weights)의 작은 flow expert + 공동 attention + KV cache) → WAM(미래 영상을 함께 모델링) → Fast-WAM(학습(training) 때만 영상, 추론(inference)은 행동만) → ImageWAM(영상 대신 이미지 편집 backbone)으로 이어지며, 슬라이드 p37이 적은 교수의 소감 1은 "이득은 대부분 학습 때의 영상 co-training에서 온다"(동의가 됨)이고, 소감 2(추론 때 영상을 같이 생성하는지의 차이)에 대해서는 교수가 "아직 잘 모르겠다"고 했다.
+VLA는 "이미지와 지시 글을 보고 로봇 행동(action) chunk를 내는 모델"이다. 이 장은 이 모델이 아래 순서로 바뀌어 가는 이야기다. OpenVLA는 행동을 토큰(낱개 조각)으로 내고 7B 전체를 fine-tuning한다. pi0는 별개 가중치(weights)를 가진 작은 flow expert를 두고 공동 attention과 KV cache를 쓴다. WAM은 미래 영상까지 함께 모델링한다. Fast-WAM은 영상을 학습(training) 때만 쓰고 추론(inference)에서는 행동만 낸다. ImageWAM은 영상 대신 이미지 편집 backbone을 쓴다. 슬라이드 p37이 적은 교수의 소감 1은 "이득은 대부분 학습 때의 영상 co-training에서 온다"(동의가 됨)이고, 소감 2(추론 때 영상을 같이 생성하는지의 차이)에 대해서는 교수가 "아직 잘 모르겠다"고 했다.
 
 ### 핵심 개념 표
 
@@ -53,13 +53,13 @@ VLA는 "이미지와 지시 글을 보고 로봇 행동(action) chunk를 내는 
 
 > 필자가 정리한 공부 안내이며 교수가 공지한 시험 범위가 아니다.
 
-이 절은 이 장 안에 이미 있는 슬라이드, 논문, 계산만으로 만든 복습용 정리다. 강의에서 시험이나 퀴즈에 대해 실제로 어떤 말이 나왔는지는 부록의 `시험·퀴즈 관련 강의 언급`에 적어 두었다. 그 부록이 말하는 것은 "전사에서 평가나 범위에 대한 말을 찾지 못했다"는 것까지이고, 전사가 끝에서 잘렸을 수 있어 "말하지 않았다"의 증거도 못 된다. 따라서 아래의 한 쪽 요약, 예상 질문, 연습 문제는 모두 필자가 고른 것이며 어디가 나온다는 뜻이 아니다. 바로 뒤의 `## 시험 대비: 핵심 용어와 서술`에는 영어-한글 용어 대응표와 서술형 5문항(VLM에서 VLA로, 행동 복제, OpenVLA 대 pi0의 행동 생성, 공동 학습 대 공동 생성, chunking과 폐루프)이 이미 있으므로, 아래 문항은 그것과 겹치지 않게 다른 각도(숫자, 그림 읽기, 한계)로 만들었다. 본문 9.12절의 종합 확인 문제 15개도 함께 풀어 보면 좋다.
+이 절은 이 장 안에 이미 있는 슬라이드, 논문, 계산만으로 만든 복습용 정리다. 시험이나 퀴즈에 대해 강의에서 실제로 무슨 말이 나왔는지는 부록의 `시험·퀴즈 관련 강의 언급`에 적어 두었다. 거기서 알 수 있는 것은 "전사에서 평가나 범위에 대한 말을 찾지 못했다"까지다. 전사가 끝에서 잘렸을 수 있으니 "말하지 않았다"의 증거도 못 된다. 그러니 아래의 한 쪽 요약, 예상 질문, 연습 문제는 모두 필자가 고른 것이고 어디가 나온다는 뜻이 아니다. 바로 뒤의 `## 시험 대비: 핵심 용어와 서술`에는 영어-한글 용어 대응표와 서술형 5문항(VLM에서 VLA로, 행동 복제, OpenVLA 대 pi0의 행동 생성, 공동 학습 대 공동 생성, chunking과 폐루프)이 이미 있다. 그래서 아래 문항은 그것과 겹치지 않게 다른 각도(숫자, 그림 읽기, 한계)로 만들었다. 본문 9.12절의 종합 확인 문제 15개도 함께 풀어 보면 좋다.
 
 ### 한 쪽 요약
 
-**정의와 학습.** VLA(vision-language-action model)는 카메라 이미지, 지시 글, 로봇 상태를 받아 로봇이 실행할 **행동(action) chunk**(관절 목표 각도나 손끝 변화량과 그리퍼를 담은 숫자 벡터의 열)를 내는 모델이다. 정책 $\pi(a\mid o,l)$를 거대 신경망으로 만든 것이다. 학습은 대개 모방 학습(behavior cloning)으로, 시연의 (관측, 행동) 쌍을 지도 학습한다. 약점은 둘이다. 작은 오차가 쌓여 시연에 없던 상태로 가는 **오차 누적**과, 같은 상황에 정답이 여럿일 때 MSE가 평균(예: 왼쪽 -1과 오른쪽 +1의 평균 0, 곧 장애물 직진)으로 수렴하는 **다봉성**이다.
+**정의와 학습.** VLA(vision-language-action model)는 카메라 이미지, 지시 글, 로봇 상태를 받아 로봇이 실행할 **행동(action) chunk**를 내는 모델이다. chunk는 관절 목표 각도나 손끝 변화량과 그리퍼(집게) 값을 담은 숫자 벡터를 여러 시점 줄지어 놓은 것이다. 정책 $\pi(a\mid o,l)$("이런 장면과 지시에서는 이런 행동을 한다"는 규칙)를 거대 신경망으로 만든 것이다. 학습은 대개 모방 학습(behavior cloning)이다. 시연에서 뽑은 (관측, 행동) 쌍을 정답으로 삼아 지도 학습한다. 약점은 둘이다. 하나는 작은 오차가 쌓여 시연에 없던 상태로 벗어나는 **오차 누적**이다. 다른 하나는 같은 상황에 정답이 여럿일 때 MSE가 평균으로 수렴하는 **다봉성** 문제다. 예를 들어 장애물 앞에서 왼쪽(-1)도 오른쪽(+1)도 정답이면 평균 0, 곧 장애물을 향한 직진이 나온다.
 
-**행동을 내는 두 갈래.** (1) 이산 토큰: 각 차원의 범위(1~99 분위수)를 256개 구간으로 나눠 구간 번호를 토큰으로 쓰고, 복호는 구간 중앙값이다. OpenVLA는 어휘 끝의 덜 쓰는 256개 토큰을 행동 bin으로 덮어쓴다. FAST(DCT + BPE)는 14차원 50 Hz 1초를 700토큰에서 53토큰으로 줄인다. (2) 연속 생성: flow matching은 정답 행동 $A$와 노이즈 $\epsilon$을 섞은 $A^\tau=\tau A+(1-\tau)\epsilon$에서 정답 속도 $A-\epsilon$을 회귀하고($\mathcal L=\|v_\theta-(A-\epsilon)\|^2$, pi0 규약은 $\tau=0$이 노이즈), 추론은 노이즈에서 Euler 10 step을 걷는다. 다봉 분포를 다룰 수 있다.
+**행동을 내는 두 갈래.** (1) 이산 토큰: 숫자를 칸으로 나눠 칸 번호를 글자처럼 쓴다. 각 차원의 범위(1~99 분위수)를 256개 구간으로 나눠 구간 번호를 토큰으로 쓰고, 되돌릴 때(복호)는 구간 중앙값을 쓴다. OpenVLA는 어휘 끝의 덜 쓰는 256개 토큰을 행동 bin으로 덮어쓴다. FAST(DCT + BPE)는 14차원 50 Hz 1초를 700토큰에서 53토큰으로 줄인다. (2) 연속 생성: 노이즈에서 행동까지 가는 속도를 배워 연속 값을 그대로 낸다. flow matching은 정답 행동 $A$와 노이즈 $\epsilon$을 섞은 $A^\tau=\tau A+(1-\tau)\epsilon$에서 정답 속도 $A-\epsilon$을 맞히도록 배운다($\mathcal L=\|v_\theta-(A-\epsilon)\|^2$, pi0 규약은 $\tau=0$이 노이즈). 추론은 노이즈에서 출발해 Euler 10 step을 걸어 행동에 도착한다. 이 방식은 다봉 분포를 다룰 수 있다.
 
 | 모델 | 핵심 구조 | 핵심 숫자 | 한 문장 이유 |
 |---|---|---|---|
@@ -69,7 +69,7 @@ VLA는 "이미지와 지시 글을 보고 로봇 행동(action) chunk를 내는 
 | Fast-WAM (p26-p34) | 학습은 영상 + 행동 joint, 추론은 $f_0$ 한 번 통과 후 행동 10 step만. 5x5 mask로 행동이 미래 영상을 못 보게 함 | 6B(Wan2.2-5B + 1B), h=32, 190 ms, LIBERO 97.6, RoboTwin 91.8, 영상 co-train 제거 시 93.5와 83.8 | 이득은 대부분 학습 때의 영상 co-training. 추론 때 영상 상상은 필수가 아니다 |
 | ImageWAM (p35-p36) | 영상 대신 이미지 편집 backbone의 K/V를 action expert가 읽음. 텍스트 tokenizer, LLM, VAE는 frozen | RoboTwin 93.38, 263 ms(A6000), FastWAM-IDM 대비 지연 1/4, FLOPs 1/6 | 가볍고 지시와 변화가 맞닿는 prior. 단 끝 프레임 하나라 경로 정보가 없다 |
 
-**소감과 읽는 법.** 슬라이드 p37의 소감 1("joint-training이 test-time imagination보다 중요")은 슬라이드가 "동의가 됨"이라 적었고, 소감 2(추론 때 영상을 같이 만드는지의 차이)는 교수가 "아직 잘 모르겠다"고 했다. 지연과 성공률은 GPU(RTX 4090, RTX 5090D V2, A6000), 사전학습 여부, 시뮬레이션 대 실제 로봇이 논문마다 달라 직접 비교하지 않는다. 새 논문은 9.11절의 열 질문(행동 표현, chunk, 토큰 열, mask, 가중치 벌 수, 글의 경로, freeze, 추론 반복, 사전학습, 평가 조건)으로 채운다.
+**소감과 읽는 법.** 슬라이드 p37의 소감 1("joint-training이 test-time imagination보다 중요")은 슬라이드가 "동의가 됨"이라 적었다. 소감 2(추론 때 영상을 같이 만드는지의 차이)는 교수가 "아직 잘 모르겠다"고 했다. 지연과 성공률 숫자는 논문마다 조건이 다르다. GPU(RTX 4090, RTX 5090D V2, A6000), 사전학습 여부, 시뮬레이션인지 실제 로봇인지가 제각각이어서 직접 비교하지 않는다. 새 논문을 읽을 때는 9.11절의 열 질문(행동 표현, chunk, 토큰 열, mask, 가중치 벌 수, 글의 경로, freeze, 추론 반복, 사전학습, 평가 조건)을 하나씩 채워 간다.
 
 ### 꼭 구분할 것
 
@@ -148,15 +148,15 @@ OpenVLA는 글이 이미지 뒤, 행동 앞의 같은 토큰 열에 있어 행�
 
 ### 자주 틀리는 포인트
 
-- **"Action"은 능력이 아니라 숫자 벡터다.** VLA는 "셔츠를 접는다"고 글로 설명하는 모델이 아니라 그 동작을 이루는 숫자(예: 관절 14개의 목표 각도)를 낸다. "비전-언어-행동"은 능력 나열 이름이고 계산 순서는 (이미지, 글) 다음 행동이다.
-- **chunk는 고수준 계획이 아니다.** 바로 이어질 수십 개의 저수준 제어 값이고, 예측 $H$개를 다 실행한다는 뜻도 아니다(pi0는 50개 예측, 16개 또는 25개 실행 후 재예측). chunk 안에서는 새 관측을 보지 않는 open-loop다.
+- **"Action"은 능력이 아니라 숫자 벡터다.** VLA는 "셔츠를 접는다"고 글로 말해 주는 모델이 아니다. 그 동작을 이루는 숫자(예: 관절 14개의 목표 각도)를 내는 모델이다. "비전-언어-행동"은 할 수 있는 일을 늘어놓은 이름일 뿐이고, 계산 순서는 (이미지, 글)을 먼저 읽고 그다음 행동을 내는 것이다.
+- **chunk는 고수준 계획이 아니다.** 큰 줄거리를 짠 계획이 아니라, 곧바로 이어서 보낼 수십 개의 저수준 제어 값이다. 예측한 $H$개를 끝까지 다 실행한다는 뜻도 아니다(pi0는 50개를 예측하고 16개 또는 25개만 실행한 뒤 다시 예측한다). chunk를 실행하는 동안에는 새 관측을 보지 않으므로 open-loop(보고 고치는 과정이 없는 방식)다.
 - **모든 VLA가 같은 구조가 아니다.** 첫 갈림길은 행동을 토큰으로 낼지(OpenVLA) 연속 생성기로 낼지(pi0)다.
-- **pi0의 mixture는 sparse MoE가 아니다.** 하나의 transformer에서 토큰 종류로 고정된 가중치 두 벌이며, 별개의 VLM과 diffusion 모델을 붙인 것도 아니다.
+- **pi0의 mixture는 sparse MoE가 아니다.** 하나의 transformer 안에 가중치 두 벌이 있고, 어느 벌을 쓸지는 입력을 보고 고르는 것이 아니라 토큰 종류로 미리 정해져 있다. 별개의 VLM과 diffusion 모델을 이어 붙인 것도 아니다.
 - **pi0의 VLM freeze 여부는 출처마다 다르다.** 교수는 수업에서 "얼려놓습니다"라고 말했다(CLOVA와 Whisper v2 일치). 슬라이드 p13은 pre-trained VLM이라고만 적고 freeze를 말하지 않는다. pi0 논문은 PaliGemma를 우리 데이터로 "더 학습한다"고 쓰고 freeze라는 말을 쓰지 않는다. 따라서 논문 기준 답은 "함께 학습"이고, 교수의 말은 별도로 적는 것이 안전하다.
-- **KV cache는 결과를 바꾸지 않고 같은 값을 다시 계산하지 않을 뿐이다.** 다만 캐시가 유효하려면 prefix가 뒤를 보지 않도록 mask를 설계해야 한다.
-- **WAM이 영상을 만들어 행동을 내는 것은 아니다.** Fast-WAM은 추론 때 영상을 만들지 않는다. 공동 학습(joint training)과 공동 생성(joint generation)은 다른 설계 선택이다. 또 Fast-WAM이 모든 면에서 이기는 것도 아니어서 LingBot-VA(RoboTwin 92.2)에 0.4점 못 미친다.
+- **KV cache는 결과를 바꾸지 않고 같은 값을 다시 계산하지 않을 뿐이다.** 다만 prefix가 뒤쪽 토큰을 읽으면 뒤가 바뀔 때 prefix 값도 달라진다. 그러니 저장해 둔 값을 믿으려면 prefix가 뒤를 보지 못하게 mask를 설계해야 한다.
+- **WAM이 영상을 만들어 행동을 내는 것은 아니다.** Fast-WAM은 추론 때 영상을 만들지 않는다. 공동 학습(joint training, 학습 때 함께 배우기)과 공동 생성(joint generation, 추론 때 함께 만들기)은 서로 다른 설계 선택이다. 또 Fast-WAM이 모든 면에서 이기는 것도 아니어서 LingBot-VA(RoboTwin 92.2)에 0.4점 못 미친다.
 - **"x4"와 "1/4, 1/6"은 기준이 있다.** x4는 같은 구현 틀의 IDM 변형 대비(Joint는 3.05배)이고, 1/4과 1/6은 영상 rollout 방식(FastWAM-IDM) 대비다.
-- **시간 방향 규약이 논문마다 다르다.** pi0와 LingBot-VA는 0이 노이즈이고 1이 데이터이며, Fast-WAM과 ImageWAM은 0이 데이터이고 1이 노이즈이고 타깃 속도의 부호도 반대다(같은 직선 경로를 반대로 읽을 뿐).
+- **시간 방향 규약이 논문마다 다르다.** 시간 눈금이 어느 쪽에서 시작하는지가 다르다. pi0와 LingBot-VA는 0이 노이즈이고 1이 데이터다. Fast-WAM과 ImageWAM은 0이 데이터이고 1이 노이즈이며, 타깃 속도의 부호도 반대다. 같은 직선 경로를 앞에서 읽느냐 뒤에서 읽느냐의 차이일 뿐이다.
 - **교수의 말과 슬라이드 글자를 구분한다.** 슬라이드 p37의 "동의가 됨"은 슬라이드의 글이지 교수가 말로 한 것이 아니고, 교수의 "결국 cross-attention과 같다"는 근사다(행동 토큰끼리도 서로 읽는다). 교수가 Fast-WAM mask를 설명하며 한 "모든 프레임에 attend하지 않는다"는 f0 이외의 모든 프레임을 뜻한 것으로 읽는다(필자 해석).
 
 ### 직접 풀어 보기
@@ -189,15 +189,15 @@ OpenVLA는 글이 이미지 뒤, 행동 앞의 같은 토큰 열에 있어 행�
 | imitation learning / behavior cloning (BC) | 모방 학습(imitation learning) / 행동 복제(behavior cloning) | 전문가 시연에서 행동(action)을 배우는 학습(training) / 관측(observation)-행동 쌍을 지도 학습하는 대표 방법이다. |
 | compounding error | 누적 오차(compounding error) | 작은 행동(action) 오차가 상태를 바꾸어 이후 오차를 더 키우는 현상이다. |
 | multimodality of actions | 행동(action)의 다봉성 | 같은 상황에서 서로 다른 여러 행동이 모두 타당할 수 있다는 성질이다. 멀티모달 입력과 구분한다. |
-| action tokenization / binning | 행동 토큰화(action tokenization) / 구간화 | 행동(action)을 이산 토큰으로 표현 / 연속 값을 구간으로 나누어 번호를 매긴다. |
+| action tokenization / binning | 행동 토큰화(action tokenization) / 구간화 | 행동(action)을 낱개 토큰(이산 토큰)으로 표현 / 연속 값을 구간으로 나누어 번호를 매긴다. |
 | action chunking | 행동 묶음 예측(action chunking) | 미래 여러 시점의 행동(action)을 한 번에 예측한다. |
 | receding-horizon control | 이동 지평 제어(receding-horizon control) | 예측된 행동 묶음(action chunk) 중 일부를 실행하고 다시 관측해 재계획한다. |
 | closed-loop control | 폐루프 제어(closed-loop control) | 행동(action) 후 결과를 다시 관측하여 다음 행동에 반영한다. |
-| flow matching / denoising | 흐름 정합(flow matching) / 잡음 제거 | 확률 경로의 속도장(velocity field)을 학습(training) / 잡음이 섞인 상태를 점차 데이터에 가깝게 바꾸는 과정이다. |
-| action expert | 행동 전문가(action expert) | 행동(action) 생성에 특화된 파라미터(parameter)를 갖는 모듈이다. pi0에서는 VLM과 별도 가중치(weights)를 사용한다. |
-| attention mask / KV cache | 어텐션 마스크(attention mask) / 키-값 캐시 | 토큰 간 참조를 제한 / 재사용할 키와 값을 저장해 반복 계산을 줄인다. |
-| world model / world action model (WAM) | 세계 모델(world model) / 세계-행동(action) 모델 | 환경의 변화나 미래 관측(observation)을 모델링 / 미래 시각 예측과 행동 모델링을 결합한다. |
-| inverse dynamics model (IDM) | 역동역학 모델(inverse dynamics model) | 두 관측(observation) 사이의 변화를 설명할 행동(action)을 추정한다. |
+| flow matching / denoising | 흐름 정합(flow matching) / 잡음 제거 | 확률 경로(노이즈에서 데이터로 가는 길)의 속도장(velocity field)을 학습(training) / 잡음이 섞인 상태를 조금씩 데이터에 가깝게 바꾸는 과정이다. |
+| action expert | 행동 전문가(action expert) | 행동(action) 생성만 전담하는 파라미터(parameter)를 가진 모듈이다. pi0에서는 VLM과 별도 가중치(weights)를 쓴다. |
+| attention mask / KV cache | 어텐션 마스크(attention mask) / 키-값 캐시 | 토큰끼리 서로 볼 수 있는 범위를 제한 / 다시 쓸 키와 값을 저장해 같은 계산을 되풀이하지 않게 한다. |
+| world model / world action model (WAM) | 세계 모델(world model) / 세계-행동(action) 모델 | 세상이 어떻게 변할지, 미래에 무엇이 보일지를 모델링 / 미래 장면 예측과 행동 모델링을 함께 한다. |
+| inverse dynamics model (IDM) | 역동역학 모델(inverse dynamics model) | 두 관측(observation) 사이의 변화를 일으켰을 행동(action)을 거꾸로 추정한다. |
 | forward dynamics model (FDM) | 순방향 동역학 모델(forward dynamics model) | 현재 상태와 행동(action)으로 다음 상태 또는 관측(observation)을 예측한다. |
 | joint training / joint generation | 공동 학습(joint training) / 공동 생성(joint generation) | 여러 목표를 함께 학습(training) / 추론(inference) 시 여러 출력을 함께 생성한다. 서로 다른 설계 선택이다. |
 | action-only inference | 행동(action)만 추론(inference) | 추론 시 미래 영상을 생성하지 않고 행동을 산출한다. |
@@ -219,52 +219,52 @@ OpenVLA는 글이 이미지 뒤, 행동 앞의 같은 토큰 열에 있어 행�
 
 ## 용어집
 
-- **action chunk (행동(action) chunk)**: 한 번에 예측하는 H개의 미래 행동 묶음(action chunk).
-- **action expert**: pi0에서 상태와 행동(action) 토큰을 처리하는 작은(300M) 별개 가중치(weights) 전문가.
-- **attention mask**: 어떤 토큰이 어떤 토큰을 볼 수 있는지 정하는 0/1 행렬.
-- **behavior cloning (BC)**: 시연의 (관측(observation), 행동(action))을 지도 학습(training)으로 따라 하는 모방 학습(imitation learning).
-- **bin / binning**: 연속 값을 구간으로 나눠 번호(토큰)로 바꾸는 것.
-- **blockwise causal mask**: 토큰을 블록으로 묶어 블록 안은 양방향, 앞 블록만 볼 수 있게 하는 mask (pi0).
-- **CFG (classifier-free guidance)**: 조건 있는 속도와 조건 없는 속도를 $v=v_u+w(v_c-v_u)$로 섞어 조건을 더 따르게 하는 기법. $w=1$이면 guidance 없음.
-- **closed loop (닫힌 루프)**: 행동(action)이 세상을 바꾸고 그 결과를 다시 관측해 다음 행동을 정하는 반복.
-- **co-training / co-fine-tuning**: 두 종류의 데이터(또는 목표)를 함께 학습(training). RT-2는 웹+로봇 데이터, Fast-WAM은 행동+영상 목표.
-- **compounding error**: 작은 오차가 누적되어 학습(training) 때 못 본 상황으로 벗어나는 현상.
+- **action chunk (행동(action) chunk)**: 앞으로 할 행동 H개를 한 번에 예측해 묶은 것(action chunk).
+- **action expert**: pi0에서 로봇 상태와 행동(action) 토큰만 맡아 처리하는 작은(300M) 전문가. VLM과는 가중치(weights)를 따로 쓴다.
+- **attention mask**: 누가 누구를 볼 수 있는지 적은 0/1 표. 1이면 볼 수 있고 0이면 못 본다.
+- **behavior cloning (BC)**: 시연의 (관측(observation), 행동(action)) 쌍을 정답으로 삼아 지도 학습(training)으로 따라 하는 모방 학습(imitation learning).
+- **bin / binning**: 이어지는 숫자를 칸으로 나누고 칸 번호(토큰)로 바꾸는 것.
+- **blockwise causal mask**: 토큰을 몇 덩어리(블록)로 묶어, 덩어리 안에서는 서로 보고 덩어리 사이에서는 앞 덩어리만 볼 수 있게 하는 mask (pi0).
+- **CFG (classifier-free guidance)**: 지시를 준 때의 속도와 주지 않은 때의 속도를 $v=v_u+w(v_c-v_u)$로 섞어 지시를 더 따르게 하는 기법. $w=1$이면 guidance 없음.
+- **closed loop (닫힌 루프)**: 행동(action)하면 세상이 바뀌고, 바뀐 모습을 다시 관측해 다음 행동을 정하는 일을 되풀이하는 것.
+- **co-training / co-fine-tuning**: 두 종류의 데이터(또는 목표)를 섞어 한꺼번에 학습(training). RT-2는 웹+로봇 데이터, Fast-WAM은 행동+영상 목표.
+- **compounding error**: 작은 오차가 쌓여서 학습(training) 때 못 본 상황으로 점점 벗어나는 현상.
 - **control frequency (제어 주파수, Hz)**: 행동(action)을 보내는 초당 횟수.
-- **DAgger**: 학습한 정책(policy)이 만든 상태에서 전문가가 정답을 다시 주어 BC의 오차 누적을 줄이는 방법(논문 인용용).
-- **DCT (이산 코사인 변환)**: 신호를 주파수 성분으로 분해하는 변환. FAST에서 사용.
-- **DiT (Diffusion Transformer)**: 토큰 열을 transformer로 denoise하는 생성기.
+- **DAgger**: 학습한 정책(policy)이 직접 가 본 상태마다 전문가가 정답을 다시 알려 주어 BC의 오차 누적을 줄이는 방법(논문 인용용).
+- **DCT (이산 코사인 변환)**: 신호를 굵은 변화부터 잔 변화까지 주파수 성분으로 나누는 변환. FAST에서 사용.
+- **DiT (Diffusion Transformer)**: transformer로 토큰 열의 노이즈를 걷어 내며(denoise) 만들어 내는 생성기.
 - **DoF (자유도)**: 독립적으로 움직일 수 있는 관절 수.
 - **embodied pretraining (Embodied PT)**: 사전학습된 비디오 백본을 대규모 로봇 데이터로 다시 학습하는 일.
 - **end-effector**: 로봇 팔 끝(손). 손끝 자세가 제어의 대상.
-- **Euler 적분**: 속도장(velocity field)을 따라 작은 걸음 $\delta$씩 걷는 가장 단순한 수치 적분. flow 추론(inference)에서 10 step.
-- **FAST**: 행동(action) chunk를 DCT + BPE로 압축하는 토크나이저.
-- **FDM (forward dynamics model)**: 행동(action)에서 다음 장면을 예측하는 정방향 모델. LingBot-VA의 비동기 보정에 사용.
-- **flow matching**: 노이즈에서 데이터로의 직선 경로 속도를 회귀하는 생성 학습(training).
-- **frozen / tunable**: 학습(training)에서 가중치(weights)를 고정 / 갱신.
-- **gradient (기울기)**: 손실(loss)을 가중치(weights)로 미분한 값. 가중치를 갱신하는 방향.
-- **IDM (inverse dynamics model)**: 두 장면 사이의 행동(action)을 역산하는 모델.
-- **KV cache**: 바뀌지 않는 앞부분의 key/value를 저장해 재사용.
-- **LIBERO**: 로봇 조작 벤치마크(Spatial, Object, Goal, Long). LIBERO-Plus는 더 어려운 섭동 버전.
-- **LoRA**: 가중치(weights)를 고정하고 작은 저랭크 행렬만 학습하는 효율적 fine-tuning.
-- **mixture of experts (MoE) / MoT (mixture of transformers)**: 한 층에 가중치(weights) 묶음을 여러 벌 두는 구조. pi0, LingBot-VA, Fast-WAM은 토큰 종류로 고정 라우팅.
-- **MLP projector**: 비전 특징(visual features)을 LLM 폭으로 맞추는 작은 신경망.
-- **multimodality (다봉성)**: 같은 상황의 정답이 여러 개인 성질.
-- **noisy history augmentation**: 학습(training) 때 영상 이력에 노이즈를 섞어 행동(action)이 덜 깨끗한 영상에서도 나오게 하는 기법(LingBot-VA).
-- **observation / proprioception**: 관측(observation) / 로봇 자신의 관절 상태 감각.
+- **Euler 적분**: 속도장(velocity field)이 가리키는 쪽으로 작은 걸음 $\delta$씩 걸어가며 이어 붙이는 가장 단순한 수치 적분. flow 추론(inference)에서 10 step.
+- **FAST**: 행동(action) chunk를 DCT + BPE로 줄여 짧은 토큰 열로 만드는 토크나이저(토큰으로 바꿔 주는 도구).
+- **FDM (forward dynamics model)**: 행동(action)을 하면 다음 장면이 어떻게 될지 미리 맞히는 정방향 모델. LingBot-VA의 비동기 보정에 사용.
+- **flow matching**: 노이즈에서 데이터까지 곧게 가는 길의 속도를 맞히도록 배우는 생성 학습(training).
+- **frozen / tunable**: 학습(training) 중 가중치(weights)를 그대로 두는 것 / 계속 고쳐 가는 것.
+- **gradient (기울기)**: 가중치(weights)를 어느 쪽으로 고치면 손실(loss)이 줄어드는지 알려 주는 값(손실을 가중치로 미분한 것).
+- **IDM (inverse dynamics model)**: 앞 장면과 뒤 장면을 보고 그 사이에 한 행동(action)을 거꾸로 알아내는 모델.
+- **KV cache**: 바뀌지 않는 앞부분의 key/value를 한 번 계산해 저장해 두고 다시 가져다 쓰는 것.
+- **LIBERO**: 로봇 조작 벤치마크(Spatial, Object, Goal, Long). LIBERO-Plus는 조건을 흔들어 더 어렵게 만든 섭동 버전.
+- **LoRA**: 원래 가중치(weights)는 그대로 두고 따로 붙인 작은 저랭크 행렬만 학습해 적은 비용으로 하는 fine-tuning.
+- **mixture of experts (MoE) / MoT (mixture of transformers)**: 한 층에 가중치(weights) 묶음을 여러 벌 두는 구조. 어느 벌을 쓸지 정하는 일(라우팅)을 pi0, LingBot-VA, Fast-WAM은 토큰 종류로 미리 고정해 둔다.
+- **MLP projector**: 이미지에서 뽑은 특징(visual features)의 크기를 LLM이 받는 폭으로 바꿔 주는 작은 신경망.
+- **multimodality (다봉성)**: 같은 상황에서 정답이 여럿인 성질(분포에 봉우리가 여러 개).
+- **noisy history augmentation**: 학습(training) 때 지난 영상 이력에 일부러 노이즈를 섞어, 영상이 덜 깨끗해도 행동(action)을 제대로 내게 만드는 기법(LingBot-VA).
+- **observation / proprioception**: 관측(observation) / 로봇이 자기 관절이 어떤 상태인지 느끼는 감각.
 - **OXE (Open X-Embodiment)**: 여러 로봇의 시연을 하나의 형식으로 모은 공개 데이터셋.
 - **peft(파라미터(parameter) 효율적 fine-tuning)**: 일부 파라미터만 학습하는 적응 방식(LoRA 등).
 - **prefill / decoding**: LLM이 입력 열 전체를 한 번에 처리하는 단계 / 새 토큰을 하나씩 만드는 단계.
-- **prefix**: 이미지와 글 토큰의 앞부분. 행동(action) 생성 중 바뀌지 않아 K/V를 캐시.
-- **quantile (분위수)**: 데이터를 크기순으로 놓았을 때 1%, 99% 위치의 값. 정규화/binning 범위로 사용.
+- **prefix**: 이미지와 글 토큰이 놓인 앞부분. 행동(action)을 만드는 동안 바뀌지 않으므로 K/V를 캐시한다.
+- **quantile (분위수)**: 데이터를 크기순으로 줄 세웠을 때 아래에서 1%, 99% 되는 자리의 값. 정규화/binning 범위로 쓴다.
 - **quantization (양자화)**: 가중치(weights)를 낮은 비트(int8, int4)로 저장해 메모리를 줄이는 방법.
 - **receding horizon**: 긴 chunk를 예측하고 앞부분만 실행한 뒤 다시 예측.
 - **RoboTwin 2.0**: 양팔 조작 시뮬레이션 벤치마크(Clean / Randomized).
 - **SigLIP / DINOv2**: 의미 중심 / 공간 중심의 비전 인코더(OpenVLA가 둘을 융합).
 - **speculative decoding**: 작은 모델이 먼저 몇 토큰을 제안하고 큰 모델이 한 번에 검증해 디코딩을 빠르게 하는 기법.
-- **T5**: 글을 임베딩(embedding) 열로 만드는 텍스트 인코더(Fast-WAM, LingBot-VA의 글 조건).
-- **teacher forcing**: 학습(training) 때 이전 토큰을 정답으로 쓰고 한 번의 forward로 모든 위치를 학습.
+- **T5**: 글을 숫자 벡터(임베딩, embedding) 열로 바꿔 주는 텍스트 인코더(Fast-WAM, LingBot-VA의 글 조건).
+- **teacher forcing**: 학습(training) 때 앞 토큰 자리에 모델의 예측 대신 정답을 넣어 주어, 한 번의 forward로 모든 위치를 한꺼번에 배우는 방식.
 - **teleoperation (원격 조종)**: 사람이 로봇을 조종하며 시연을 기록하는 방식.
-- **VAE latent**: 영상을 압축한 작은 격자의 잠재 토큰.
+- **VAE latent**: 영상을 작은 격자로 압축해 얻은 잠재 토큰.
 - **VLA / VLM / WAM**: Vision-Language-Action / Vision-Language / World Action Model.
 - **VQA**: Visual Question Answering. 이미지와 질문으로 글 답을 내는 과제(슬라이드 p3).
 
@@ -295,11 +295,11 @@ OpenVLA는 글이 이미지 뒤, 행동 앞의 같은 토큰 열에 있어 행�
 
 ### 이 장이 다루는 것
 
-지난 장(10장)까지의 모델은 **눈으로 보고 말로 답하는** 모델이었다. 이미지를 넣으면 글이 나왔다. 이번 장의 모델은 한 걸음 더 나아가 **글이 아니라 로봇이 실제로 움직일 숫자(행동(action), action)를 낸다.** 입력은 "카메라 영상 + 지시 문장", 출력은 "로봇 팔의 다음 몇 초 동안의 동작"이다. 이런 모델을 **VLA (Vision-Language-Action model)**라고 부른다. 강의 슬라이드 p2의 한 줄 요약이 이 장 전체를 압축한다: `Image / video, instruction → Action` (슬라이드).
+지난 장(10장)까지의 모델은 **눈으로 보고 말로 답하는** 모델이었다. 이미지를 넣으면 글이 나왔다. 이번 장의 모델은 한 걸음 더 나아가 **글이 아니라 로봇이 실제로 움직일 숫자(행동(action), action)를 낸다.** 입력은 "카메라 영상 + 지시 문장"이고, 출력은 "로봇 팔이 다음 몇 초 동안 할 동작"이다. 이런 모델을 **VLA (Vision-Language-Action model)**라고 부른다. 강의 슬라이드 p2의 한 줄 요약이 이 장 전체를 압축한다: `Image / video, instruction → Action` (슬라이드).
 
 이 장은 로봇이나 딥러닝을 전혀 모르는 독자도 따라올 수 있게 아래 순서로 쓴다.
 
-1. **기초 다지기** (7개 절): 로봇을 계산 문제로 보면 무엇이 입력이고 무엇이 출력인가, 사람의 시연을 따라 하는 학습(모방 학습(imitation learning))이 왜 되고 어디서 깨지는가, VLM(이미지+글 모델)을 아주 짧게 복습, **연속 숫자인 행동(action)을 언어 모델(language model)이 낼 수 있는 토큰으로 바꾸는 방법**(binning, FAST)과 그 손실(loss), 행동을 한 번에 여러 개 내는 **action chunking**, 노이즈에서 행동을 깎아 내는 **diffusion / flow matching**, 그리고 작은 **action expert**를 따로 두는 **가중치(weights) 분리(mixture)** 구조.
+1. **기초 다지기** (7개 절): 아래 내용을 차례로 배운다. 로봇을 계산 문제로 보면 무엇이 입력이고 무엇이 출력인가. 사람의 시연을 따라 하는 학습(모방 학습(imitation learning))이 왜 되고 어디서 깨지는가. VLM(이미지+글 모델)의 아주 짧은 복습. **연속 숫자인 행동(action)을 언어 모델(language model)이 낼 수 있는 토큰으로 바꾸는 방법**(binning, FAST)과 그 손실(loss). 행동을 한 번에 여러 개 내는 **action chunking**. 노이즈에서 행동을 깎아 내는 **diffusion / flow matching**. 작은 **action expert**를 따로 두는 **가중치(weights) 분리(mixture)** 구조.
 2. **강의 주제를 슬라이드 순서대로**: VLM 복습과 문제 설정(p2-p11) → OpenVLA(p12) → pi0(p13-p16) → World Action Model(p17-p25) → Fast-WAM(p26-p34) → ImageWAM(p35-p36) → Discussion(p37).
 3. **종합**: 설계 선택 비교표, 무엇이 아직 깨지는가(열린 문제), 이번에 해소한 불확실성.
 
@@ -314,9 +314,9 @@ OpenVLA는 글이 이미지 뒤, 행동 앞의 같은 토큰 열에 있어 행�
 | 확인 불가 | 슬라이드, 논문 어디서도 확인하지 못함 |
 | 🎓 강의 메모 | 강의 녹취(CLOVA Note 자동 전사 기준, 같은 강의의 Whisper v2 전사로 교차 확인)에서 교수가 말한 것을 풀어 쓴 것. 기술적 주장의 근거로는 쓰지 않았고 교수의 말이 논문과 다르면 둘을 함께 적고 논문을 따랐다 |
 
-전사(녹취)는 자동 인식 결과라서 오류가 있다. 이 장의 `🎓 강의 메모`와 (강의) 표기는 **CLOVA Note 자동 전사**(51분 42초, 녹음 처음부터 있음)를 1차로 하고 Whisper v2(54분 46초)와 대조해 만들었다. 두 전사가 일치하는 말은 확신도가 높고, 다르면 둘 다 적었다. 둘 다 정답이 아니며 기술적 주장은 슬라이드와 논문이 우선한다. CLOVA 파일 머리말의 요약(frozen VLM 등)은 훑어본 사람의 요약이라 근거로 쓰지 않았다. 시각은 CLOVA 기준이며 Whisper와는 구간에 따라 1-2분 어긋난다(예: CLOVA 19:11의 학생 질문은 Whisper 20:59 부근).
+전사(녹취)는 자동 인식 결과라서 오류가 있다. 이 장의 `🎓 강의 메모`와 (강의) 표기는 **CLOVA Note 자동 전사**(51분 42초, 녹음 처음부터 있음)를 1차로 하고 Whisper v2(54분 46초)와 대조해 만들었다. 두 전사가 같게 적은 말은 믿을 만하고, 다르면 둘 다 적었다. 둘 다 정답은 아니며 기술적 주장은 슬라이드와 논문이 우선한다. CLOVA 파일 머리말의 요약(frozen VLM 등)은 훑어본 사람의 요약이라 근거로 쓰지 않았다. 시각은 CLOVA 기준이며 Whisper와는 구간에 따라 1-2분 어긋난다(예: CLOVA 19:11의 학생 질문은 Whisper 20:59 부근).
 
-- **이전 판(Whisper v2 기준)에서 달라진 점**: 녹음 처음 56초는 CLOVA에 텍스트가 있다(도입 문장, 피지컬 AI와의 대조). Whisper v1의 48:48-52:14 공백(약 3.5분)은 v2가 채웠고, CLOVA에서는 약 46:41-51:37의 토론 구간에 해당하며 내용이 서로 이어진다. 반대로 **CLOVA는 51:37에서 끝나** Whisper v2 끝부분(53:05-54:09)의 끝인사("로봇 쪽 전공이 아니라면 액션은 생성 대상 중 하나", "다음 시간부터는…", "다음 주에 뵙겠습니다")가 없다. 19:11, 19:47의 학생 질문은 CLOVA에만 온전히 있다.
+- **이전 판(Whisper v2 기준)에서 달라진 점**: 녹음 처음 56초는 CLOVA에 텍스트가 있다(도입 문장, 피지컬 AI와의 대조). Whisper v1에는 48:48-52:14(약 3.5분)가 비어 있었는데 v2가 채웠다. 이 구간은 CLOVA에서는 약 46:41-51:37의 토론 구간에 해당하며 내용이 서로 이어진다. 반대로 **CLOVA는 51:37에서 끝나** Whisper v2 끝부분(53:05-54:09)의 끝인사("로봇 쪽 전공이 아니라면 액션은 생성 대상 중 하나", "다음 시간부터는…", "다음 주에 뵙겠습니다")가 없다. 19:11, 19:47의 학생 질문은 CLOVA에만 온전히 있다.
 - **정정한 것**: (1) pi0의 VLM을 "얼려놓는다"는 교수의 말은 이전 판이 "인식 불안정"이라 했으나 CLOVA와 Whisper v2가 일치하므로 교수가 실제로 한 말이다(논문과는 다르며 논문을 따름). (2) Fast-WAM 표의 숫자는 Whisper v2에서 어긋났으나(13.5, 7.6) CLOVA는 표와 맞는다(93.5, 97.6, 98대). (3) "교수가 어디까지에 따옴표를 붙여 강조"는 슬라이드의 표기이며 교수의 말이 아니다. (4) 이전 판의 "오디오-비디오(Week 10)는 다루지 않았다"는 메모는 근거가 없어 삭제했다.
 
 ### 전사 오인식 교정 안내
@@ -344,7 +344,7 @@ CLOVA는 영문 약어와 모델 이름을 소리 나는 대로 적는 경우가
 
 ### 시험·퀴즈 관련 강의 언급
 
-CLOVA(51:42), Whisper v2(54:46), Whisper v1에서 "시험, 퀴즈, 기말, 중간, 범위, 출제, 과제, 공지, 제출, 발표"를 검색했으나 이 강의의 평가나 공지에 대한 말은 찾지 못했다(검색에 걸린 "중간 결과물", "프로젝트(projector)"는 문맥상 무관). Whisper v2의 끝에 "혹시 질문이 있으신가요? ... 다음 주에 뵙겠습니다"(54:09)가 있을 뿐이다. 따라서 이 장은 평가 범위를 주장하지 않는다. 이 장의 `시험 대비` 절은 필자(저자)가 만든 학습 안내이며 강의에서 나온 범위가 아니다. 다만 두 전사 모두 기계가 만든 것이고 CLOVA는 51:37에서 끝나므로 "말하지 않았다"의 증거는 되지 못한다(강의).
+CLOVA(51:42), Whisper v2(54:46), Whisper v1에서 "시험, 퀴즈, 기말, 중간, 범위, 출제, 과제, 공지, 제출, 발표"를 검색했으나 이 강의의 평가나 공지에 대한 말은 찾지 못했다(검색에 걸린 "중간 결과물", "프로젝트(projector)"는 문맥상 무관). Whisper v2의 끝에 "혹시 질문이 있으신가요? ... 다음 주에 뵙겠습니다"(54:09)가 있을 뿐이다. 그래서 이 장은 시험 범위가 어디라고 말하지 않는다. 이 장의 `시험 대비` 절은 필자(저자)가 만든 학습 안내이며 강의에서 나온 범위가 아니다. 다만 두 전사 모두 기계가 만든 것이고 CLOVA는 51:37에서 끝난다. 그래서 이 결과는 "강의에서 말하지 않았다"는 증거가 되지 못한다(강의).
 
 
 ### 슬라이드 대응표
@@ -361,7 +361,7 @@ CLOVA(51:42), Whisper v2(54:46), Whisper v1에서 "시험, 퀴즈, 기말, 중�
 | 8절 | p37 | Discussion |
 | 종합 | - | 설계 선택 비교, 열린 문제, 해소한 불확실성 |
 
-표지(p1)는 제목 쪽이라 본문에 싣지 않았다. 나머지 36쪽은 모두 해당 설명 바로 위에 싣고, 그림이 같고 빨간 상자만 바뀌는 애니메이션 단계 쪽도 "이번 쪽에서 새로 강조된 부분"을 적었다.
+표지(p1)는 제목 쪽이라 본문에 싣지 않았다. 나머지 36쪽은 모두 해당 설명 바로 위에 실었다. 그림은 같고 빨간 상자만 바뀌는 애니메이션 단계 쪽에는 "이번 쪽에서 새로 강조된 부분"을 적어 두었다.
 
 ### 이 장을 읽는 요령
 

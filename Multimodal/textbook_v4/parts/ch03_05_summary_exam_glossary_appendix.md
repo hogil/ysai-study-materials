@@ -70,7 +70,7 @@
 
 ### 한 쪽 요약
 
-**큰 줄기.** 비디오는 이미지에 시간 축이 더해진 데이터라 연산량과 데이터가 폭증합니다. 첫 해법은 이미지 모델을 얼리고 시간 층만 끼워 넣는 **inflation**(AnimateDiff, Video LDM, HARIVO)이었고, 그 한계 세 가지(프레임별 2D VAE는 시간 중복을 못 줄임, factorized attention은 대각선을 직접 못 봄, 얼린 prior는 움직임 크기를 제한)를 푸는 것이 **video-native 설계**입니다. 네 축은 Latent(3D causal VAE, 8x 공간, 4x 시간, 16채널), Architecture(patchify + full 3D attention DiT, Flash attention 덕, "not because it is cheap"), Conditioning(cross-attention 대 in-context), Data(VLM recaption + 움직임/미관/오버레이 필터)입니다. 조건은 **무엇(content, appearance, structure, viewpoint, motion, dynamics) x 언제(한 번 / 프레임별 open loop / 프레임별 closed loop)**로 정리하고, closed loop(action이 프레임 뒤에 도착)가 월드 모델로 가는 다리입니다.
+**큰 줄기.** 비디오는 이미지에 시간 축이 더해진 데이터라 계산량과 데이터가 폭증합니다. 첫 해법은 이미지 모델을 얼려 두고 시간 층만 끼워 넣는 **inflation**(AnimateDiff, Video LDM, HARIVO)이었습니다. 이 방식에는 한계가 세 가지 있었습니다. 프레임별 2D VAE는 시간 중복을 못 줄이고, factorized attention은 대각선(다른 프레임의 다른 위치)을 직접 못 보고, 얼린 prior는 움직임 크기를 제한합니다. 이 세 가지를 푸는 것이 **video-native 설계**이고 네 축으로 정리됩니다. Latent(3D causal VAE, 8x 공간, 4x 시간, 16채널), Architecture(patchify + full 3D attention DiT, Flash attention 덕, "not because it is cheap"), Conditioning(cross-attention 대 in-context), Data(VLM recaption + 움직임/미관/오버레이 필터)입니다. 조건은 **무엇(content, appearance, structure, viewpoint, motion, dynamics) x 언제(한 번 / 프레임별 open loop / 프레임별 closed loop)**로 정리하고, closed loop(action이 프레임 뒤에 도착)가 월드 모델로 가는 다리입니다.
 
 | 모델/방법 | 핵심 장치 | 한 줄 이유 |
 |---|---|---|
@@ -85,7 +85,7 @@
 
 **숫자.** 121프레임 720p 비디오는 334,540,800 값, latent는 `1+(F−1)/4`로 31프레임, `[31, 90, 160, 16]` = 7,142,400(46.8배 압축). 패치 2x2 후 111,600 토큰. full 3D 대 factorized 비용 30.7배(`S=3600, T=31`), 2D VAE 대 3D VAE의 full attention 15.2배. in-context 추가 비용은 텍스트 512일 때 영상 self-attention 대비 +0.92%. HARIVO ablation FVD 1934.72 -> 1099.33 -> 1001.41 -> 922.67 -> 787.87. Wan-Move 격자 131,040칸 중 210칸(0.16%)이 궤적 10개의 최대 점유.
 
-**평가.** FVD(낮을수록 좋음, I3D feature의 Fréchet 거리), CLIPSIM(높을수록 좋음, 프레임 단위라 움직임을 못 봄), VBench 16차원, Wan-Bench 14차원(차원마다 승자가 다름), 사람 평가, 조건 제어에는 EPE(궤적 끝점 오차, 픽셀)와 PSNR. 한 지표에 의존하지 말고, 벤치마크 제작자가 자기 모델을 평가하는 문제와 서로 다른 벤치마크의 숫자를 직접 비교하지 못하는 점을 조심합니다.
+**평가.** 숫자마다 무엇을 재는지가 다릅니다. FVD(낮을수록 좋음)는 I3D feature의 Fréchet 거리로 진짜 영상 무리와 생성 영상 무리의 닮음을 잽니다. CLIPSIM(높을수록 좋음)은 프레임 단위라 움직임을 못 봅니다. VBench는 16차원, Wan-Bench는 14차원으로 쪼개 재며 차원마다 승자가 다르고, 사람 평가도 있습니다. 조건 제어에는 EPE(궤적 끝점 오차, 픽셀)와 PSNR을 씁니다. 한 지표에 의존하지 말고, 벤치마크 제작자가 자기 모델을 평가하는 문제와 서로 다른 벤치마크의 숫자를 직접 비교하지 못하는 점을 조심합니다.
 
 ### 꼭 구분할 것
 
@@ -186,7 +186,7 @@
 
 ### 예상 질문과 모범 답안
 
-> 위 `서술형 연습`의 5문항 중 Q4와 Q5는 표를 가리키기만 하므로 Q5, Q6에서 완성된 답안을 주고, 나머지는 다른 유형(계산/추적, 그림 읽기, 이유, 한계)으로 보충합니다. 모두 (필자 예상)이며 출제 범위가 아닙니다.
+> 위 `서술형 연습` 5문항 중 Q4와 Q5는 표를 가리키기만 합니다. 그래서 아래 Q5, Q6에서 완성된 답안을 주고, 나머지는 다른 유형(계산/추적, 그림 읽기, 이유, 한계)으로 보충합니다. 모두 (필자 예상)이며 출제 범위가 아닙니다.
 
 **Q1. (계산/추적, 필자 예상)** 5초, 24fps, 1280x720 비디오(121프레임)가 3D causal VAE와 패치화를 거쳐 DiT에 들어갈 때 모양과 토큰 수를 추적하고, full 3D attention이 factorized보다 얼마나 비싼지 쓰시오.
 **모범 답안.** 픽셀 값은 $121\times720\times1280\times3=334{,}540{,}800$개입니다. VAE는 공간 8배, 시간 4배, 16채널이므로 latent 프레임은 $1+120/4=31$, 모양은 $[31,90,160,16]$, 개수는 7,142,400이고 압축비는 46.8배입니다(이상값 48보다 첫 프레임 때문에 조금 작음). 패치 $2\times2$를 하면 프레임당 $45\times80=3{,}600$, 총 $31\times3600=111{,}600$토큰으로 슬라이드의 $N\approx10^5$와 맞습니다. 비용은 factorized가 $TS^2+ST^2$이고 full 3D가 $(TS)^2$이므로 $S=3600,\,T=31$에서 30.7배입니다. 2D VAE였다면 latent 프레임이 121개여서 full attention이 15.2배 더 듭니다. (→ 5.2-5.3절, 슬라이드 p19-p20)
@@ -216,18 +216,18 @@
 
 > 위 `시험에서 틀리기 쉬운 포인트`에 없는 항목만 보충합니다(본문 `자주 헷갈리는 점` 상자에서).
 
-- **"latent"를 한 가지 뜻으로 읽기.** 시작 노이즈 $z_T$, 확산 중간 $z_t$, VAE의 압축 표현 세 가지가 있고 문장마다 어느 뜻인지 확인합니다. p19는 세 번째입니다.
-- **mapping network = 프레임을 잇는 temporal layer?** 아닙니다. 노이즈를 손보는 앞단입니다. frame-wise token도 프레임마다 완전히 다른 프롬프트가 아니라 공유 토큰 $M$개에 프레임별 $K$개를 더하는 것입니다.
-- **contrastive loss = 픽셀 차이 줄이기?** 아닙니다. 병목 feature의 유사도를 다룹니다.
-- **FVD가 낮으면 시각 품질이 좋다?** 항상 그렇지는 않습니다. HARIVO의 FVD 787.87이 Make-A-Video의 367.23보다 높지만 저자들은 시각 품질을 우선했다고 주장하고, 논문 스스로 FVD의 불안정성을 지적합니다(독립 증거 필요).
-- **"inflation"은 모두가 쓰는 용어, 슬라이드 한 줄 요약은 논문의 모든 기여?** 교수가 고른 표현이며 한 줄 요약은 "이 강의가 기억하길 바라는 하나"입니다(SVD는 전체 파인튜닝도 했음).
-- **factorized는 나쁜 설계, full 3D는 더 싼 설계?** 둘 다 아닙니다. factorized는 비용 대비 효율이 좋고, full 3D는 더 비싸지만 압축과 효율 구현 덕에 가능해졌습니다. factorized의 한계도 "불가능"이 아니라 "한 층에서 직접 불가능"입니다.
-- **DiT 블록 = attention 하나, 모델 출력 = 노이즈?** 블록은 [attention, (텍스트 attention), MLP]의 묶음이고 이 모델의 출력은 노이즈가 아니라 속도입니다. AdaLN으로 $t$를 넣는 것과 텍스트를 넣는 방식은 별개의 문제입니다.
-- **open weights = 데이터와 코드까지 공개, 필터링은 많이 할수록 좋다?** 가중치만 공개될 수 있고 데이터 수집은 비공개일 수 있어 격차의 대부분이 데이터에 있다고 한 것입니다. 필터링은 필수 단계지만 과하면 다양성을 잃습니다(필자의 주의).
-- **"image 조건" = 첫 프레임만?** reference(appearance), 즉 정체성을 알려 주는 참조 이미지도 포함합니다. 첫 프레임 조건은 시작 장면을 고정하고 참조 이미지는 외형 정체성을 알려 주는 다른 문제입니다(필자의 구분).
-- **Motion Prompting의 track embedding은 외형 정보, Wan-Move는 보조 모델이 없으니 학습이 필요 없다?** track embedding은 외형이 아니라 이름표이고, Wan-Move도 DiT를 파인튜닝합니다. 슬라이드 p38의 `uncond/cond`는 CFG의 두 분기가 아닙니다.
-- **카메라 이동 = 물체 이동?** 궤적은 화면 속 점의 움직임, 카메라는 관측 기하를 지정합니다. 전역 움직임은 둘 다로 표현될 수 있습니다.
-- **PSNR을 자유 생성(T2V)에도 쓴다?** 정답 영상이 있는 설정(조건 제어, VAE 재구성)에서만 의미가 큽니다. PSNR은 클수록, FVD와 EPE는 낮을수록 좋습니다.
+- **"latent"를 한 가지 뜻으로 읽기.** latent는 세 가지입니다. 시작 노이즈 $z_T$, 확산 중간 $z_t$, VAE의 압축 표현입니다. 문장마다 어느 뜻인지 확인하세요. p19는 세 번째입니다.
+- **mapping network = 프레임을 잇는 temporal layer?** 아닙니다. 노이즈를 미리 손보는 앞단입니다. frame-wise token도 프레임마다 완전히 다른 프롬프트가 아니라, 모두가 공유하는 토큰 $M$개에 프레임별 $K$개를 더한 것입니다.
+- **contrastive loss = 픽셀 차이 줄이기?** 아닙니다. 병목 feature가 서로 얼마나 비슷한지를 다룹니다.
+- **FVD가 낮으면 시각 품질이 좋다?** 항상 그렇지는 않습니다. HARIVO의 FVD 787.87이 Make-A-Video의 367.23보다 높지만 저자들은 시각 품질을 우선했다고 주장합니다. 논문 스스로 FVD가 불안정하다고 지적합니다(독립 증거 필요).
+- **"inflation"은 모두가 쓰는 용어, 슬라이드 한 줄 요약은 논문의 모든 기여?** 아닙니다. 교수가 고른 표현이고, 한 줄 요약은 "이 강의가 기억하길 바라는 하나"입니다(SVD는 전체 파인튜닝도 했음).
+- **factorized는 나쁜 설계, full 3D는 더 싼 설계?** 둘 다 아닙니다. factorized는 비용 대비 효율이 좋고, full 3D는 더 비싸지만 압축과 효율 구현 덕에 쓸 수 있게 됐습니다. factorized의 한계도 "불가능"이 아니라 "한 층에서 직접 불가능"입니다.
+- **DiT 블록 = attention 하나, 모델 출력 = 노이즈?** 아닙니다. 블록은 [attention, (텍스트 attention), MLP]를 묶은 것이고, 이 모델의 출력은 노이즈가 아니라 속도입니다. AdaLN으로 $t$를 넣는 일과 텍스트를 넣는 일은 별개입니다.
+- **open weights = 데이터와 코드까지 공개, 필터링은 많이 할수록 좋다?** 아닙니다. 가중치만 공개되고 데이터 수집은 비공개일 수 있어서 격차의 대부분이 데이터에 있다고 한 것입니다. 필터링은 꼭 필요하지만 지나치면 다양성을 잃습니다(필자의 주의).
+- **"image 조건" = 첫 프레임만?** 아닙니다. reference(appearance), 곧 정체성을 알려 주는 참조 이미지도 포함합니다. 첫 프레임 조건은 시작 장면을 고정하고, 참조 이미지는 외형 정체성을 알려 줍니다. 서로 다른 문제입니다(필자의 구분).
+- **Motion Prompting의 track embedding은 외형 정보, Wan-Move는 보조 모델이 없으니 학습이 필요 없다?** 둘 다 아닙니다. track embedding은 외형이 아니라 궤적을 구별하는 이름표이고, Wan-Move도 DiT를 파인튜닝합니다. 슬라이드 p38의 `uncond/cond`는 CFG의 두 분기가 아닙니다.
+- **카메라 이동 = 물체 이동?** 아닙니다. 궤적은 화면 속 점이 어떻게 움직이는지를, 카메라는 어디서 보는지(관측 기하)를 정합니다. 전역 움직임은 둘 다로 표현될 수 있습니다.
+- **PSNR을 자유 생성(T2V)에도 쓴다?** 아닙니다. 정답 영상이 있는 설정(조건 제어, VAE 재구성)에서만 의미가 큽니다. PSNR은 클수록, FVD와 EPE는 낮을수록 좋습니다.
 
 ---
 
@@ -235,50 +235,50 @@
 
 | 용어 | 뜻 |
 |---|---|
-| Action | 사용자/에이전트의 행동 입력(키 입력 등). closed loop 조건 |
-| AdaLN (adaLN-Zero) | 시간(조건) 임베딩에서 scale, shift, gate를 만들어 정규화 층에 주입(Zero는 gate를 0 초기화) |
-| Appearance | 외형, 정체성을 알려 주는 조건(참조 이미지 등) |
-| Attention map | 각 위치가 어느 위치를 참고하는지의 가중치 격자 |
-| Causal (convolution/VAE) | 미래 프레임을 보지 않도록 패딩을 앞쪽에 둔 구조. 스트리밍 가능 |
-| CFG | classifier-free guidance. `v̂ = v(∅) + s(v(c) − v(∅))` |
-| CLIPSIM | 프레임-텍스트 CLIP 코사인 유사도 평균 |
-| Closed loop | 조건이 모델의 출력 뒤에 도착하고 그 출력에 의존 |
-| ControlNet | 원본 블록을 잠그고 학습 가능한 복사본을 zero conv로 연결해 조건을 더하는 방법 |
-| Contrastive loss | 같은 비디오의 feature는 가깝게, 다른 비디오의 feature는 멀게 |
+| Action | 사용자나 에이전트가 넣는 행동(키 입력 등). closed loop에서 프레임 뒤에 도착하는 조건 |
+| AdaLN (adaLN-Zero) | 시간(조건) 임베딩에서 scale, shift, gate 세 값을 만들어 정규화 층에 넣는 방법(Zero는 gate를 0에서 시작한다는 뜻) |
+| Appearance | 외형, 곧 "누구/무엇인가"를 알려 주는 조건(참조 이미지 등) |
+| Attention map | 각 위치가 다른 어느 위치를 얼마나 참고하는지 적은 가중치 격자 |
+| Causal (convolution/VAE) | 미래 프레임을 보지 않도록 패딩을 앞쪽에만 둔 구조. 그래서 앞 프레임부터 이어서 처리(스트리밍)할 수 있음 |
+| CFG | classifier-free guidance. 조건 있는 출력과 없는 출력의 차이를 s배로 키워 더하는 식. `v̂ = v(∅) + s(v(c) − v(∅))` |
+| CLIPSIM | 프레임과 텍스트를 CLIP으로 숫자화해 코사인 유사도를 재고 프레임에 걸쳐 평균한 값 |
+| Closed loop | 조건이 모델의 출력 뒤에 도착하고 그 출력에 달려 있는 방식 |
+| ControlNet | 원본 블록은 잠그고 학습 가능한 복사본을 zero conv로 이어 붙여 조건을 더하는 방법 |
+| Contrastive loss | 같은 비디오의 feature끼리는 가깝게, 다른 비디오의 feature와는 멀게 만드는 loss |
 | Decoupled contrastive loss | InfoNCE 분모에서 positive 항을 뺀 변형(HARIVO 식 4) |
-| Dense / Sparse 조건 | 프레임마다 주는 조건 대 생성 전에 한 번 주는 조건(교수의 정의) |
-| DiT | Diffusion Transformer. 패치 토큰에 Transformer 블록을 적용 |
-| Dual-stream -> Single-stream | HunyuanVideo: 초반은 modality별 파라미터, 후반은 이어 붙여 공유 |
-| EPE | end-point error. 지정 궤적과 생성 영상 점 사이의 평균 거리 |
-| FLF2V | first-last-frame to video. 첫+끝 프레임 조건(보간) |
-| Flash attention | `N x N` 표를 저장하지 않고 블록 단위로 계산하는 attention 구현 |
-| Flow matching | 직선 경로의 속도를 학습하는 생성 방법(02장) |
-| Frame-wise token | 프레임마다 다른 추가 텍스트 토큰(HARIVO) |
-| FVD | Fréchet Video Distance. I3D feature 분포 사이의 거리(낮을수록 좋음) |
-| h-space | U-Net 병목의 가장 깊은 feature 공간 |
-| In-context (token concatenation) | 모든 condition을 토큰으로 이어 붙여 한 시퀀스에서 self-attention |
-| Inductive bias | 학습 전에 모델/loss에 넣은 가정 |
-| Inflation | 사전학습 T2I를 얼리고 시간 층을 끼워 비디오 모델로 확장(교수 표현) |
-| InfoNCE | softmax + cross-entropy 형태의 contrastive loss |
-| Latent | (a) 시작 노이즈, (b) 확산 중간 상태, (c) VAE의 압축 표현 |
-| Locally continuous | 비슷한 입력이면 비슷한 출력 |
-| Mapping network | IID 노이즈를 비디오용 입력으로 바꾸는 앞단 네트워크(HARIVO) |
-| MG sampling | mitigating gradient sampling. 이웃 프레임 유사도 gradient로 추론 보정 |
-| MMDiT | 텍스트와 이미지 토큰을 modality별 파라미터로 처리하며 함께 attention하는 DiT 변형 |
-| Open loop | 모든 조건을 생성 전에 주고 한 번에 생성 |
+| Dense / Sparse 조건 | 프레임마다 주는 조건(dense) 대 생성 전에 한 번 주는 조건(sparse)(교수의 정의) |
+| DiT | Diffusion Transformer. 패치 토큰(이미지 조각)에 Transformer 블록을 적용한 모델 |
+| Dual-stream -> Single-stream | HunyuanVideo: 초반에는 modality별로 파라미터를 따로 쓰고, 후반에는 이어 붙여 함께 씀 |
+| EPE | end-point error. 지정한 궤적과 생성 영상 속 점 사이의 평균 거리 |
+| FLF2V | first-last-frame to video. 첫 프레임과 끝 프레임을 조건으로 주고 그 사이를 채움(보간) |
+| Flash attention | `N x N` 표를 통째로 저장하지 않고 블록 단위로 나눠 계산하는 attention 구현 |
+| Flow matching | 직선 경로를 따라 움직이는 속도를 배우는 생성 방법(02장) |
+| Frame-wise token | 프레임마다 다르게 붙이는 추가 텍스트 토큰(HARIVO) |
+| FVD | Fréchet Video Distance. 진짜 영상과 생성 영상의 I3D feature 분포가 얼마나 먼지 잼(낮을수록 좋음) |
+| h-space | U-Net 병목(가장 깊은 곳)의 feature 공간 |
+| In-context (token concatenation) | 모든 condition을 토큰으로 이어 붙여 한 시퀀스 안에서 함께 self-attention |
+| Inductive bias | 학습 전에 모델이나 loss에 미리 넣어 둔 가정 |
+| Inflation | 사전학습 T2I를 얼리고 시간 층만 끼워 비디오 모델로 넓히는 방식(교수 표현) |
+| InfoNCE | softmax + cross-entropy 꼴의 contrastive loss. 여러 후보 중 정답 하나를 고르는 분류와 같은 구조 |
+| Latent | 세 가지 뜻이 있음. (a) 시작 노이즈, (b) 확산 중간 상태, (c) VAE의 압축 표현 |
+| Locally continuous | 비슷한 입력을 넣으면 비슷한 출력이 나옴 |
+| Mapping network | IID 노이즈를 비디오용 입력으로 바꿔 주는 앞단 네트워크(HARIVO) |
+| MG sampling | mitigating gradient sampling. 추론할 때 이웃 프레임 유사도의 gradient로 결과를 보정 |
+| MMDiT | 텍스트와 이미지 토큰을 modality별 파라미터로 따로 처리하되 attention은 함께 하는 DiT 변형 |
+| Open loop | 모든 조건을 생성 전에 주고 한 번에 생성하는 방식 |
 | Patchify / Unpatchify | latent를 토큰으로 자르기 / 출력 토큰을 latent 모양으로 합치기 |
-| Plücker encoding | 화소 광선의 `(d, o×d)` 6차원 카메라 인코딩 |
-| Prompt rewriter | 짧은 사용자 프롬프트를 학습 캡션 분포의 상세 프롬프트로 확장 |
-| Relative Ray Encoding | 광선 기준 국소 좌표계로 상대 카메라 변환을 쓰는 UCPE의 핵심 |
+| Plücker encoding | 화소마다 광선의 `(d, o×d)` 6차원 값으로 카메라를 적는 방법 |
+| Prompt rewriter | 짧은 사용자 프롬프트를 학습 캡션처럼 자세한 프롬프트로 늘려 쓰는 도구 |
+| Relative Ray Encoding | 광선 기준 국소 좌표계에서 상대 카메라 변환을 쓰는 방식. UCPE의 핵심 |
 | Self-attention map loss (TRS) | 이웃 프레임 attention map의 차이를 줄이는 loss |
-| Temporal layer | 이웃 프레임을 서로 보게 하는 층(시간 conv, 시간 attention) |
-| Track embedding | 궤적마다 붙이는 고유 벡터(Motion Prompting) |
+| Temporal layer | 이웃 프레임이 서로 보게 해 주는 층(시간 conv, 시간 attention) |
+| Track embedding | 궤적마다 붙이는 고유 벡터, 곧 궤적의 이름표(Motion Prompting) |
 | 3D causal VAE | 시간까지 압축하고 미래를 보지 않는 VAE(첫 프레임 1, 이후 4프레임 단위) |
 | UCPE | Unified Camera Positional Encoding |
-| VAE | 변분 오토인코더. latent를 정돈하는 KL 항을 가진 인코더-디코더 |
-| VBench | 16개 차원의 비디오 생성 평가 벤치마크 |
-| VLM recaption | VLM으로 비디오에 자세한 캡션을 자동 생성 |
-| Zero convolution | 가중치와 편향을 0으로 초기화한 1x1 conv(ControlNet) |
+| VAE | 변분 오토인코더. latent를 정돈하는 KL 항이 있는 인코더-디코더(압축기와 복원기) |
+| VBench | 16개 차원으로 나누어 비디오 생성을 평가하는 벤치마크 |
+| VLM recaption | VLM(이미지와 영상을 읽는 언어 모델)으로 비디오에 자세한 캡션을 자동으로 다시 쓰는 일 |
+| Zero convolution | 가중치와 편향을 0으로 시작하는 1x1 conv(ControlNet) |
 
 ---
 
@@ -340,7 +340,7 @@
 
 ### C. 일정 안내 (전사 00:00)
 
-교수는 원래 5주 차로 계획했던 비디오 모델 관련 발표(제너럴 퍼포스 비전 러너 계열)를 다음 주에 다룬다고 했고, 다음 주는 교수가 출장이라 **대학원생이 대리 강의**를 하며 교수가 그 발표를 미리 보고 수업에 써도 되겠다고 확인했다고 말했습니다. 퀴즈가 예정되어 있다고 했고 구체 범위는 전사에서 확인되지 않습니다. 다음 주 내용은 이 책의 04장(GenCeption)입니다. 전사에 "5주 차에 오디오 비디오 모델로 넘어가 보겠다"는 문장이 있으나 오인식이 겹쳐 주차 번호는 확인 불가입니다.
+교수는 원래 5주 차로 계획했던 비디오 모델 관련 발표(제너럴 퍼포스 비전 러너 계열)를 다음 주에 다룬다고 했습니다. 다음 주는 교수가 출장이라 **대학원생이 대리 강의**를 하며, 교수가 그 발표를 미리 보고 수업에 써도 되겠다고 확인했다고 말했습니다. 퀴즈가 예정되어 있다고 했고 구체 범위는 전사에서 확인되지 않습니다. 다음 주 내용은 이 책의 04장(GenCeption)입니다. 전사에 "5주 차에 오디오 비디오 모델로 넘어가 보겠다"는 문장이 있으나 오인식이 겹쳐 주차 번호는 확인 불가입니다.
 
 ### D. 슬라이드-절 대응표 (video models.pdf, 48쪽)
 

@@ -17,7 +17,7 @@
 | DDPM | VP(휨) | 노이즈 `eps` | 수백~천(Lipman 표: 264-274 적응형) | 반복이 많음 |
 | FM w/ OT (1-rectified) | 직선 보간(교차 때문에 휨) | 속도 `X_1 - X_0` | CIFAR-10 NFE 142, 1스텝 FID 378 | 완전한 직선이 아님 |
 | 2-rectified (reflow) | 거의 직선 | 속도(가짜 쌍) | 1스텝 FID 12.21 | full-step 악화, drift |
-| conic (balanced) reflow | 더 곧음 + 실제 분포 정렬 | 속도(가짜 + 실제 쌍) | 1스텝 FID 5.98 | `zeta_max`가 데이터셋에 의존, 이미지 한정 |
+| conic (balanced) reflow | 더 곧음 + 실제 분포 정렬 | 속도(가짜 + 실제 쌍) | 1스텝 FID 5.98 | `ζ_max`가 데이터셋에 의존, 이미지 한정 |
 | FLUX.1 Kontext | rectified flow 목적 | 속도 | 증류 후 소수 스텝 | reflow가 아닌 선형 보간 + 증류, 컨텍스트 토큰 이어 붙이기 |
 
 위치: ⟦2:page⟧. 복습에서 다시 짚은 곳은 ⟦14:2,3,4⟧(diffusion, flow matching과 reflow, guidance)입니다. 1장의 조종 기법(Prompt-to-Prompt는 어텐션 지도 고정, Visual Style Prompting은 후반 self-attention의 K, V 교체, ControlNet은 복사본 + zero convolution만 학습, DreamBooth/DCO/MuDI는 미세 조정)은 `한 장 요약`의 `조종 기법의 비교` 표에 같은 열(풀려는 문제, 조건의 형태, 학습 여부, 얻는 것과 잃는 것)로 정리돼 있습니다(⟦1:sum⟧).

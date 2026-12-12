@@ -1,6 +1,6 @@
 ## 더 읽을 거리
 
-이 장은 새 논문을 읽고 쓴 것이 아니라, 복습 슬라이드가 인용하거나 그림을 가져온 논문을 **1-13장에서 읽은 결과**로 복습한 것이다. 아래는 이 장의 본문이 실제로 이름을 대거나 그림, 숫자를 가져온 논문이며 arXiv 번호는 해당 장의 `더 읽을 거리`에서 옮겼다. 읽은 범위(전문, 일부, 초록만)는 오른쪽의 장에 정확히 적혀 있다.
+이 장을 쓰려고 새 논문을 읽지는 않았다. 복습 슬라이드가 인용하거나 그림을 가져온 논문을 **1-13장에서 이미 읽은 결과**로 복습했을 뿐이다. 아래 목록은 이 장의 본문이 이름을 대거나 그림, 숫자를 가져온 논문이다. arXiv 번호는 해당 장의 `더 읽을 거리`에서 옮겼다. 전문, 일부, 초록만 중 어디까지 읽었는지는 각 줄 끝의 장에 자세히 적혀 있다.
 
 **이미지 생성, flow matching, guidance (1-4절)**
 - Ho, Jain, Abbeel, *Denoising Diffusion Probabilistic Models*, arXiv 2006.11239. (1장)
@@ -59,4 +59,4 @@
 - 명시적 계열: Ren et al., *GEN3C*, arXiv 2503.03751. Li et al., *VMem*, arXiv 2506.18903. Duan et al., *LiveWorld*, arXiv 2603.07145. (13장)
 - 암묵적 계열: Yu et al., *Context as Memory*, arXiv 2506.03141. Xiao et al., *WorldMem*, arXiv 2504.12369. (13장)
 
-**읽지 못한 것.** 복습 슬라이드에 이름만 있거나 그림 속 인용으로 보이는 논문(Movie Gen, Genie 2와 Genie 3, Causal Forcing, Helios, LIBERO, RoboTwin, SEVA 등)은 이 장에서 내용을 확인하지 못했다. 슬라이드 그림 하단의 작은 인용은 해상도 때문에 일부만 판독했다.
+**읽지 못한 것.** 복습 슬라이드에 이름만 적혀 있거나 그림 속 작은 인용으로만 보이는 논문(Movie Gen, Genie 2와 Genie 3, Causal Forcing, Helios, LIBERO, RoboTwin, SEVA 등)은 이 장에서 내용을 확인하지 못했다. 슬라이드 그림 하단의 작은 인용은 글자가 작아서 일부만 읽었다.

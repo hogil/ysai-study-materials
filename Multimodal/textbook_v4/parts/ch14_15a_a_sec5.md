@@ -12,19 +12,25 @@
 
 "부풀리기(inflating)"는 교수가 쓴 표현이다. 뜻은 이미 잘 학습된 **텍스트-이미지(T2I) 모델**을 비디오 모델로 키우는 것이다. 왼쪽 세 불릿이 요약이다. **Frozen T2I model**(T2I 모델은 가중치를 얼린다), **Train temporal layers**(그 사이에 끼워 넣은 시간 층만 학습한다), **Public dataset / backbones**(공개 데이터와 공개 백본만 쓴다). 구조도를 읽자. 가운데 회색 모래시계가 **Frozen T2I model**(Stable Diffusion 같은 U-Net)이고 눈송이(❄)가 "얼려 둠"이다. 그 사이사이에 끼워진 주황색 작은 막대들이 **Injected temporal layers**이고 불꽃(🔥)이 "여기만 학습함"이다. 맨 왼쪽의 길쭉한 주황 막대가 **Mapping network**(노이즈를 U-Net에 넣기 전에 통과시키는 앞단), 아래쪽 "text"에서 나오는 주황 상자가 **Frame-wise token generator**(텍스트에서 프레임마다 다른 추가 토큰을 만든다)다. 오른쪽의 두 화살표 **Temporal regularized self-attention loss**와 **Decoupled Contrastive loss**는 학습을 돕는 보조 손실이다.
 
-왜 얼리는가. 이미지 모델은 수십억 장으로 학습되어 이미지 한 장을 만드는 능력이 뛰어난데, 비디오 데이터는 적고 품질도 낮다. 비디오로 전체를 다시 학습하면 이미지 모델이 가진 다양한 스타일(수채화, 연필화, 일러스트)을 잃어버리기 쉽다. 그래서 이미지 모델은 그대로 두고, **프레임 사이를 잇는 일만** 새 층에게 맡긴다. 이 층(temporal layer)은 구체적으로 이렇게 동작한다. 공간 층은 프레임 하나씩 처리하도록 `(b f) c h w`(프레임 축을 배치 축으로 합침)를 받는다. 시간 층은 이것을 `(b h w) f c`로 바꿔 **같은 공간 위치끼리 프레임 방향으로만** attention을 한다. 24프레임, `64 x 64` 위치라면 위치마다 길이 24짜리 시퀀스가 4,096개이고, 한 층의 attention 점수 개수는 `4096 x 24^2 = 2,359,296`이다(일: 계산, 논문의 구성 기준). 이 구성이 강조하는 것은 "이미지 품질과 다양성(이미지 모델의 지식), 그리고 Stable Diffusion용 기성 도구(DreamBooth, LoRA, ControlNet)와의 호환"이고, 희생하는 것은 "큰 움직임과 시간 모델링의 자유"다(-> 3장 §2).
+왜 얼리는가. 이미지 모델은 수십억 장으로 학습되어 이미지 한 장을 만드는 솜씨가 뛰어나다. 그런데 비디오 데이터는 적고 품질도 낮다. 솜씨 좋은 화가에게 만화 영화를 맡기려고 처음부터 다시 가르치면, 화가가 가진 다양한 화풍(수채화, 연필화, 일러스트)을 잃어버리기 쉽다. 그래서 화가(이미지 모델)는 그대로 두고, **프레임 사이를 잇는 일만** 새로 붙인 조수(새 층)에게 맡긴다. 이 조수가 temporal layer다. 구체적으로 공간 층은 프레임 하나씩 처리하도록 `(b f) c h w`(프레임 축을 배치 축으로 합침)를 받는다. 시간 층은 이것을 `(b h w) f c`로 바꿔 **같은 공간 위치끼리 프레임 방향으로만** attention을 한다. 24프레임, `64 x 64` 위치라면 위치마다 길이 24짜리 시퀀스가 4,096개이고, 한 층의 attention 점수 개수는 `4096 x 24^2 = 2,359,296`이다(일: 계산, 논문의 구성 기준). 이 구성이 얻는 것은 이미지 품질과 다양성(이미지 모델의 지식), 그리고 Stable Diffusion용 기성 도구(DreamBooth, LoRA, ControlNet)와의 호환이다. 희생하는 것은 큰 움직임과 시간 모델링의 자유다(-> 3장 §2).
 
 ![원본 (3장, 슬라이드 p4 확대): 얼린 U-Net(회색)에 주황색 층이 삽입된 HARIVO 개요](figures/03_p04_crop_a.png)
 
-구조도를 크게 본 것이다. 회색 모래시계가 얼린 이미지 모델이고 그 속의 주황색 막대들(`temporal layers`)이 삽입된 시간 층이다. 맨 왼쪽 주황 막대(`Mapping network`)가 U-Net의 입구에 있고, 아래쪽 "text" 상자에서 나온 주황 상자(`Frame-wise token generator`)가 U-Net의 cross-attention으로 가는 길이다. 오른쪽에 손글씨 화살표로 가리킨 두 loss는 U-Net 안의 특정 위치(디코더의 self-attention, 가장 깊은 병목)에서 계산된다. 이 한 장의 표로 요약하면 이렇다(논문 HARIVO, 3장 §2). Temporal layer는 이웃 프레임끼리 정보를 교환(U-Net 층 사이), Mapping network는 독립 노이즈를 비디오용 입력으로 변환(U-Net 입구), Frame-wise token generator는 프레임마다 약간 다른 텍스트 토큰을 생성(cross-attention 입력), TRS loss는 이웃 프레임의 self-attention map이 비슷하도록 유도, Decoupled contrastive loss는 같은 비디오의 프레임 feature를 가깝게 유도한다.
+구조도를 크게 본 것이다. 회색 모래시계가 얼린 이미지 모델이고, 그 속의 주황색 막대들(`temporal layers`)이 삽입된 시간 층이다. 맨 왼쪽 주황 막대(`Mapping network`)는 U-Net의 입구에 있고, 아래쪽 "text" 상자에서 나온 주황 상자(`Frame-wise token generator`)는 U-Net의 cross-attention으로 가는 길이다. 오른쪽에 손글씨 화살표로 가리킨 두 loss는 U-Net 안의 특정 위치(디코더의 self-attention, 가장 깊은 병목)에서 계산된다. 다섯 구성품을 정리하면 이렇다(논문 HARIVO, 3장 §2).
+
+- Temporal layer: 이웃 프레임끼리 정보를 교환한다(U-Net 층 사이).
+- Mapping network: 독립 노이즈를 비디오용 입력으로 변환한다(U-Net 입구).
+- Frame-wise token generator: 프레임마다 약간 다른 텍스트 토큰을 생성한다(cross-attention 입력).
+- TRS loss: 이웃 프레임의 self-attention map이 비슷하도록 유도한다.
+- Decoupled contrastive loss: 같은 비디오의 프레임 feature를 가깝게 유도한다.
 
 ![원본 (3장, 슬라이드 p9 확대): 이웃 프레임 노이즈와 mapping network(주황 막대), 얼린 phi와 학습되는 theta가 교대하는 U-Net](figures/03_p09_crop_a.png)
 
-복습에서 이름만 나온 **Mapping network**를 보여 주는 슬라이드다. 슬라이드의 문장은 "Video models deal with similar but different latents from image models."(비디오 모델이 다루는 latent는 이미지 모델의 것과 비슷하지만 다르다)이다. 이유는 이렇다. 이미지 모델은 대체로 **국소적으로 연속적**이어서 입력 노이즈가 비슷하면 결과 이미지도 비슷하다. 그런데 비디오의 이웃 프레임은 서로 매우 비슷해야 하므로 이웃 프레임에 **비슷한 노이즈**를 줘야 하는데, 독립적으로 뽑은 노이즈는 이웃 프레임끼리 상관이 거의 없다(프레임 8개, 차원 4,096의 IID 노이즈에서 상관계수가 0 근처, `±1/sqrt(d) ≈ 0.016`, 일). 이 틈을 메우는 것이 입력 쪽의 작은 학습 네트워크다. 논문은 노이즈 분포를 손으로 설계하는 방식(예: 프레임 공유 노이즈)이 재매개변수화 트릭을 깨서 학습이 불안정해진다고 지적하고, **IID 노이즈를 받아 비디오에 맞는 "암묵적 분포"로 바꾸는 앞단 네트워크를 학습**시키는 해법을 택했다(논문). 그림에서 U-Net의 회색 막대 `phi`는 얼린 공간 층, 주황 막대 `theta`는 삽입된 시간 층이다. 교수는 이 아이디어를 "제일 중요하게 생각했다"고 했다(3장 강의 메모).
+복습에서 이름만 나온 **Mapping network**를 보여 주는 슬라이드다. 슬라이드의 문장은 "Video models deal with similar but different latents from image models."(비디오 모델이 다루는 latent는 이미지 모델의 것과 비슷하지만 다르다)이다. 이유부터 말하면, 이웃 프레임은 거의 같은 장면이어야 하는데 프레임마다 노이즈를 따로 뽑으면 시작 재료가 서로 남남이기 때문이다. 이미지 모델은 대체로 **국소적으로 연속적**이어서 입력 노이즈가 비슷하면 결과 이미지도 비슷하다. 그래서 비디오의 이웃 프레임에는 **비슷한 노이즈**를 줘야 하는데, 독립적으로 뽑은 노이즈는 이웃 프레임끼리 상관이 거의 없다(프레임 8개, 차원 4,096의 IID 노이즈에서 상관계수가 0 근처, `±1/sqrt(d) ≈ 0.016`, 일). 이 틈을 메우는 것이 입력 쪽의 작은 학습 네트워크다. 논문은 노이즈 분포를 손으로 설계하는 방식(예: 프레임 공유 노이즈)이 재매개변수화 트릭을 깨서 학습이 불안정해진다고 지적하고, **IID 노이즈를 받아 비디오에 맞는 "암묵적 분포"로 바꾸는 앞단 네트워크를 학습**시키는 해법을 택했다(논문). 그림에서 U-Net의 회색 막대 `φ`는 얼린 공간 층, 주황 막대 `θ`는 삽입된 시간 층이다. 교수는 이 아이디어를 "제일 중요하게 생각했다"고 했다(3장 강의 메모).
 
 ![원본 (3장, 슬라이드 p11): More losses - smoothness, Temporal regularized self-attention loss](figures/03_p11.png)
 
-첫째 보조 loss다. 슬라이드의 논리 사슬은 세 줄이다. "Adjacent frames are similar."(이웃 프레임은 비슷하다) -> "Image model is frozen."(이미지 모델은 얼려 있다) -> "Self-attention maps should be similar too."(self-attention map도 비슷해야 한다). 이미지 모델이 얼어 있어 내부 표현을 직접 바꿀 수 없으니, 모델 안에서 계산되는 self-attention map(각 위치가 어디서 단서를 얻는지의 위치 x 위치 격자)이 이웃 프레임끼리 비슷해지도록 시간 층을 학습시키는 것이다. 식은 `L_TRS = sum_i sum_{j=2..F} lambda_i | A_i^(j) - A_i^(j-1) |`로, 바깥 합이 레이어 i, 안쪽 합이 프레임 j(2번부터)이며 이웃 프레임의 attention map `A`의 차이를 줄인다. 프레임이 24장이면 레이어마다 이웃 쌍 23개가 합에 들어간다(3장 §2.3).
+첫째 보조 loss다. 슬라이드의 논리 사슬은 세 줄이다. "Adjacent frames are similar."(이웃 프레임은 비슷하다) -> "Image model is frozen."(이미지 모델은 얼려 있다) -> "Self-attention maps should be similar too."(self-attention map도 비슷해야 한다). 얼린 이미지 모델의 내부 표현은 직접 바꿀 수 없다. 그래서 모델 안에서 계산되는 self-attention map(각 위치가 어디서 단서를 얻는지 나타낸 위치 x 위치 격자)이 이웃 프레임끼리 비슷해지도록 시간 층을 학습시킨다. 식은 `L_TRS = sum_i sum_{j=2..F} λ_i | A_i^(j) - A_i^(j-1) |`로, 바깥 합이 레이어 i, 안쪽 합이 프레임 j(2번부터)이며 이웃 프레임의 attention map `A`의 차이를 줄인다. 프레임이 24장이면 레이어마다 이웃 쌍 23개가 합에 들어간다(3장 §2.3).
 
 ![원본 (3장, 슬라이드 p12 확대): Contrastive loss - 같은 비디오의 두 프레임 feature는 가깝게, 다른 비디오는 멀게](figures/03_p12_crop_a.png)
 
@@ -32,7 +38,7 @@
 
 ![원본 (3장, 슬라이드 p13 확대): Frame-wise text tokens - 텍스트 토큰 M x D에 프레임별 K x D 토큰을 덧붙여 cross-attention으로](figures/03_p13_crop_a.png)
 
-셋째 장치다. 슬라이드의 문장 "Each frame should be free from a video description."은 이렇게 읽는다. 이미지 모델에서 cross-attention은 같은 텍스트 조건을 받으면 같은 방향의 출력을 내려 한다. 그런데 "사람이 걷는다"라는 한 문장 아래에서도 이웃 프레임은 다리 위치가 조금씩 달라야 한다. 그림에서 초록 박스 "A video of human"이 Tokenizer와 Embedding Lookup을 거쳐 `M x D`(M = 토큰 수, D = 임베딩 차원) 토큰이 되고, 작은 신경망 `t_theta`가 프레임마다 약간 다른 `K x D` 토큰을 만들어 이어 붙인다(논문 설정: SD v1.5 기준 `M = 77`, `D = 768`, `K = 3`이면 프레임 24개에 대해 `[24, 3, 768]`, 3장 §2.5). 이렇게 프레임마다 조금씩 다른 조건이 cross-attention으로 들어간다.
+셋째 장치다. 슬라이드의 문장 "Each frame should be free from a video description."은 이렇게 읽는다. 이미지 모델에서 cross-attention은 같은 텍스트 조건을 받으면 같은 방향의 출력을 내려 한다. 그런데 "사람이 걷는다"라는 한 문장 아래에서도 이웃 프레임은 다리 위치가 조금씩 달라야 한다. 그림에서 초록 박스 "A video of human"이 Tokenizer와 Embedding Lookup을 거쳐 `M x D`(M = 토큰 수, D = 임베딩 차원) 토큰이 되고, 작은 신경망 `t_θ`가 프레임마다 약간 다른 `K x D` 토큰을 만들어 이어 붙인다(논문 설정: SD v1.5 기준 `M = 77`, `D = 768`, `K = 3`이면 프레임 24개에 대해 `[24, 3, 768]`, 3장 §2.5). 이렇게 프레임마다 조금씩 다른 조건이 cross-attention으로 들어간다.
 
 ![원본 (3장, 슬라이드 p16): Limitations - 부풀리기의 세 가지 한계](figures/03_p16.png)
 
@@ -52,7 +58,18 @@
 
 복습 슬라이드 상태: 이상 없음(원본 3장 p22와 같은 그림). 파이프라인 그림의 글자("raw video", "shot detection" 등)가 연한 회색이고 하단 출처가 작다. 그러나 **"Axis 4"가 무엇의 넷째인지(Latent, Architecture, Conditioning, Data)가 복습 덱에 없고**, 파이프라인의 각 단계가 왜 필요한지도 설명이 없다.
 
-슬라이드에는 세 불릿이 있다. (1) **Recaption with a VLM** - the model learns the caption distribution, not English(VLM으로 캡션을 다시 쓴다. 모델은 영어가 아니라 캡션의 분포를 배운다). (2) **Filter motion, aesthetics, overlays** - under-filtering shows up as static, watermarked video(움직임, 미관, 덧씌운 요소를 거른다. 덜 거르면 정지된, 워터마크가 있는 영상이 나온다). (3) **Most of the open-closed gap lives here**(공개 모델과 비공개 모델의 격차 대부분이 여기에 있다). 하단 참조는 Stable Video Diffusion(2023, 큐레이션 단계), HunyuanVideo(2024), Movie Gen(Meta, 2024)이다. 그림의 파이프라인을 한 칸씩 읽자. (1) **raw video**: 인터넷에서 크롤링한 원본(칸이 가장 크다: 가장 많다). (2) **shot detection**: 장면 전환(컷)을 찾아 한 장면 단위로 자른다. 한 클립에 컷이 섞이면 모델이 "갑자기 장면이 바뀌는 영상"을 정상으로 배운다. (3) **motion + aesthetics**: 움직임이 너무 적은(정지된) 영상과 미관이 낮은 영상을 거른다. (4) **logo/text removal**: 워터마크, 로고, 자막이 큰 영상을 제거한다. (5) **VLM recaption**(파랑): 비전-언어 모델이 영상을 보고 자세한 캡션을 새로 쓴다. (6) **training set**(주황): 최종 (비디오, 캡션) 쌍이다. 그림 아래의 "the surviving fraction is model-specific and rarely published. the stages are not optional."은 남는 비율이 모델마다 다르고 거의 공개되지 않으며, 이 단계들은 선택이 아니라 필수라는 뜻이다.
+슬라이드에는 세 불릿이 있다. (1) **Recaption with a VLM** - the model learns the caption distribution, not English(VLM으로 캡션을 다시 쓴다. 모델은 영어가 아니라 캡션의 분포를 배운다). (2) **Filter motion, aesthetics, overlays** - under-filtering shows up as static, watermarked video(움직임, 미관, 덧씌운 요소를 거른다. 덜 거르면 정지된, 워터마크가 있는 영상이 나온다). (3) **Most of the open-closed gap lives here**(공개 모델과 비공개 모델의 격차 대부분이 여기에 있다). 하단 참조는 Stable Video Diffusion(2023, 큐레이션 단계), HunyuanVideo(2024), Movie Gen(Meta, 2024)이다.
+
+그림의 파이프라인은 공장의 선별 라인처럼 읽는다. 칸마다 막으려는 실패가 하나씩 짝지어 있다.
+
+1. **raw video**: 인터넷에서 크롤링한 원본(칸이 가장 크다: 가장 많다).
+2. **shot detection**: 장면 전환(컷)을 찾아 한 장면 단위로 자른다. 한 클립에 컷이 섞이면 모델이 "갑자기 장면이 바뀌는 영상"을 정상으로 배운다.
+3. **motion + aesthetics**: 움직임이 너무 적은(정지된) 영상과 미관이 낮은 영상을 거른다.
+4. **logo/text removal**: 워터마크, 로고, 자막이 큰 영상을 제거한다.
+5. **VLM recaption**(파랑): 비전-언어 모델이 영상을 보고 자세한 캡션을 새로 쓴다. 짧고 부정확한 원래 캡션이 길고 자세한 캡션으로 바뀐다.
+6. **training set**(주황): 최종 (비디오, 캡션) 쌍이다.
+
+그림 아래의 "the surviving fraction is model-specific and rarely published. the stages are not optional."은 남는 비율이 모델마다 다르고 거의 공개되지 않으며, 이 단계들은 선택이 아니라 필수라는 뜻이다.
 
 ![원본 (3장, 슬라이드 p18): Video-native design, 네 개의 체크리스트 Latent / Architecture / Conditioning / Data](figures/03_p18.png)
 
@@ -60,11 +77,11 @@
 
 ![원본 (3장, 슬라이드 p22의 래스터): 파이프라인의 원본 그림](figures/03_raw22_1.png)
 
-복습 p19의 파이프라인 그림을 원본 해상도로 본 것이다. 칸의 크기(raw video가 가장 크고 training set이 가장 작다)가 **단계마다 남는 양이 줄어든다**는 직관을 준다. 파랑으로 강조한 **VLM recaption**이 이 파이프라인의 핵심 단계다. 비디오-텍스트 쌍을 사람이 일일이 붙이는 것은 너무 비싸기 때문에 비전-언어 모델이 영상을 보고 길고 자세한 캡션(카메라, 조명, 움직임까지)을 쓴다. 그러면 모델은 "영어"를 배우는 것이 아니라 **이 VLM이 쓴 캡션의 문체와 영상의 대응**을 배운다. 이것이 다음 슬라이드(p20)의 prompt rewriter가 필요한 이유다. 이 파이프라인을 읽을 때는 각 단계가 **막으려는 실패**와 짝지어 보면 외우기 쉽다. shot detection은 "장면이 갑자기 바뀌는 영상"을, motion + aesthetics는 "정지된 영상과 보기 흉한 영상"을, logo/text removal은 "워터마크와 자막이 박힌 영상"을 막고, recaption은 짧고 부정확한 원래 캡션을 길고 자세한 캡션으로 바꾼다. 그래서 단계마다 거르는 양이 다르고, 모델마다 어느 단계에 얼마나 공을 들이는가가 최종 품질의 차이를 만든다.
+복습 p19의 파이프라인 그림을 원본 해상도로 본 것이다. 칸의 크기(raw video가 가장 크고 training set이 가장 작다)가 **단계마다 남는 양이 줄어든다**는 직관을 준다. 파랑으로 강조한 **VLM recaption**이 이 파이프라인의 핵심 단계다. 비디오-텍스트 쌍을 사람이 일일이 붙이는 것은 너무 비싸기 때문에 비전-언어 모델이 영상을 보고 길고 자세한 캡션(카메라, 조명, 움직임까지)을 쓴다. 그러면 모델은 "영어"를 배우는 것이 아니라 **이 VLM이 쓴 캡션의 문체와 영상의 대응**을 배운다. 이것이 다음 슬라이드(p20)의 prompt rewriter가 필요한 이유다. 단계마다 거르는 양이 다르고, 모델마다 어느 단계에 얼마나 공을 들이는가가 최종 품질의 차이를 만든다.
 
 ![원본 (3장, 논문 SVD Fig. 2): 컷 검출 전후 비디오당 클립 수(2.65 -> 11.09)와 광학 흐름 점수의 분포](figures/03_paper_svd_fig2.png)
 
-"필터링이 선택이 아닌 이유"를 데이터로 보이는 논문 그림이다. 왼쪽 막대 둘은 같은 원본 영상 집합에서 컷 검출 전(Raw, 2.65)과 후(Processed, 11.09)의 비디오당 클립 수로, 비율은 `11.09 / 2.65 = 4.2`배다. 원래 하나로 취급되던 영상 안에 컷이 4배 넘게 숨어 있었다는 뜻이다. 오른쪽 히스토그램의 가로축은 평균 광학 흐름 점수(0이면 정지), 세로축은 그 점수를 가진 클립 수(단위 10^7)이고 분포가 0 쪽에 쏠려 있다. **거의 정지한 클립이 매우 많다**는 증거이며, 거르지 않고 학습하면 모델이 움직이지 않는 영상을 정상으로 배운다(논문 SVD). 이 그림은 두 가지 서로 다른 데이터 문제를 한 장에 담는다. 왼쪽 막대는 컷이 숨어 있어서 한 클립에 여러 장면이 섞이는 문제(영상당 클립 수가 2.65에서 11.09로 늘어난다)이고, 오른쪽 히스토그램은 움직임이 거의 없는 클립이 많은 문제다. 두 문제 모두 거르지 않으면 모델이 "컷이 많은 영상"이나 "정지한 영상"을 정상으로 배우게 되므로, p19 슬라이드가 "단계는 선택이 아니다(the stages are not optional)"라고 쓴 근거가 된다.
+"필터링이 선택이 아닌 이유"를 데이터로 보이는 논문 그림이다. 왼쪽 막대 둘은 같은 원본 영상 집합에서 컷 검출 전(Raw, 2.65)과 후(Processed, 11.09)의 비디오당 클립 수로, 비율은 `11.09 / 2.65 = 4.2`배다. 원래 하나로 취급되던 영상 안에 컷이 4배 넘게 숨어 있었다는 뜻이다. 오른쪽 히스토그램의 가로축은 평균 광학 흐름 점수(0이면 정지), 세로축은 그 점수를 가진 클립 수(단위 10^7)이고 분포가 0 쪽에 쏠려 있다. **거의 정지한 클립이 매우 많다**는 증거다. 두 그림이 보이는 문제는 서로 다르다. 왼쪽은 한 클립에 여러 장면이 섞이는 문제이고, 오른쪽은 움직임이 거의 없는 클립이 많은 문제다. 거르지 않고 학습하면 모델이 "컷이 많은 영상"이나 "정지한 영상"을 정상으로 배우므로(논문 SVD), 이 그림은 p19 슬라이드가 "단계는 선택이 아니다(the stages are not optional)"라고 쓴 근거가 된다.
 
 ![원본 (3장, 필자 도식): 데이터 정제 - SVD의 실제 숫자(577M -> 152M 클립)와 슬라이드 파이프라인의 남는 비율 예시](figures/03_diag_data_funnel.png)
 

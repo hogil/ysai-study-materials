@@ -58,7 +58,7 @@
 
 ### 한 쪽 요약
 
-**출발점.** NLP는 목표(next-token prediction)와 인터페이스(prompt)를 **함께** 통일했지만 CV는 과제마다 backbone/head/loss가 다르다. 범용 비전 foundation model의 세 요건은 시공간/world prior, 비전-언어 정렬, 확장성이고 비디오 생성 모델이 후보다(p.2-4). 두 논문의 역할: 논문 1은 **능력 확인**(zero-shot, 프롬프트만), 논문 2는 **쓸 수 있는 형태로 만들기**(post-training). "reusable spatio-temporal visual priors"는 증명된 사실이 아니라 두 논문의 공통 가정이고, 두 논문은 모두 간접 증거를 낸다.
+**출발점.** NLP는 목표(next-token prediction)와 인터페이스(prompt)를 **함께** 통일했다. 어떤 일이든 글을 주고 글을 받는 한 가지 방식으로 시킨다는 말이다. 반면 CV는 과제마다 backbone/head/loss가 다르다. 범용 비전 foundation model의 세 요건은 시공간/world prior, 비전-언어 정렬, 확장성이고 비디오 생성 모델이 후보다(p.2-4). 두 논문의 역할: 논문 1은 **능력 확인**(zero-shot, 프롬프트만), 논문 2는 **쓸 수 있는 형태로 만들기**(post-training). "reusable spatio-temporal visual priors"는 증명된 사실이 아니라 두 논문의 공통 가정이고, 두 논문은 모두 직접 확인이 아닌 간접 증거를 낸다.
 
 | 항목 | 논문 1 (Veo 3 zero-shot) | Vision Banana | GenCeption |
 |---|---|---|---|
@@ -68,13 +68,13 @@
 | 핵심 결과 | 62개 과제의 폭, Veo 2 -> 3 향상 | SAM3, Depth Anything 3 수준 | 다수 벤치마크 SOTA급, 7x~500x 적은 데이터 |
 | 한계 | 프롬프트 민감, SOTA 미달, 블랙박스 | 이미지 한 장, RGB 출력, 폐쇄 모델 | joint training 악화, RGB 외 출력, 큰 모델 |
 
-**논문 1 핵심.** 능력 4계층 Perception -> Modeling -> Manipulation -> Reasoning(폭이 목적, 12번 시도한 success rate). 편차가 크다: 엣지 0.92 대 분할 0.33, 강체 1.0 대 연체 0.67, 스타일 0.75 대 컬러화 0.08. Chain-of-Frames(CoF)는 CoT의 풀이가 글 대신 프레임으로 나타나는 것이며 미로 pass@10(Veo 3)은 5x5 78, 7x7 38, 9x9 12, irregular 75(%)로 irregular에서 이미지 모델을 확실히 앞선다. 한계 세 가지: 어느 프레임이 답인지, native mask/depth/coordinate 불가, task-specific 모델 대체 불가. 정량: 엣지 OIS 0.77/0.74(best/last, SOTA 0.90), 분할 mIoU 0.74/0.56.
+**논문 1 핵심.** 능력 4계층 Perception -> Modeling -> Manipulation -> Reasoning(폭이 목적, 12번 시도한 success rate). 과제마다 점수 차이가 크다: 엣지 0.92 대 분할 0.33, 강체 1.0 대 연체 0.67, 스타일 0.75 대 컬러화 0.08. Chain-of-Frames(CoF)는 풀이 과정을 글로 적는 CoT와 같은 생각을, 글 대신 프레임 열로 보여 주는 것이며 미로 pass@10(Veo 3)은 5x5 78, 7x7 38, 9x9 12, irregular 75(%)로 irregular에서 이미지 모델을 확실히 앞선다. 한계 세 가지: 어느 프레임이 답인지, native mask/depth/coordinate 불가, task-specific 모델 대체 불가. 정량: 엣지 OIS 0.77/0.74(best/last, SOTA 0.90), 분할 mIoU 0.74/0.56.
 
-**GenCeption 핵심.** Video DiT를 **single-pass perceiver**로 바꾼다. 입력은 깨끗한 영상 latent, 시간 단계 t=0, 출력 부호 반전($-v=x_0-\epsilon$), 1 step. Frozen: VAE, 텍스트 인코더. 학습: DiT, 학습 토큰(프레임당 1개, 81개), MLP. 입력 토큰 수 $21\times30\times52=32{,}760$(+ 학습 토큰 81). 하나의 loss(L2)와 데이터 표현 설계로 과제를 확장하되 sparse용 MLP가 있어 진짜 head-free는 아니다. 데이터는 Blender 합성 100%(인물 800 x 동작 200 -> 영상 7,500). 학습: 배치 64, TPU v6e 256개, Adam 5e-5, 15,000 step. 추론: 1.3B 5.92 s, 14B 10.03 s(81프레임).
+**GenCeption 핵심.** Video DiT를 한 번 통과로 답을 읽어 내는 **single-pass perceiver**로 바꾼다. 입력은 깨끗한 영상 latent, 시간 단계 t=0(노이즈가 전혀 없는 쪽), 출력 부호 반전($-v=x_0-\epsilon$), 1 step. Frozen: VAE, 텍스트 인코더. 학습: DiT, 학습 토큰(프레임당 1개, 81개), MLP. 입력 토큰 수 $21\times30\times52=32{,}760$(+ 학습 토큰 81). 하나의 loss(L2)와 데이터 표현 설계로 과제를 확장하되 sparse용 MLP가 있어 진짜 head-free는 아니다. 데이터는 Blender 합성 100%(인물 800 x 동작 200 -> 영상 7,500). 학습: 배치 64, TPU v6e 256개, Adam 5e-5, 15,000 step. 추론: 1.3B 5.92 s, 14B 10.03 s(81프레임).
 
-**왜 비디오 backbone인가(근거와 한계).** backbone 비교 평균 AbsRel: V-JEPA 0.281, VideoMAE-H 0.175, VideoMAE-G 0.154, WAN-S 0.122, WAN-L 0.093. data efficiency 평균 AbsRel: 14B 1.23M 0.071 대 DA3 0.096, D4RT 0.082, VGGT-Omega 0.067. 레이어 이전은 0/8/16/24/32/40층. 각 실험은 크기/구조가 혼입되거나(backbone), 학습 loss일 뿐이거나(레이어), 프레임 수만의 효과를 분리하지 못한다(data efficiency).
+**왜 비디오 backbone인가(근거와 한계).** backbone 비교 평균 AbsRel: V-JEPA 0.281, VideoMAE-H 0.175, VideoMAE-G 0.154, WAN-S 0.122, WAN-L 0.093. data efficiency 평균 AbsRel: 14B 1.23M 0.071 대 DA3 0.096, D4RT 0.082, VGGT-Omega 0.067. 레이어 이전은 0/8/16/24/32/40층. 세 실험에는 각각 약점이 있다. backbone 비교는 크기/구조가 함께 달라져 원인을 가르기 어렵고, 레이어 이전은 학습 loss일 뿐이며, data efficiency는 프레임 수만의 효과를 분리하지 못한다.
 
-**Joint training(Generalist-L 대 Specialist-L).** 전경 분할은 향상(V.Mat. MSE 0.0027 -> 0.0010, -63%), 깊이(Sintel +20.0% 등 +20%~+38%)와 카메라 ATE(+24%)는 하락, 3D 키포인트는 논문이 "크게 악화"라고 쓰고 표에는 "~"(결과 없음)다. 교훈: 사전학습 backbone의 구조 수정을 최소화하라.
+**Joint training(Generalist-L 대 Specialist-L).** 여러 과제를 한 모델에 함께 가르쳤더니 모두 좋아지지는 않았다. 전경 분할은 향상(V.Mat. MSE 0.0027 -> 0.0010, -63%), 깊이(Sintel +20.0% 등 +20%~+38%)와 카메라 ATE(+24%)는 하락, 3D 키포인트는 논문이 "크게 악화"라고 쓰고 표에는 "~"(결과 없음)다. 교훈: 사전학습 backbone의 구조 수정을 최소화하라.
 
 **토론(p.26, 발표자 의견).** 비용 SAM 1.1B 대 Wan 14B(12.7배, 파라미터 비율일 뿐), RGB로 표현할 수 없는 출력, interface 통일에는 video model만으로 부족, reasoning + generation 모델(Cosmos 3는 확인 불가).
 
@@ -229,42 +229,42 @@
 
 ## 용어집
 
-- **AbsRel**: 깊이의 평균 상대 오차 |예측-정답|/정답. 낮을수록 좋다.
-- **ATE / RPE-T / RPE-R**: 카메라 경로의 절대 위치 오차 / 상대 위치 오차 / 상대 회전 오차.
-- **backbone**: 입력에서 특징을 뽑는 큰 몸통 신경망.
+- **AbsRel**: 깊이를 비율로 얼마나 틀렸는지의 평균, |예측-정답|/정답. 낮을수록 좋다.
+- **ATE / RPE-T / RPE-R**: 카메라가 움직인 길을 얼마나 틀렸는지. 순서대로 절대 위치 오차 / 상대 위치 오차 / 상대 회전 오차.
+- **backbone**: 입력을 읽어 핵심 특징을 뽑아 주는, 모델의 큰 몸통 부분.
 - **best frame / last frame**: 생성 영상 중 가장 좋은 프레임(상한) / 마지막 프레임(고정).
-- **bijection(일대일 대응)**: 깊이와 RGB 사이가 양방향으로 정확히 대응하는 변환(Vision Banana).
-- **Chain-of-Frames (CoF)**: 풀이 과정이 프레임 열로 나타나는 비디오 모델의 추론.
+- **bijection(일대일 대응)**: 깊이를 색으로 바꿨다가 다시 깊이로 정확히 되돌릴 수 있는, 짝이 하나씩 맞는 변환(Vision Banana).
+- **Chain-of-Frames (CoF)**: 풀이 단계가 프레임이 이어지는 순서로 나타나는, 비디오 모델이 푸는 방식.
 - **Chain-of-Thought (CoT)**: 풀이 과정을 글로 적게 하는 LLM 기법.
-- **delta1**: 예측/정답 비율이 1.25 이내인 픽셀의 비율(%). 높을수록 좋다.
+- **delta1**: 예측과 정답의 비율이 1.25 이내로 가까운 픽셀이 몇 %인가. 높을수록 좋다.
 - **dense task**: 픽셀마다 값이 있는 출력 과제(깊이, 법선, 분할, DensePose, raymap).
-- **DiT**: Diffusion Transformer. 노이즈 제거를 Transformer로 하는 모델(02-03장).
-- **emergent(창발)**: 의도하지 않았는데 규모가 커지며 나타나는 능력.
-- **feed-forward / single-pass**: 반복 없이 한 번의 forward로 출력을 내는 것.
-- **foundation model**: 하나의 사전학습으로 여러 일에 쓰는 기반 모델.
-- **frozen**: 가중치를 고정해 학습하지 않는 것(눈송이 아이콘).
-- **head**: backbone의 특징을 과제 출력 형태로 바꾸는 작은 출력층.
-- **instruction tuning**: 지시를 따르도록 소량의 데이터로 다듬는 학습.
+- **DiT**: Diffusion Transformer. Transformer 구조로 노이즈를 걷어 내는 모델(02-03장).
+- **emergent(창발)**: 일부러 가르치지 않았는데 모델이 커지면서 저절로 생기는 능력.
+- **feed-forward / single-pass**: 되풀이 없이 한 번의 forward로 곧바로 답을 내는 것.
+- **foundation model**: 한 번 크게 미리 배워 두고 여러 일의 바탕으로 쓰는 모델.
+- **frozen**: 가중치를 얼려 두어 더 배우지 않게 하는 것(눈송이 아이콘).
+- **head**: backbone이 뽑은 특징을 과제가 원하는 답 모양으로 바꿔 주는 작은 끝부분.
+- **instruction tuning**: 지시문을 잘 따르도록 적은 데이터로 다듬는 추가 학습.
 - **interface**: 모델에게 일을 시키는 방식(LLM은 프롬프트).
-- **J&F**: 영상 분할의 영역 정확도(J)와 윤곽 정확도(F)의 평균. 높을수록 좋다.
-- **joint training**: 여러 과제를 한 모델로 함께 학습.
-- **learnable token(학습 토큰)**: 사람이 주지 않고 학습으로 얻는 입력 토큰. GenCeption에서 프레임당 1개.
-- **L2 loss**: 오차를 제곱해 평균한 손실.
-- **mAE**: 표면 법선의 평균 각도 오차(도). 낮을수록 좋다.
-- **mIoU**: 예측 영역과 정답 영역의 교집합/합집합의 평균.
-- **MPJPE**: 3D 관절 위치의 평균 오차. 낮을수록 좋다.
-- **OIS**: 엣지 검출에서 임계값을 영상별로 최적화한 F1.
+- **J&F**: 영상 분할에서 면이 얼마나 맞았는지(J)와 윤곽이 얼마나 맞았는지(F)의 평균. 높을수록 좋다.
+- **joint training**: 여러 과제를 한 모델이 한꺼번에 배우게 하는 것.
+- **learnable token(학습 토큰)**: 사람이 값을 정해 주지 않고 학습으로 값을 알아 가는 입력 토큰. GenCeption에서 프레임당 1개.
+- **L2 loss**: 틀린 정도를 제곱해 평균 낸 손실.
+- **mAE**: 표면이 향한 방향(법선)이 평균 몇 도 틀렸는지. 낮을수록 좋다.
+- **mIoU**: 예측 영역과 정답 영역이 얼마나 겹치는지(교집합/합집합)의 평균.
+- **MPJPE**: 3D 관절 위치가 평균 얼마나 틀렸는지. 낮을수록 좋다.
+- **OIS**: 엣지 검출 점수(F1)를, 영상마다 가장 좋은 기준값(임계값)을 골라 계산한 것.
 - **pass@k**: k번 시도 중 한 번이라도 성공한 비율.
 - **post-training**: 사전학습 뒤의 추가 학습.
-- **RoPE / 3D RoPE**: 위치를 회전으로 표현하는 방식 / (시간, 높이, 너비) 3축 버전.
+- **RoPE / 3D RoPE**: 토큰의 위치를 회전각으로 알려 주는 방식 / (시간, 높이, 너비) 3축 버전.
 - **Rothko raymap**: 6채널 카메라 광선 정보를 3채널에 담는 배치(원점 중앙, 방향 둘레).
-- **Rectified Flow**: 노이즈와 데이터를 잇는 직선 경로를 학습하는 방식. v = epsilon - x0(02장).
-- **sim-to-real**: 합성에서 학습해 실제에 적용하는 것.
+- **Rectified Flow**: 노이즈에서 데이터까지 곧은 길로 가는 법을 배우는 방식. v = epsilon - x0(02장).
+- **sim-to-real**: 컴퓨터로 만든 합성 데이터로 배워 실제 영상에 쓰는 것.
 - **sparse task**: 소수의 숫자가 출력인 과제(키포인트, 카메라 포즈).
 - **Specialist / Generalist**: 과제별 학습 모델 / joint 학습 모델.
 - **success rate**: 12번 시도 중 성공 비율(저자 판정).
 - **t=0**: 이 논문에서 노이즈 없는 깨끗한 쪽의 시간 단계.
-- **VAE**: 영상을 latent로 압축하고 복원하는 부품.
+- **VAE**: 영상을 작은 latent로 줄였다가 다시 펼쳐 주는 부품.
 - **Veo 3 / Veo 2**: Google DeepMind의 비디오 생성 모델(논문 1).
 - **Vision Banana**: Nano Banana Pro를 instruction-tuning한 이미지 기반 범용 비전 모델.
 - **Wan 2.1**: 공개 텍스트-투-비디오 모델(1.3B, 14B). GenCeption의 backbone.
