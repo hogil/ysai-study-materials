@@ -179,7 +179,7 @@
 | **Flamingo** | learned query로 64 토큰, cross-attn 주입 | interleaved 이미지/글 → 글 | 64 (Perceiver Resampler) | LM 블록 사이 gated xattn(tanh 게이트, 0 초기화) | 인코더(NFNet-F6)와 LM frozen | LM 손실(loss), M3W + ALIGN + LTIP + VTP | 구조 복잡, LM의 환각(hallucination) 상속 | p15 |
 | **BLIP-2** | Q-Former 32 query, LLM 완전 frozen | 이미지(+글) → 글 | 32 (Q-Former 32 x 768) | 입력 앞 soft prompt | 인코더, LLM frozen, Q-Former만 (188M) | Stage 1 ITC/ITM/ITG, Stage 2 LM 손실(loss), 1.29억 이미지 | in-context 약함, 32 토큰 병목 | p16 |
 | **LLaVA(-1.5)** | GPT-4 생성 지시 데이터 + MLP projector | 이미지 + 질문 → 답 | 576 (336px, 24 x 24) | 입력 줄에 이어 붙임 | Stage 1 projector만, Stage 2 projector + LLM | 답 토큰 CE, 595K/558K 정렬 + 158K/665K 지시 | 고정 해상도(HD는 토큰 증가) | p17, p20 |
-| **LLaVA-1.5-HD** | 타일 + 전체 축소 | 동일 | 2 x 2 + 1이면 1,280 | 입력 줄 | 동일(추가 사전학습(pretraining) 없음) | 동일 | 타일 경계, 비용 | p18 |
+| **LLaVA-1.5-HD** | 타일 + 전체 축소 | 동일 | 2 x 2 + 1이면 1,280(행 끝 토큰 제외, 포함한 448 정사각 예는 1,312) | 입력 줄 | 동일(추가 사전학습(pretraining) 없음) | 동일 | 타일 경계, 비용 | p18 |
 | **Qwen2-VL** | 임의 해상도 + 2 x 2 병합 | 이미지/영상 + 질문 → 답 | 가변(28 x 28당 1토큰) | 입력 줄 + M-RoPE | ViT → 전체 → LLM, 3단계 | 글 토큰 supervision, 1.4T 토큰 | 큰 입력은 토큰 폭증 | p19-20 |
 | **샘플링 / 압축 (비디오)** | 프레임 수와 프레임당 토큰을 줄임 | 영상 → 토큰 | uniform 8-32, dynamic FPS, pooling, merge | | | | 세부 손실(loss) | p27-29 |
 | **LLaMA-VID** | 프레임당 2 토큰(context + content) | 영상 + 질문 → 답 | 2/프레임 | 입력 줄 | 3단계(정렬, 지시, 긴 영상) | 79만 / 76.3만 / 1.5만 | 세밀한 질문에 약함 | p29 |

@@ -17,7 +17,7 @@
 
 #### 9.6.1 두 마스크가 각 모달리티에게 허용하는 것 (논문 4.4절 + Algorithm 2)
 
-논문 4.4절의 서술을 그대로 옮기면 이렇다(논문). **모션 토큰**은 국소 self-attention 창을 둔다. 모션이 볼 수 있는 오디오도 **대응하는 국소 창**뿐이고, 모션을 만드는 동안 오디오끼리의 attention은 꺼진다. **오디오 토큰**은 **발화 전체(utterance)에 걸친 전역 self-attention**을 유지한다. 한편 모션은 **같은 시각의 모션 토큰만** 보고, 모션끼리의 self-attention은 완전히 막는다. 위 9.3절에서 본 대로 각 query 행이 자기 스트림의 마스크를 쓴다는 것이 Algorithm 2로 확인된다.
+논문 4.4절의 서술을 그대로 옮기면 이렇다(논문). **모션 토큰**은 국소 self-attention 창을 둔다. 모션이 볼 수 있는 오디오도 **대응하는 국소 창**뿐이고, 모션을 만드는 동안 오디오끼리의 attention은 꺼진다. **오디오 토큰**은 **발화 전체(utterance)에 걸친 전역 self-attention**을 유지한다. 한편 오디오 토큰이 다른 모달리티에서 볼 수 있는 것은 **같은 시각의 모션 토큰만**이고, 모션끼리의 self-attention은 완전히 막는다(논문 4.4절 "restrict cross-modal attention to only motion tokens at the same timestamp, with motion-to-motion self-attention entirely masked out"). 위 9.3절에서 본 대로 각 query 행이 자기 스트림의 마스크를 쓴다는 것이 Algorithm 2로 확인된다.
 
 ![비대칭 마스크 토이: 모션 8 + 오디오 8 토큰, 1:1 시간 정렬, 국소 반경 r = 1 (일: 직접 그린 도식, 논문 4.4절 규칙과 Algorithm 2의 query 행 구성을 따름)](figures/09_diag_attn_masks_toy.png)
 
