@@ -1,0 +1,12 @@
+2|p2의 NLP objective와 model interface를 연결해 보라. 다음 단어 예측 하나가 번역과 질의응답으로 확장되듯, 생성 모델도 하나의 학습 목표에서 여러 입력 조건을 처리한다.
+3|p3 왼쪽의 짧은 과거 연구와 오른쪽의 통합 모델을 비교한다. 같은 backbone에 task별 조건만 바꾸면 모델을 따로 만들 필요가 줄어든다.
+4|p4 여러 조건 인코더가 하나의 생성 모델 앞에 놓인다. text, image, data engine, evaluator는 서로 다른 입력이지만 공통 출력 품질을 평가한다.
+8|p8 CLIP 제목과 p9의 행렬을 연결해 보라. 대각선 이미지-문장 쌍 점수가 커지는 것이 contrastive pre-training의 목표다.
+10|p10 zero-shot에서 class 이름을 문장 prompt로 바꾸는 과정을 따라간다. 새 분류기 없이 이미지와 각 문장의 cosine similarity를 비교한다.
+15|p15 Perceiver Resampler의 32 learned queries가 많은 이미지 특징을 고정 길이로 줄인다. query 개수는 원본 패치 개수와 같은 뜻이 아니다.
+16|p16 Q-Former의 왼쪽 표현 학습과 오른쪽 생성 학습을 분리해 읽는다. 질의가 시각 인코더를 읽고 LLM 입력으로 변환한다.
+18|p18 해상도를 올리면 패치 수와 LLM 계산량이 함께 늘어난다. 같은 14×14 패치라면 가로세로 두 배에서 토큰은 네 배가 된다.
+20|p20 표에서 connector와 visual token 수를 한 행씩 비교한다. Flamingo는 LLM을 고정하지만 LLaVA-1.5는 projector와 LLM을 함께 조정한다.
+22|p22 Stage 1은 image-caption으로 connector만 맞추고, Stage 2는 question-answer로 projector와 LLM을 조정한다. 학습 대상 표와 연결해 읽는다.
+24|p24 같은 질문에 근거 있는 답과 없는 답을 놓고 DPO 선호를 학습한다. POPE는 이 환각이 줄었는지를 측정하는 평가 도구다.
+25|p25 Vision encoder를 frozen으로 표시한 셀과 connector, LLM 셀을 비교한다. 단계별로 무엇을 고정했는지가 성능과 비용을 좌우한다.

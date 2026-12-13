@@ -1,0 +1,18 @@
+3|Physical AI는 Video Model에서 World Model과 Agent로 확장되는 흐름이다. 생성 영상, action 결과 예측, 실제 행동 출력은 서로 다른 기능이므로 그림의 단계별 출력을 구분한다.
+4|UniPi와 PhysWorld는 영상의 두 활용을 보여 준다. UniPi는 미래 영상을 action으로 변환하고 PhysWorld는 영상에서 물리 시뮬레이터를 재구성한다.
+6|생성된 영상은 상태의 연속이지만 관절 명령은 아니다. 두 프레임 사이 변화를 보고 필요한 action을 추정하는 Inverse Dynamics가 필요하다.
+13|Task completion은 영상이 예쁜지보다 로봇이 목표를 실제로 달성했는지를 측정한다. 컵을 집는 장면이 자연스러워도 컵을 놓친다면 성공이 아니다.
+14|Combinatorial generalization은 학습된 물체와 목표의 새로운 조합을 처리하는 능력이다. 공통 영상 표현과 언어 조건이 분리되어야 빈 조합을 예측할 수 있다.
+15|학습에 없던 물체-목표 조합을 빈 칸으로 보고 주변 조합의 규칙을 적용한다. 암기 모델은 본 적 없는 조합에서 실패한다.
+18|사전학습 Video Model은 물체와 시간 변화의 prior를 제공한다. 실제 로봇 전이에서는 카메라와 action 공간 차이를 task-specific adapter가 보정한다.
+19|Video를 universal interface로 사용해 텍스트 목표, 미래 상태, 로봇 action을 연결한다. 공통 영상 표현이 있어도 행동 변환 모델은 여전히 필요하다.
+24|실제 RL은 로봇 고장과 안전 비용이 크다. PhysWorld는 영상에서 재구성한 환경에서 policy를 먼저 훈련하지만 sim-to-real 차이를 검증해야 한다.
+25|World Model이 만든 미래 장면은 가상 rollout의 재료다. 충돌과 중력에 따른 물리 반응은 재구성한 simulator가 계산한다.
+26|PhysWorld의 environment 재구성 단계와 RL을 구분한다. 영상은 물체 움직임을 제안하고 simulator가 reward를 계산한다.
+27|Overview 화살표는 영상 생성→환경 재구성→RL→배포 순서다. 앞 단계의 pose 오류가 뒤의 물리 피드백과 policy에 전파된다.
+28|깊이와 pose를 추출해 3D simulation environment를 만드는 단계다. RGB 영상을 그대로 복사하는 것과 물리 환경을 재현하는 것은 다르다.
+29|재구성 환경에서 Run RL을 수행한다. agent의 action 결과를 simulator가 계산하므로 생성 영상 자체가 reward를 직접 주는 구조가 아니다.
+32|질량·마찰을 잘못 추정하면 같은 시각 장면도 다른 운동을 보인다. simulator의 물리 파라미터가 실제와 맞아야 policy 전이가 가능하다.
+34|Usable video 비율은 물체 pose를 신뢰할 수 있는 생성 영상의 비율이다. 화면이 예뻐도 가림과 형태 붕괴가 있으면 시뮬레이터 재구성에 쓸 수 없다.
+35|결론의 두 문장을 함께 읽는다. Generated video는 object motion을 제안하고 reconstructed simulator는 physical feedback을 공급한다. 둘을 바꾸면 시험 오답이 된다.
+36|Video model을 policy라고 부르는 것은 미래 상태를 행동 계획의 인터페이스로 쓴다는 의미다. 실제 관절 명령과 보상은 별도 action adapter와 simulator가 담당한다.

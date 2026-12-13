@@ -1,0 +1,12 @@
+3|Physical AI로 확장하는 강의 흐름|PPT p.3|Physical AI는 영상 생성의 다음 단계로 관측을 이해하는 데서 실제 행동과 환경 반응까지 다룬다. Video Model은 가능한 장면을 만들고 World Model은 행동에 따른 미래를 예측하며 Agent는 그 예측으로 순차적으로 결정한다. 세 모델의 출력이 같다고 보면 안 된다.
+36|Video Model을 정책으로 보는 관점|PPT p.36|‘Video models == policy?’는 영상 생성기가 곧바로 로봇 명령을 낸다는 뜻이 아니라 미래 상태의 연속을 제안해 행동 계획의 인터페이스가 될 수 있다는 질문이다. 실제 관절 명령은 별도 Action Adapter나 Inverse Dynamics가 필요하며 생성 영상만으로 충돌 힘과 보상까지 확정할 수 없다.
+8|First Frame Tiling|PPT p.8|UniPi는 첫 프레임의 시각 특징을 미래 각 프레임의 조건 위치에 반복한다. 이 반복은 배경과 물체의 정체성을 보존하는 기준을 제공하지만 움직임 자체를 고정하지 않는다. 따라서 그림에서 첫 프레임 feature가 시간축 전체에 복사되는 경로와 새로 생성되는 미래 latent를 구분해야 한다.
+9|Trajectory Consistency|PPT p.9|첫 프레임을 모든 미래 시점이 참고하면 모델이 생성 중 배경과 물체를 매번 새로 발명하는 현상이 줄어든다. 하지만 프레임 간 이동은 별도의 temporal dynamics가 결정한다. 첫 장면을 반복 조건으로 주는 것과 같은 이미지를 출력하는 것은 다른 의미다.
+10|Temporal Super-Resolution|PPT p.10|UniPi는 먼저 거친 시간 간격의 미래 계획을 만들고, Temporal Super-Resolution 단계가 그 사이에 세밀한 프레임을 채운다. 이 구조는 긴 영상을 처음부터 높은 frame rate로 생성하는 비용을 줄인다. 거친 계획이 잘못되면 보간 단계가 세부를 더해도 행동 계획 오류는 고쳐지지 않는다.
+11|Task-specific Inverse Dynamics|W9 26:25|생성 영상은 로봇 관절 명령이 아니라 연속 상태의 변화다. Inverse Dynamics는 현재와 다음 프레임을 보고 필요한 이동량과 회전량을 추정한다. 로봇마다 action space와 관절 구성이 다르므로 공유 비디오 모델 뒤에 작은 task-specific 모델을 붙인다.
+12|Action Execution|PPT p.12|Inverse Dynamics가 출력한 action은 로봇 제어기로 전달되어 실제 관절을 움직인다. 그림의 영상 프레임→역동역학→action execution 화살표에서 영상 생성과 실행을 분리해 읽어야 한다. 생성 영상이 자연스럽다고 해서 실행 명령이 자동으로 존재하는 것은 아니다.
+17|Real-world transfer|PPT p.17|사전학습된 비디오 모델은 다양한 장면과 움직임을 보았기 때문에 실제 로봇에 필요한 시각 표현을 제공할 수 있다. 그러나 카메라 시점과 로봇 action 분포가 다르면 sim-to-real 차이가 남는다. 따라서 실제 전이는 영상의 일반화뿐 아니라 행동 변환의 정확도에도 달려 있다.
+18|Pretrained video model|PPT p.18|사전학습 비디오 모델의 장점은 새 로봇 데이터가 적어도 물체와 시간 변화에 대한 prior를 제공한다는 점이다. 그림의 재사용 경로는 비디오 backbone을 처음부터 다시 학습하지 않음을 뜻한다. task-specific inverse dynamics는 이 공통 표현을 로봇별 명령으로 바꾼다.
+19|Video as universal interface|PPT p.19|서로 다른 로봇과 작업도 미래 장면이라는 공통 표현을 거치면 연결할 수 있다. 텍스트는 작업 의미를 지정하고 비디오는 예상 상태를 나타내며 inverse dynamics가 각 로봇의 action으로 변환한다. 그래서 ‘video가 universal interface’라는 결론은 행동 모델이 불필요하다는 뜻이 아니다.
+21|컵을 집는 문제|W9 21:10|컵을 집는 작업은 현재 이미지와 목표 문장만으로 바로 관절 토크를 정하는 문제가 아니다. 물체가 이동하고 손이 접근하는 중간 상태의 영상이 필요하다. 슬라이드의 질문은 미래 상태를 먼저 예측한 뒤 그 변화를 행동으로 역추론하는 UniPi의 동기를 보여 준다.
+22|Inverse Dynamics 데이터|PPT p.22|역동역학을 학습하려면 프레임 사이 변화와 실제 action이 함께 있는 ground-truth action-video pair가 필요하다. 영상만 있으면 어떤 관절 명령이 그 변화를 만들었는지 여러 가능성이 남는다. 따라서 p.22의 데이터 요구는 생성 영상과 행동 변환을 분리하는 핵심 근거다.

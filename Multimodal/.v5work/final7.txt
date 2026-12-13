@@ -1,0 +1,14 @@
+23|긴 영상과 Rolling KV Cache|PPT p.23|긴 영상을 고정 길이 window로 나누면 매 순간 전체 과거를 다시 계산하지 않아도 된다. 각 window의 Key와 Value를 저장해 다음 구간의 attention에 재사용하는 것이 Rolling KV Cache다. 창이 이동하면 오래된 토큰은 제거되므로 계산량은 제한되지만 장기 장면 기억은 줄어든다.
+24|Teacher Forcing에서 cache를 쓰기 어려운 이유|PPT p.24|Teacher Forcing과 Diffusion Forcing은 과거 정답 프레임을 조건으로 사용하므로 실제 자기생성 경로와 cache 상태가 다르다. 슬라이드의 ‘KV-Cache 사용 못함’은 단순히 저장 기능이 없다는 뜻이 아니라 훈련 입력과 추론 입력의 분포가 달라 cache 재사용을 그대로 적용하기 어렵다는 의미다.
+25|겹치는 window의 재계산|PPT p.25|인접한 sliding window가 일부 프레임을 공유하면 기존 방식은 겹치는 프레임의 K,V를 다시 계산한다. 그림의 중복 영역이 계산 낭비를 나타낸다. 긴 영상에서는 window 수가 늘수록 이 중복 비용이 커지므로 cache를 다음 window로 넘기는 방법이 필요하다.
+26|Rolling Cache의 계산 절약|PPT p.26|Rolling 방식은 앞 window에서 계산한 K,V를 보존하고 새로 들어온 프레임만 계산한다. 따라서 겹치는 프레임을 다시 처리하지 않아 긴 영상의 추론 시간이 줄어든다. 대신 창 밖의 오래된 정보는 사라져 장기 인과관계를 별도 memory로 보완해야 한다.
+27|Self-Forcing 구현 조건|PPT p.27|실험은 Wan2.1 T2V backbone과 4-step denoising을 사용하고 frame-wise와 chunk-wise autoregressive 방식을 비교한다. chunk size가 3이면 세 프레임을 묶어 자기 출력으로 다음 chunk를 만든다. DMD loss는 적은 denoising step에서도 모델 분포를 맞추는 보조 목표다.
+28|VBench 정량 비교|PPT p.28|VBench 표는 영상 품질을 여러 항목으로 나눠 비교한다. Self-Forcing의 점수를 볼 때 한 항목의 최고값만 보지 말고 시간 일관성, 움직임, 이미지 품질을 함께 확인해야 한다. 생성 속도가 빨라도 시각 품질이 크게 떨어지면 긴 영상 모델로서의 장점이 제한된다.
+29|속도와 품질의 절충|PPT p.29|정량 결과는 baseline, Self-Forcing, DMD 조합이 속도와 품질에서 어떤 trade-off를 갖는지 보여 준다. 빠른 추론은 denoising step과 cache 재사용의 효과이고, 품질은 시간 누적 오류와 관계된다. 따라서 ‘가장 빠른 모델’과 ‘가장 좋은 모델’은 같은 모델이 아닐 수 있다.
+30|정성 결과의 시각적 충실도|PPT p.30|정성 비교에서 Self-Forcing 결과가 Wan2.1 base model과 비슷한 visual fidelity를 유지하는지 프레임별로 본다. 물체 모양, 배경 경계, 움직임의 연결이 자연스러운지 확인해야 한다. 단일 프레임이 선명해도 시간축에서 물체가 바뀌면 정성 품질은 낮다.
+31|150배 속도 비교|PPT p.31|슬라이드의 x150 표시는 baseline보다 훨씬 빠른 생성 속도를 강조한다. 그러나 속도 배수만으로 성능을 판단하면 안 되고 같은 길이와 해상도, 같은 품질 조건에서 비교했는지 확인해야 한다. cache 재사용과 적은 denoising step이 속도 향상의 원인이다.
+32|Ablation 결과|PPT p.32|구성 요소를 하나씩 제거해 보며 Self-Forcing과 DMD loss의 기여를 확인한다. 두 요소를 함께 쓴 조합이 가장 좋다면 자기 출력 학습이 누적 오류를 맞추고 DMD가 빠른 denoising 분포를 맞춘다는 해석이 가능하다. Ablation은 단순한 모델 간 순위가 아니라 원인을 검증한다.
+33|Self-Forcing의 조건 확장|PPT p.33|Self-Forcing은 text-to-video뿐 아니라 track, depth, skeleton, bounding box, audio 조건 모델에도 적용할 수 있다. 공통점은 모델이 만든 과거 프레임을 다음 입력으로 사용한다는 것이다. 조건의 종류가 바뀌어도 순차 생성의 노출 편향을 줄이는 학습 원리는 유지된다.
+34|MotionStream 구조|PPT p.34|MotionStream은 MotionPrompting의 궤적 조건과 Self-Forcing 방식의 score distillation을 결합한다. 궤적은 물체가 어디로 이동해야 하는지 알려 주고, 자기생성 학습은 실제 생성 중 생기는 과거 오류를 반영한다. 따라서 위치 제어와 장기 시간 일관성을 동시에 다루려는 구조다.
+35|Pack Forcing과 Self-Forcing|PPT p.35|두 방법은 모두 forcing 계열의 초기 연구와 비교된다. 차이는 모델이 훈련 중 어떤 과거를 보고, 어느 길이의 chunk를 생성하며, cache를 어떻게 유지하는가에 있다. 이름만 보고 같은 방법이라고 판단하지 말고 입력 경로와 손실 항을 슬라이드에서 대조해야 한다.
+36|Self-Forcing 이후의 확장|PPT p.36|마지막 슬라이드는 Self-Forcing 이후에도 real-time streaming, 조건 제어, 긴 영상 안정성을 결합하는 후속 방향이 있음을 보여 준다. 핵심 문제는 한 번의 짧은 생성 품질이 아니라 사용자 입력이 계속 들어오는 동안 출력이 끊기지 않고 일관되는가이다.

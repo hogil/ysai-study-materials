@@ -48,14 +48,24 @@ def render(j,k,d):
  b.page(f'{j:02}   /   {k:02}     강의 해설')
  b.t(36,77,h+('  ·  계속' if idx else ''),18.5,True)
  b.t(36,101,src(ref),9.6,True,b.teal,363);b.t(407,101,'PPT   '+', '.join(map(str,ps)),10,True,b.muted,155)
- z=12.6
+ z=13.0 if len(' '.join(parts))>275 else 14.0
  while length(parts,z)>(397 if len(ps)==1 else 265) and z>10.2:z-=.2
- height=min(348 if len(ps)==1 else 502,670-length(parts,z))
+ height=min(368 if len(ps)==1 else 502,670-length(parts,z))
  files=[f'{j}_{p}.jpg' for p in ps]
  if idx:
   crops=sorted(glob.glob(f'../textbook_v4/figures/{j:02}_p{ps[0]:02}_crop*.png'))
   if crops:files=[crops[min(idx-1,len(crops)-1)]]
- if len(files)==1:photo(files[0],36,114,528,height)
+ if j==14:
+  from assemble import reviews
+  cj,cp,_=reviews[ps[0]]
+  z=12
+  while length(parts,z)>280 and z>10.1:z-=.2
+  height=min(492,670-length(parts,z))
+  half=(height-28)/2
+  photo(files[0],36,114,528,half)
+  b.t(38,114+half+18,'원 강의 그림   /   '+b.names[int(cj)].replace('_',' ')+'    PPT '+cp,10,True,b.teal)
+  photo(cj+'_'+cp+'.jpg',36,114+half+28,528,half)
+ elif len(files)==1:photo(files[0],36,114,528,height)
  elif len(files)==2:
   for m,f in enumerate(files):photo(f,36,114+m*(height+5)/2,528,(height-5)/2)
  else:
@@ -65,11 +75,11 @@ def render(j,k,d):
   for m,f in enumerate(files):photo(f,36+267*(m%2),y0+m//2*hh,261,hh-3)
  y=114+height+27
  for v in parts:y=b.para(y,v,z,518,40)+8
- if y>814:print('overflow',j,b.n,y)
+ if y>816:print('overflow',j,b.n,y)
  if y<737:
   for word,ko,meaning in sorted(b.terms,key=lambda a:(a[0].lower() not in h.lower(),-len(a[0]))):
    if re.search(r'(?<![a-z])'+re.escape(word.lower())+r'(?![a-z])',(h+' '+' '.join(parts)).lower()):
-    b.box(36,741,528,57,b.soft);b.t(50,762,word+'   /   '+ko,11,True,b.teal);b.t(50,783,meaning,11);break
+    top=min(y+10,740);b.box(36,top,528,57,b.soft);b.t(50,top+21,word+'   /   '+ko,11,True,b.teal);b.t(50,top+42,meaning,11);break
 manual={(5,3):0,(5,4):0,(5,5):0,(5,34):5,(6,11):1,(6,18):3,(7,3):0,(7,4):0,(7,5):0,(7,9):1,(8,3):0,(8,36):7,(12,2):0,(12,3):0,(13,2):0}
 def grouped(j,rows):
  groups=[[] for r in rows];taken=set()
