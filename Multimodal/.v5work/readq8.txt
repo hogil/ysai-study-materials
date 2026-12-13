@@ -1,0 +1,33 @@
+3|Physical AI로 확장하는 강의 흐름|Physical AI는 영상 생성의 다음 단계로 관측을 이해하는 데서 실제 행동과 환경 반응까지 다룬다. Video Model은 가능한 장면을 만들고 World Model은 행동에 따른 미래를 예측하며 Agent는 그 예측으로 순차적으로 결정한다. 세 모
+4|UniPi와 PhysWorld의 두 질문|Physical AI 단원은 UniPi의 text-guided video policy와 PhysWorld의 physical world model을 함께 소개한다. UniPi는 미래 영상을 action으로 바꾸는 문제이고 PhysWorld는 생성 영상에서 
+5|UniPi의 연구 배경|UniPi 소개 그림은 텍스트로 작업을 지정하고 미래 장면을 생성하는 흐름을 보여 준다. 언어는 컵을 옮기라는 목표를 제공하고, 영상은 그 목표가 수행되는 중간 상태를 제공한다. 이후 프레임 변화에서 action을 추출해야 하므로 영상 생성만으로 정책이 
+6|생성 영상에서 제어를 추출할 수 있는가|‘Video model == policy?’ 질문은 생성된 미래 영상이 로봇의 실제 제어 명령으로 충분한지 묻는다. 영상은 상태의 연속을 보여 주지만 관절 토크나 이동량을 직접 포함하지 않는다. Inverse Dynamics가 현재와 다음 상태 사이의 행
+7|RL과 Unified Predictive Decision Process|기존 RL은 환경별 상태 인터페이스, reward function, dynamics model을 각각 설계해야 한다. UniPi는 video를 상태 인터페이스로 사용해 여러 작업의 미래를 같은 표현으로 다룬다. 이때 reward가 완전히 사라진다기보다 텍
+8|First Frame Tiling|UniPi는 첫 프레임의 시각 특징을 미래 각 프레임의 조건 위치에 반복한다. 이 반복은 배경과 물체의 정체성을 보존하는 기준을 제공하지만 움직임 자체를 고정하지 않는다. 따라서 그림에서 첫 프레임 feature가 시간축 전체에 복사되는 경로와 새로 생성
+9|Trajectory Consistency|첫 프레임을 모든 미래 시점이 참고하면 모델이 생성 중 배경과 물체를 매번 새로 발명하는 현상이 줄어든다. 하지만 프레임 간 이동은 별도의 temporal dynamics가 결정한다. 첫 장면을 반복 조건으로 주는 것과 같은 이미지를 출력하는 것은 다른 
+10|Temporal Super-Resolution|UniPi는 먼저 거친 시간 간격의 미래 계획을 만들고, Temporal Super-Resolution 단계가 그 사이에 세밀한 프레임을 채운다. 이 구조는 긴 영상을 처음부터 높은 frame rate로 생성하는 비용을 줄인다. 거친 계획이 잘못되면 보간
+11|Task-specific Inverse Dynamics|생성 영상은 로봇 관절 명령이 아니라 연속 상태의 변화다. Inverse Dynamics는 현재와 다음 프레임을 보고 필요한 이동량과 회전량을 추정한다. 로봇마다 action space와 관절 구성이 다르므로 공유 비디오 모델 뒤에 작은 task-spec
+12|Action Execution|Inverse Dynamics가 출력한 action은 로봇 제어기로 전달되어 실제 관절을 움직인다. 그림의 영상 프레임→역동역학→action execution 화살표에서 영상 생성과 실행을 분리해 읽어야 한다. 생성 영상이 자연스럽다고 해서 실행 명령이 
+13|Task completion accuracy|평가 슬라이드의 task completion accuracy는 작업 성공과 실패를 구분하는 지표다. 영상이 자연스럽게 보이는지와 컵이 실제 목표 위치에 도달했는지는 다르다. 따라서 생성 영상의 시각 품질만 보지 않고 inverse dynamics로 얻은 
+14|UniPi의 장점|Combinatorial generalization은 학습에서 보지 못한 목표와 물체 조합에도 공통 비디오 표현을 적용하는 능력이다. Multi-task learning은 여러 작업을 하나의 영상 모델에서 학습하고, action planning은 미래 상
+15|조합 일반화의 의미|슬라이드의 조합 일반화는 학습한 물체와 목표가 각각 익숙해도 둘의 새로운 조합은 보지 못했을 때를 뜻한다. 비디오 모델이 물체의 시각 특징과 목표의 언어 조건을 분리해 표현하면 새 조합의 미래 영상을 만들 수 있다. 단순히 학습 장면을 암기한 모델은 이 
+16|새로운 목표와 물체 조합|여러 목표와 물체를 격자로 비교하는 그림에서 빈 칸이 unseen combination이다. 모델이 주변 조합에서 배운 변화 규칙을 이용해 빈 칸의 영상을 제안하는지 확인한다. 성공하려면 텍스트 목표와 물체 외관이 영상 latent에서 독립적으로 조절되어
+17|Real-world transfer|사전학습된 비디오 모델은 다양한 장면과 움직임을 보았기 때문에 실제 로봇에 필요한 시각 표현을 제공할 수 있다. 그러나 카메라 시점과 로봇 action 분포가 다르면 sim-to-real 차이가 남는다. 따라서 실제 전이는 영상의 일반화뿐 아니라 행동 변
+18|Pretrained video model|사전학습 비디오 모델의 장점은 새 로봇 데이터가 적어도 물체와 시간 변화에 대한 prior를 제공한다는 점이다. 그림의 재사용 경로는 비디오 backbone을 처음부터 다시 학습하지 않음을 뜻한다. task-specific inverse dynamics는
+19|Video as universal interface|서로 다른 로봇과 작업도 미래 장면이라는 공통 표현을 거치면 연결할 수 있다. 텍스트는 작업 의미를 지정하고 비디오는 예상 상태를 나타내며 inverse dynamics가 각 로봇의 action으로 변환한다. 그래서 ‘video가 universal int
+21|컵을 집는 문제|컵을 집는 작업은 현재 이미지와 목표 문장만으로 바로 관절 토크를 정하는 문제가 아니다. 물체가 이동하고 손이 접근하는 중간 상태의 영상이 필요하다. 슬라이드의 질문은 미래 상태를 먼저 예측한 뒤 그 변화를 행동으로 역추론하는 UniPi의 동기를 보여 준
+22|Inverse Dynamics 데이터|역동역학을 학습하려면 프레임 사이 변화와 실제 action이 함께 있는 ground-truth action-video pair가 필요하다. 영상만 있으면 어떤 관절 명령이 그 변화를 만들었는지 여러 가능성이 남는다. 따라서 p.22의 데이터 요구는 생성 
+23|실제 환경에서의 강화학습|전통적 RL은 agent가 environment에서 action을 실행하고 reward를 받아 policy를 업데이트한다. 실제 로봇에서는 매 시행마다 충돌과 시간 비용이 발생한다. PhysWorld는 관측 영상으로 환경을 재구성해 이 반복을 시뮬레이터 
+24|현실 RL의 비용|현실 환경에서는 로봇 고장, 사람 안전, 긴 reset 시간이 데이터 수집을 제한한다. 그림의 실제 agent-environment loop를 시뮬레이터로 옮기면 여러 정책을 병렬로 시험할 수 있다. 그러나 현실의 질량, 마찰, 접촉을 잘못 추정하면 시뮬
+25|월드 모델 안에서 RL|World Model은 현재 영상과 행동으로 다음 장면을 생성하고, RL policy는 그 가상 환경에서 행동을 반복한다. 중요한 점은 생성 영상이 물리 피드백을 직접 계산하지 않는다는 것이다. 이후 재구성한 simulator가 충돌과 보상을 계산해야 정
+26|RL에 필요한 두 구성|기존 RL에는 environment와 reward function이 필요하지만 PhysWorld에는 world model과 reconstruction 단계가 추가된다. 생성 영상은 object motion의 후보를 주고, reconstruction은 깊이
+27|PhysWorld 전체 개요|개요 화살표는 video generation에서 장면을 만들고, 물체 상태를 추정해 simulation environment를 생성한 뒤 RL을 실행하고 실제로 deploy하는 순서다. 각 단계의 출력이 다음 단계의 입력이다. 특히 마지막 배포 전에 생성
+28|시뮬레이션 환경 생성|Generate a simulation environment 단계는 영상 속 물체의 pose와 움직임을 추정해 3D 환경을 만드는 과정이다. 단순한 RGB 프레임을 복사하는 것이 아니라 물체 위치, 크기, 충돌 가능한 표면을 추출해야 한다. 이 정보가 부
+29|생성 환경에서 RL 실행|Run RL 단계에서는 재구성한 simulator에서 agent가 행동을 시도하고 reward를 받아 policy를 업데이트한다. 실제 로봇을 반복해서 움직이는 대신 가상 환경에서 많은 시행을 수행할 수 있다. 슬라이드의 실행 단계는 video gener
+30|실제 환경에 배포|Deploy는 시뮬레이터에서 학습한 정책을 실제 로봇과 장면에 적용하는 단계다. 이때 camera calibration, 물체 질량, 마찰과 같은 차이가 sim-to-real gap을 만든다. 따라서 생성 영상의 모양이 비슷한 것만으로 실제 정책의 성공을
+31|물체 질량과 물리 파라미터|‘토마토의 무게는 얼마인가’ 같은 질문은 영상만으로 정확히 알기 어려운 물리 파라미터를 보여 준다. 무게가 달라지면 같은 힘에 대한 가속도와 충돌 결과가 달라진다. PhysWorld는 영상에서 얻은 상태와 별도 물리 추정을 결합해야 시뮬레이터의 반응을 만
+32|시뮬레이션의 불확실성|재구성한 환경은 관측되지 않은 질량·마찰·깊이를 추정해야 하므로 완전한 현실 복제가 아니다. 그림에서 같은 모양의 물체도 물리 변수에 따라 다른 움직임을 보일 수 있다. 정책을 실제에 옮길 때는 불확실성을 고려한 robust training이나 추가 관측
+33|시뮬레이션에서 생성한 보상|Reward generated simulation은 물체가 목표 위치에 도착했는지, 충돌했는지처럼 simulator가 계산한 상태에서 보상을 만든다. 생성 영상의 픽셀 변화만 보고 보상을 정하면 물리적으로 잘못된 장면도 높은 점수를 받을 수 있다. 보상은
+34|사용 가능한 영상의 비율|Usable video는 물체 pose와 상태를 신뢰할 수 있어 시뮬레이터 복원에 실제로 사용할 수 있는 영상의 비율이다. 가림이나 형태 붕괴가 많으면 생성된 영상 전체가 학습 자료가 되지 않는다. 이 비율은 영상 품질뿐 아니라 후속 3D 재구성 가능성을
+35|Video와 Simulator의 역할|결론 그림의 핵심은 generated video proposes object motion, reconstructed simulator supplies physical feedback라는 분리다. 영상은 어떤 움직임이 가능한지 제안하고, 시뮬레이터는 중력·
+36|Video Model을 정책으로 보는 관점|‘Video models == policy?’는 영상 생성기가 곧바로 로봇 명령을 낸다는 뜻이 아니라 미래 상태의 연속을 제안해 행동 계획의 인터페이스가 될 수 있다는 질문이다. 실제 관절 명령은 별도 Action Adapter나 Inverse Dynam
