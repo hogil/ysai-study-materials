@@ -6,7 +6,7 @@
 
 이 절이 답하려는 질문은 "배운 이론이 실제 모델에 쓰였는가"이다. 이론만 알고 실제 모델은 다른 방식으로 만들어졌다면 공부가 반쪽이 되므로, 슬라이드 그림과 논문 본문으로 확인한다.
 
-슬라이드 p43-p45는 FLUX.1 Kontext 논문(arXiv 2506.15742, Black Forest Labs)의 그림이다. 교수는 "이 알고리즘 덕분에 나온 것이 FLUX라는 모델인데 요즘도 제일 잘 되는 이미지 모델 가운데 하나"라고 소개했다(강의 45:05, 전사 훼손). 이 절은 그림을 읽은 뒤 **논문 본문으로 그 모델이 실제로 어떻게 만들어졌는지**를 확인한다. 특히 이전 판의 미해결 질문 "FLUX가 reflow를 쓰는가"를 논문으로 정리한다.
+슬라이드 p43-p45는 FLUX.1 Kontext 논문(arXiv 2506.15742, Black Forest Labs)의 그림이다. 교수는 "이 알고리즘 덕분에 나온 것이 FLUX라는 모델인데 요즘도 제일 잘 되는 이미지 모델 가운데 하나"라고 소개했다(강의 45:05, 전사 훼손). 이 절은 그림을 읽은 뒤 **논문 본문으로 그 모델이 실제로 어떻게 만들어졌는지**를 확인한다. 특히 "FLUX가 reflow를 쓰는가"라는 질문을 논문으로 정리한다.
 
 ![p43 FLUX: FLUX.1 Kontext 논문 Figure 1, 컨텍스트 이미지에서 시작한 반복 편집](figures/02_p43.png)
 
@@ -39,7 +39,7 @@
 >
 > `rectified flow transformer`는 이 장의 곧은 길 학습을 쓰는 큰 신경망이고, `latent`는 사진을 작게 줄여 담은 압축 공간이다. `double stream`과 `single stream`은 이미지 조각과 글 조각을 따로 처리하는 층과 함께 처리하는 층을 가리킨다.
 
-**이전 판의 질문에 대한 답.** "FLUX가 reflow를 쓰는가?"는 이 슬라이드/강의로는 확정되지 않았으나 논문으로는 확정된다. **FLUX.1 Kontext는 reflow를 쓰지 않는다.** 근거는 두 가지다. 논문은 다음과 같이 쓴다.
+**FLUX는 reflow를 쓰는가.** 이 질문은 이 슬라이드/강의로는 확정되지 않았으나 논문으로는 확정된다. **FLUX.1 Kontext는 reflow를 쓰지 않는다.** 근거는 두 가지다. 논문은 다음과 같이 쓴다.
 
 - (i) FLUX.1을 "rectified flow transformer"라고 부르며 선형 보간 `z_t = (1-t)x + t eps`의 **rectified flow 학습 목적**(식 (3))으로 학습한다.
 - (ii) 적은 스텝 샘플링은 reflow가 아니라 **증류**로 해결한다. [pro] 버전은 flow 목적 뒤에 **latent adversarial diffusion distillation(LADD)** 을, [dev] 버전은 12B 규모 확산 트랜스포머에 **guidance distillation**을 적용한다(논문 3절).

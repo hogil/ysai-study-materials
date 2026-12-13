@@ -120,7 +120,7 @@ Wan-Move는 같은 두 질문에 **다르게** 답합니다. 이 슬라이드는
 
 **그림 읽기.** 왼쪽 아래 "**0-padding frames**"는 첫 프레임(사람 그림)과 나머지를 0으로 채운 프레임들입니다. 이것이 "**VAE Enc.**"(눈송이 = 고정)를 거쳐 첫 프레임 feature가 되고, "**Latent feat. replication**" 상자(위의 작은 그림이 9.4절의 (a)와 같은 연산)에서 궤적을 따라 복제되어 아래 격자 "**Condition feature**"가 됩니다(슬라이드 위에 `cond` 라벨). 위쪽 부피 "**Noisy feature**"는 노이즈가 섞인 latent이고 슬라이드 위에 `uncond` 라벨이 있습니다. 두 feature가 **Concat**으로 이어 붙어 **DiT blocks**(Timesteps `t`를 받음)에 들어가고, "VAE Dec."(역시 고정)가 최종 "Generated video"를 냅니다.
 
-**`uncond`와 `cond` 라벨의 의미.** 이 두 단어는 원 논문 그림에는 없는 **교수가 얹은 주석**입니다. 해석은 이렇습니다. 노이즈 feature(`uncond`)는 궤적 정보가 **없는** 쪽, condition feature(`cond`)는 궤적 정보를 **담은** 쪽입니다. classifier-free guidance의 조건/무조건 분기를 뜻한다고 읽는 것은 근거가 약하고, 논문도 CFG를 이 그림에서 언급하지 않습니다(이전 판본의 검증 지적을 반영한 정정). 논문 텍스트는 이 구조를 "인기 I2V 모델이 잡음 latent `x_t`와 첫 프레임 조건 feature `z_image`를 **채널 방향으로 concat**한다"는 것을 그대로 따른다고 설명합니다(논문). 따라서 "채널 방향"이라는 구체는 논문에 근거가 있습니다.
+**`uncond`와 `cond` 라벨의 의미.** 이 두 단어는 원 논문 그림에는 없는 **교수가 얹은 주석**입니다. 해석은 이렇습니다. 노이즈 feature(`uncond`)는 궤적 정보가 **없는** 쪽, condition feature(`cond`)는 궤적 정보를 **담은** 쪽입니다. classifier-free guidance의 조건/무조건 분기를 뜻한다고 읽는 것은 근거가 약하고, 논문도 CFG를 이 그림에서 언급하지 않습니다. 논문 텍스트는 이 구조를 "인기 I2V 모델이 잡음 latent `x_t`와 첫 프레임 조건 feature `z_image`를 **채널 방향으로 concat**한다"는 것을 그대로 따른다고 설명합니다(논문). 따라서 "채널 방향"이라는 구체는 논문에 근거가 있습니다.
 
 ![I2V와 모션 조건의 공통 틀: 잡음 latent와 조건 latent를 채널 방향으로 이어 붙임 (논문 + 일: 직접 그린 도식)](figures/03_diag_i2v_concat.png)
 
@@ -151,7 +151,7 @@ Wan-Move는 같은 두 질문에 **다르게** 답합니다. 이 슬라이드는
 
 **학습 설정 (논문).** 재료(모델, 영상), 궤적, 학습 요령 순으로 봅니다. 기반 모델은 **Wan-I2V-14B**입니다. 학습 데이터는 2단계 필터링(사람이 1,000개를 라벨링해 학습한 시각 품질 점수 모델 + 첫 프레임과 나머지 프레임의 SigLIP feature 코사인 유사도로 안정성 확인)을 거친 **720p 영상 200만 개**입니다. 출처는 Panda70M 0.56M, Pixabay 0.42M, Pexels 0.25M, YouTube 0.75M이고 캡션은 Qwen2.5-VL이 모션과 카메라 중심으로 작성합니다. 궤적은 CoTracker가 `32x32` 격자의 점을 추적한 것입니다. 매 학습 스텝마다 확률 **5%로 궤적을 쓰지 않고(`k=0`)** 95%로 `1~200`개의 궤적을 균등하게 뽑습니다. 5% 드롭은 모델의 **원래 I2V 능력을 보존**하기 위한 장치이고, CoTracker가 구분하는 가려진 궤적은 제외하고 **보이는 궤적에만** 복제합니다.
 
-**결과 (논문 Table 1).** 결론부터 말하면 Wan-Move가 비교 대상 네 방법보다 모든 열에서 앞섭니다. 숫자는 이렇습니다. MoveBench(1,018개 영상, 81프레임, 54개 내용 범주)에서 Wan-Move는 FID 12.2, FVD 83.5, PSNR 17.8, SSIM 0.64, EPE 2.6으로 ImageConductor(FID 34.5, FVD 424.0, EPE 15.6), LeviTor(18.1, 98.8, 3.4), Tora(22.5, 100.4, EPE 3.3), MagicMotion(17.5, 96.7, 3.2)입니다. 또 사용자 연구에서 5초 480p 영상의 모션 제어력이 상용 Kling 1.5 Pro의 Motion Brush에 필적한다고 보고합니다. **주의**: Motion Prompting과 Wan-Move의 숫자는 서로 다른 벤치마크(DAVIS 대 MoveBench)에서 나온 것이라 직접 비교할 수 없습니다.
+**결과 (논문 Table 1).** 결론부터 말하면 Wan-Move가 비교 대상 네 방법보다 모든 열에서 앞섭니다. 숫자는 이렇습니다. MoveBench(1,018개 영상, 81프레임, 54개 내용 범주)에서 Wan-Move는 FID 12.2, FVD 83.5, PSNR 17.8, SSIM 0.64, EPE 2.6으로 ImageConductor(FID 34.5, FVD 424.0, EPE 15.6), LeviTor(18.1, 98.8, 3.4), Tora(22.5, 100.4, EPE 3.3), MagicMotion(17.5, 96.7, 3.2)보다 앞섭니다. 또 사용자 연구에서 5초 480p 영상의 모션 제어력이 상용 Kling 1.5 Pro의 Motion Brush에 필적한다고 보고합니다. **주의**: Motion Prompting과 Wan-Move의 숫자는 서로 다른 벤치마크(DAVIS 대 MoveBench)에서 나온 것이라 직접 비교할 수 없습니다.
 
 **두 방법 한눈에 비교.**
 

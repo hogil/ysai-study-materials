@@ -27,7 +27,7 @@ p45는 질문으로 시작합니다. "Action?" 그림의 왼쪽에는 **1인칭 
 
 ![p46 Action: open loop (everything we can say, said in advance), closed loop (the condition arrives after the model has spoken)](figures/03_p46.png)
 
-**비유 (일).** open loop는 악보를 연주 전에 모두 써서 연주자에게 주고 한 번에 연주시키는 것입니다. closed loop는 연주자가 한 마디 칠 때마다 관객 반응을 보고 다음 마디의 악보를 즉석에서 주는 것입니다. 악보를 미리 다 주었다면 그것이 아무리 촘촘한 악보(dense)여도 open loop입니다. 슬라이드는 이 차이를 두 줄의 다이어그램으로 보이며, Part 2 전체의 결론입니다. 위 절반은 회색(약한 강조)으로 open loop를, 아래 절반은 주황(강한 강조)으로 closed loop를 그려 "이 슬라이드의 주인공은 아래쪽"임을 알립니다. 아래 확대 그림(슬라이드에 내장된 원본 이미지)에서 두 줄의 화살표와 상자가 각각 무엇인지 하나씩 읽겠습니다. 모든 설명은 "조건이 언제 도착하는가"라는 한 가지 질문의 답입니다.
+**비유 (일).** open loop는 악보를 연주 전에 모두 써서 연주자에게 주고 한 번에 연주시키는 것입니다. closed loop는 연주자가 한 마디 칠 때마다 관객 반응을 보고 다음 마디의 악보를 즉석에서 주는 것입니다. 악보를 미리 다 주었다면 그것이 아무리 촘촘한 악보(dense)여도 open loop입니다. 슬라이드는 이 차이를 두 줄의 다이어그램으로 보이며, 이것이 Part 2 전체의 결론입니다. 위 절반은 회색(약한 강조)으로 open loop를, 아래 절반은 주황(강한 강조)으로 closed loop를 그려 "이 슬라이드의 주인공은 아래쪽"임을 알립니다. 아래 확대 그림(슬라이드에 내장된 원본 이미지)에서 두 줄의 화살표와 상자가 각각 무엇인지 하나씩 읽겠습니다. 모든 설명은 "조건이 언제 도착하는가"라는 한 가지 질문의 답입니다.
 
 ![p46 원본 그림: open loop(위): prompt·pose·camera·reference -> model -> 빈 프레임 5개 "all frames at once". closed loop(아래): model -> frame t -> frame t+1, action a_t <- the user reacts](figures/03_raw46_1.png)
 

@@ -6,7 +6,7 @@
 
 **슬라이드 읽기.** 제목 "Part 3: Interactivity", 부제 "three requirements"(세 가지 요건) 아래 굵은 파란 글씨로 세 요건이 있다. 각각 한 줄 설명이 붙어 있다. **Causal** - frame t cannot see frame t+1(프레임 t는 프레임 t+1을 볼 수 없다). **Real-time** - about 16 fps, or it is not interactive(대략 16 fps, 아니면 인터랙티브하지 않다). **Unbounded length** - inside a bounded context(한정된 문맥 안에서 길이 제한이 없다). 맨 아래 붉은 글씨가 이 슬라이드의 결론이다. **"Bidirectional (full) attention violates all."** (양방향 full attention은 셋을 모두 어긴다.) 각주에는 이 요건을 만족시키려는 연구들이 나열되어 있다. Diffusion Forcing(NeurIPS 2024), CausVid(CVPR 2025), Self-Forcing(2025), Causal Forcing(ICML 2026), Helios(2026)(슬라이드).
 
-**"인터랙티브"란 무엇인가.** 게임 패드를 잡은 장면을 떠올리자. 버튼을 누르면 곧바로 화면이 반응하고, 원하는 만큼 계속할 수 있어야 한다. 이것이 인터랙티브이고, 이 두 가지를 풀어 쓴 것이 세 요건이다. 아래 표는 교수의 설명과 필자의 해석을 구분해 정리한 것이다.
+**"인터랙티브"란 무엇인가.** 게임 패드를 잡은 장면을 떠올리자. 버튼을 누르면 곧바로 화면이 반응하고, 원하는 만큼 계속할 수 있어야 한다. 이것이 인터랙티브이고, 이 직관을 풀어 쓴 것이 세 요건이다. 아래 표는 교수의 설명과 필자의 해석을 구분해 정리한 것이다.
 
 | # | 요건 (슬라이드 원문) | 뜻 | 왜 필요한가 |
 |---|---|---|---|

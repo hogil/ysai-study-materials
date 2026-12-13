@@ -6,7 +6,7 @@
 
 ![p21 원본 그림: cross-attention (one fixed slot per modality, decided at design time) 대 in-context (add a modality by appending tokens)](figures/03_raw21_1.png)
 
-**왼쪽 "cross-attention".** 맨 위 "cross-attention layer" 상자 아래에 회색 "video tokens" 칸 6개가 있고, 아래에서 파란 "text tokens" 상자 하나가 화살표로 이 층에 들어옵니다. 영상 토큰이 Query가 되어 텍스트 토큰(Key/Value)을 읽는 구조입니다. 오른쪽 회색 문구 "one fixed slot per modality, decided at design time"은 **modality(텍스트, 이미지 등)마다 모델 구조에 고정된 자리(slot)를 설계 때 미리 만들어 두어야 한다**는 뜻입니다. 텍스트용 cross-attention 층이 있다면 이미지 조건을 주려면 이미지용 새 경로를 설계해야 합니다.
+**왼쪽 "cross-attention".** 맨 위 "cross-attention layer" 상자 아래에 회색 "video tokens" 칸 6개가 있고, 아래에서 파란 "text tokens" 상자 하나가 화살표로 이 층에 들어옵니다. 영상 토큰이 Query가 되어 텍스트 토큰(Key/Value)을 읽는 구조입니다. 오른쪽 회색 문구 "one fixed slot per modality, decided at design time"은 **modality(텍스트, 이미지 등)마다 모델 구조에 고정된 자리(slot)를 설계 때 미리 만들어 두어야 한다**는 뜻입니다. 텍스트용 cross-attention 층만 있는 모델에 이미지 조건을 주려면 이미지용 새 경로를 설계해야 합니다.
 
 **오른쪽 "in-context (token concatenation)".** "self-attention over one sequence"라는 한 상자 아래에 `text, text, image, video, video, video, action` 일곱 토큰이 한 줄로 이어 붙어 있습니다. 텍스트(파랑), 이미지와 action(주황), 영상(회색) 토큰이 같은 시퀀스에서 서로를 봅니다. 문구 "add a modality by appending tokens, including ones you did not plan for"는 **새로운 modality는 토큰을 덧붙이기만 하면 되고 설계 때 계획하지 않은 것도 가능하다**는 뜻입니다. LLM이 질문, 답변, 검색된 문서를 모두 토큰으로 이어 붙여 처리하듯 비디오 모델도 텍스트 + 이미지 + 생성할 latent 프레임을 한 시퀀스에 넣는 것입니다(강의).
 
@@ -109,7 +109,7 @@ HunyuanVideo는 두 방식의 절충을 택했습니다("Dual-stream to Single-s
 | 2025 | Veo 3, Sora 2, Kling, Seedance, Genie 3 | Wan 2.1 / 2.2 |
 | 2026 | ? | Cosmos 3, Helios, HunyuanVideo 1.5, LTX-2 |
 
-**읽는 법.** 표를 가로(연도)로 읽으면 같은 해에 비공개 모델이 앞서고 공개 모델이 한두 해 뒤따르는 구도가 보입니다. 세로(위아래)로 읽으면 "이 비공개 모델의 대안으로 무엇을 쓸 수 있는가"를 찾을 수 있습니다. 교수가 이 타임라인을 만든 이유가 바로 이것입니다. 대기업 모델은 코드 공개 없이 API call로만 쓰게 하는데(교수는 "그런 애들을 저는 좀 미워하는 편"이라고 농담), 예를 들어 Veo 3를 쓰고 싶은데 토큰 비용이 크면 상응하는 오픈 모델을 받아 직접 돌려서 "완전히 같은 품질은 아니어도 근접한 것"을 얻을 수 있다는 것입니다(강의). 같은 의미에서 마지막 칸 2026년의 closed 칸의 "?"는 "아직 알 수 없다"는 표시입니다.
+**읽는 법.** 표를 가로(연도)로 읽으면 같은 해에 비공개 모델이 앞서고 공개 모델이 한두 해 뒤따르는 구도가 보입니다. 세로(위아래)로 읽으면 "이 비공개 모델의 대안으로 무엇을 쓸 수 있는가"를 찾을 수 있습니다. 교수가 이 타임라인을 만든 이유가 바로 이것입니다. 대기업 모델은 코드 공개 없이 API call로만 쓰게 하는데(교수는 "그런 애들을 저는 좀 미워하는 편"이라고 농담), 예를 들어 Veo 3를 쓰고 싶은데 토큰 비용이 크면 상응하는 오픈 모델을 받아 직접 돌려서 "완전히 같은 품질은 아니어도 근접한 것"을 얻을 수 있다는 것입니다(강의). 같은 의미에서 2026년 closed 칸의 "?"는 "아직 알 수 없다"는 표시입니다.
 
 **필자가 확인한 오픈 모델 사실 (논문).**
 - *CogVideoX(2024, Tsinghua + Zhipu AI)*: 2B와 5B 모델을 공개했고 text-to-video와 image-to-video 버전이 있으며, 논문 초록은 최대 10초, 16fps, 768x1360 해상도의 영상을 생성한다고 적습니다. 논문은 "첫 상용급 오픈소스 비디오 생성 모델"이라고 표현합니다.

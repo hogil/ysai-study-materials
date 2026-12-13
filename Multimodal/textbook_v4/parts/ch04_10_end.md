@@ -32,7 +32,7 @@
 | backbone 비교 평균 AbsRel | V-JEPA 0.281, VideoMAE-H 0.175, -G 0.154, WAN-S 0.122, WAN-L 0.093 | 슬라이드 p.21 |
 | data efficiency 평균 AbsRel | 14B 1.23M 0.071, DA3 0.096, D4RT 0.082, VGGT-Omega 0.067 | 논문 Table 2 |
 | 사전학습 레이어 | 0, 8, 16, 24, 32, 40층 | 슬라이드 p.22 |
-| joint training | 깊이 +20%~+38%, ATE +24%, 전경 분할 -63% (V.Mat.) | 논문 Table 1 계산 |
+| joint training | 깊이 +19%~+38%, ATE +24%, 전경 분할 -63% (V.Mat.) | 논문 Table 1 계산 |
 | 비용 | SAM 1.1B 대 Wan 14B, 12.7배 | 슬라이드 p.26 |
 
 ### 요약표 3. 설계 선택이 무엇을 강조하고 무엇을 희생하는가
@@ -74,7 +74,7 @@
 
 **왜 비디오 backbone인가(근거와 한계).** backbone 비교 평균 AbsRel: V-JEPA 0.281, VideoMAE-H 0.175, VideoMAE-G 0.154, WAN-S 0.122, WAN-L 0.093. data efficiency 평균 AbsRel: 14B 1.23M 0.071 대 DA3 0.096, D4RT 0.082, VGGT-Omega 0.067. 레이어 이전은 0/8/16/24/32/40층. 세 실험에는 각각 약점이 있다. backbone 비교는 크기/구조가 함께 달라져 원인을 가르기 어렵고, 레이어 이전은 학습 loss일 뿐이며, data efficiency는 프레임 수만의 효과를 분리하지 못한다.
 
-**Joint training(Generalist-L 대 Specialist-L).** 여러 과제를 한 모델에 함께 가르쳤더니 모두 좋아지지는 않았다. 전경 분할은 향상(V.Mat. MSE 0.0027 -> 0.0010, -63%), 깊이(Sintel +20.0% 등 +20%~+38%)와 카메라 ATE(+24%)는 하락, 3D 키포인트는 논문이 "크게 악화"라고 쓰고 표에는 "~"(결과 없음)다. 교훈: 사전학습 backbone의 구조 수정을 최소화하라.
+**Joint training(Generalist-L 대 Specialist-L).** 여러 과제를 한 모델에 함께 가르쳤더니 모두 좋아지지는 않았다. 전경 분할은 향상(V.Mat. MSE 0.0027 -> 0.0010, -63%), 깊이(Sintel +20.0% 등 +19%~+38%)와 카메라 ATE(+24%)는 하락, 3D 키포인트는 논문이 "크게 악화"라고 쓰고 표에는 "~"(결과 없음)다. 교훈: 사전학습 backbone의 구조 수정을 최소화하라.
 
 **토론(p.26, 발표자 의견).** 비용 SAM 1.1B 대 Wan 14B(12.7배, 파라미터 비율일 뿐), RGB로 표현할 수 없는 출력, interface 통일에는 video model만으로 부족, reasoning + generation 모델(Cosmos 3는 확인 불가).
 
@@ -113,7 +113,7 @@
 
 | 구분 | 의미 | 주의 |
 |---|---|---|
-| success rate | 같은 프롬프트로 12번 생성해 한 번 성공 비율 | 0보다 크면 "능력이 있다", 1에 가까우면 시드와 무관하게 안정적 |
+| success rate | 같은 프롬프트로 12번 생성해 성공한 비율 | 0보다 크면 "능력이 있다", 1에 가까우면 시드와 무관하게 안정적 |
 | pass@k | k번 중 한 번이라도 성공 | 여러 번 뽑아 고를 수 있을 때의 값이라 모델의 한 번 성능이 아님 |
 | best frame | 성능 상한 | 미리 알 수 없음 |
 | last frame | 미리 정해진 프레임 | 실제로 쓸 수 있는 값(예: 엣지 OIS 0.74, 분할 mIoU 0.56) |

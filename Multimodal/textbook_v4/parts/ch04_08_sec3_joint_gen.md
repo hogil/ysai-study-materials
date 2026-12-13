@@ -6,8 +6,7 @@
 
 ![p23 확대: 표와 색 상자. 행은 Specialist-S, Specialist-L, Generalist-L](figures/04_p23_crop_a.png)
 
-**표를 읽는 법.** 행은 세 개다. **Ours - Specialist - S**(WAN 2.1 1.3B), **Ours - Specialist - L**(WAN 2.1 14B), **Ours - Generalist - L**(WAN 2.1 14B). Specialist는 과목마다 따로 공부한 학생이고 Generalist는 한 사람이 모든 과목을 함께 공부한 학생이라고 보면 된다. 즉 Specialist는 과제별로 따로 학습했고, Generalist는 한 모델로 **함께(joint)** 학습했다. 열은 과제와 벤치마크다. 지표 옆 화살표가 아래(낮을수록 좋음)인 것은 mAE, AbsRel, ATE, RPE-T, RPE-R, MSE, MPJPE이고 위(높을수록 좋음)는 J&F다. 이모지가 겹쳐 슬라이드 이미지에서는 일부 숫자가 가려지지만, **논문 Table 1 원표에서 모든 칸이 확인되므로** 아래 표에 정확한 값을 쓴다. (이전 판본은 슬라이드만 보고 일부 칸을 "판독 불가"로 두었다.)
-
+**표를 읽는 법.** 행은 세 개다. **Ours - Specialist - S**(WAN 2.1 1.3B), **Ours - Specialist - L**(WAN 2.1 14B), **Ours - Generalist - L**(WAN 2.1 14B). Specialist는 과목마다 따로 공부한 학생이고 Generalist는 한 사람이 모든 과목을 함께 공부한 학생이라고 보면 된다. 즉 Specialist는 과제별로 따로 학습했고, Generalist는 한 모델로 **함께(joint)** 학습했다. 열은 과제와 벤치마크다. 지표 옆 화살표가 아래(낮을수록 좋음)인 것은 mAE, AbsRel, ATE, RPE-T, RPE-R, MSE, MPJPE이고 위(높을수록 좋음)는 J&F다. 이모지가 겹쳐 슬라이드 이미지에서는 일부 숫자가 가려지지만, **논문 Table 1 원표에서 모든 칸이 확인되므로** 아래 표에 정확한 값을 쓴다.
 | 지표(낮을수록 좋음, J&F 제외) | Specialist-L (14B) | Generalist-L (14B) | 변화 | 방향 |
 |---|---|---|---|---|
 | 법선 Sintel mAE | 29.7 | **29.3** | -1.3% | 소폭 향상 |
