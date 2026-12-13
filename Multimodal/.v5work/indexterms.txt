@@ -1,0 +1,103 @@
+Action Chunking|행동 묶음 예측|action chunk,행동 묶음
+Action Expert|행동 전담 모듈|행동 전문가
+Actor–Critic|행동 정책과 가치 평가|actor,critic
+Aligned RoPE|시간축 정렬 회전 위치 인코딩
+ASG · Audio Sync Guidance|오디오 동기화 유도|ASG,Audio Sync Guidance
+Attention Mask|어텐션 마스크|어텐션 마스크
+Autoregressive Model|자기회귀 모델|자기회귀,autoregressive
+Bellman Equation|벨만 방정식|Bellman,벨만
+BLIP-2|시각·언어 연결 모델|BLIP2
+Camera Pose|카메라 자세|카메라 자세
+Causal Attention|인과적 어텐션|causal mask,인과 마스크
+CFG · Classifier-Free Guidance|분류기 없는 조건 유도|CFG,Classifier-Free Guidance
+CG · Classifier Guidance|분류기 기반 유도|classifier guidance,분류기 가이던스
+CLIP|이미지·텍스트 대조 학습
+Condition Dropout|조건 생략 학습|조건 드롭아웃
+Conditional Mean|조건부 평균|조건부 평균
+Conic Reflow|원뿔형 재학습
+Contrastive Learning|대조 학습|contrastive loss,대조 손실,대조 학습
+ControlNet|구조 조건 제어 모델
+Cross-Attention|교차 어텐션|교차 어텐션
+Cross-Entropy Loss|교차 엔트로피 손실|cross entropy,교차 엔트로피
+Curvature|곡률|곡률
+CycleSync|소리 복원 기반 동기화 평가
+Data Curation|데이터 선별|데이터 큐레이션
+Depth Map|깊이 지도|깊이 지도
+Diffusion Forcing|프레임별 잡음 조건 학습
+Diffusion Model|확산 모델|확산 모델
+DiT · Diffusion Transformer|확산 트랜스포머|DiT,Diffusion Transformer
+DPO · Direct Preference Optimization|직접 선호 최적화|DPO,Direct Preference Optimization
+Euler Method|오일러 방법|오일러,Euler
+Explicit Memory|명시적 기억|명시적 기억,명시적 메모리
+Exposure Bias|노출 편향|노출 편향
+Fast WAM|행동만 생성하는 월드 행동 모델|Fast-WAM
+Fine-Tuning|미세조정|미세조정,파인튜닝
+First-Frame Tiling|첫 프레임 반복 배치|tiling,첫 프레임 반복
+Flamingo|시각 특징을 읽는 언어 모델
+Flow Matching|속도장 학습
+Forward Dynamics|순동역학|순동역학
+GenCeption|영상 생성 모델을 활용한 지각
+HARIVO|이미지 모델의 영상 확장
+IDM · Inverse Dynamics Model|역동역학 모델|IDM,inverse dynamics,역동역학
+ImageWAM|이미지 편집 기반 행동 모델
+Imitation Learning|모방 학습|모방 학습
+Implicit Memory|암묵적 기억|암묵적 기억,암묵적 메모리
+JAM-Flow|음성·동작 공동 생성
+Janus|이해·생성 경로 분리 모델
+Joint Attention|결합 어텐션
+KV Cache|키·값 캐시|KV caching,KV 캐시
+Latent Space|잠재 공간|잠재 공간
+LLaVA|시각 지시 학습 모델
+LLM · Large Language Model|대규모 언어 모델|LLM,Large Language Model
+M-RoPE|다중 모달 회전 위치 인코딩
+Mapping Network|특징 변환망
+MDN · Mixture Density Network|혼합 밀도 네트워크|MDN,mixture density
+Midpoint Solver|중점법|중점법,midpoint
+MM-DiT|멀티모달 확산 트랜스포머|MMDiT
+MosaicMem|공간과 특징을 결합한 기억
+Motion-Aware Loss|움직임 가중 손실|motion-aware,움직임 손실
+MotionPrompting|궤적을 이용한 동작 제어
+Object Hallucination|물체 환각|물체 환각,환각
+OpenVLA|로봇 행동 토큰 예측 모델
+Perceiver Resampler|시각 토큰 압축 모듈
+PhysWorld|물리 시뮬레이션 기반 정책 학습
+POPE|물체 환각 평가 벤치마크
+Projector|투영기|투영기,projection layer
+PRoPE|상대 카메라 위치 인코딩
+Q-Former|질의 기반 특징 연결기
+Qwen2-VL|가변 해상도 시각·언어 모델
+Rectified Flow|직선 경로를 이용한 흐름 학습
+Reflow|경로 재학습
+Reinforcement Learning|강화학습|강화학습
+Replay Buffer|경험 재사용 버퍼|리플레이 버퍼
+Reward Function|보상 함수|보상 함수
+RL Token|강화학습용 요약 토큰|RL-Token
+RoPE|회전 위치 인코딩
+Sample Efficiency|표본 효율|표본 효율,샘플 효율
+Score Function|점수 함수|점수 함수,score
+Selective Fusion|선택적 정보 결합
+Self-Attention|자기 어텐션|자기 어텐션
+Self-Forcing|자기 출력 기반 훈련
+SigLIP|시그모이드 기반 이미지·언어 학습
+Simulator|시뮬레이터|시뮬레이터
+Stable Diffusion|잠재 확산 이미지 생성 모델
+Straightness|경로 직선성|직선성
+Syncphony|오디오 조건 영상 생성 모델
+Teacher Forcing|정답 이력 기반 훈련
+Temporal Super-Resolution|시간 초해상도|시간 초해상도
+Token Merging|토큰 병합|토큰 병합
+Trajectory Consistency|궤적 일관성|궤적 일관성
+Transfusion|텍스트·이미지 통합 생성
+UniPi|비디오 기반 행동 계획
+VAE · Variational Autoencoder|변분 오토인코더|VAE,Variational Autoencoder
+Velocity Field|속도장|속도장
+Visual Instruction Tuning|시각 지시 미세조정|시각 지시 미세조정
+ViT · Vision Transformer|비전 트랜스포머|ViT,Vision Transformer
+VLA · Vision-Language-Action|시각·언어·행동 모델|VLA,Vision-Language-Action
+VLM · Vision-Language Model|시각·언어 모델|VLM,Vision-Language Model
+WAM · World Action Model|월드 행동 모델|WAM,World Action Model
+Wan-Move|첫 프레임 특징 기반 동작 제어
+WarpLatent|잠재 특징의 시점 변환
+World Model|월드 모델|월드 모델
+Zero-Shot|추가 학습 없는 과제 수행|제로샷
+π0|파이 제로|파이제로,pi0
