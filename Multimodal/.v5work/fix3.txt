@@ -1,0 +1,2 @@
+180|1|MotionStream은 궤적 조건 MotionPrompting과 self-forcing 계열의 score distillation을 결합한 방법이다.
+207|3|물리적 타당성은 생성된 장면의 물체와 상태 변화가 물리적으로 말이 되는지 살핀다.
